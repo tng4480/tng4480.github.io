@@ -392,8 +392,8 @@ const GH = 'https://github.com/tng4480/';
 const PROJECTS = [
   { id: 'arm', name: 'Robot arm', build: buildArm, dur: 4.6,
     title: 'A robot arm that learnt to flip a bottle.',
-    facts: [['Sim', 'A Franka Panda arm in MuJoCo. It learnt to pick things up from demonstrations, then from a camera.'], ['Flip', 'A learnt planner picks the throw. It landed the flip from 16 of 30 new starts, in simulation.']],
-    labels: [{ p: 'arm', t: 'Franka Panda', s: 'simulated in MuJoCo', dx: -80, dy: -70, side: 'l' }, { p: 'arc', t: 'Planned throw', s: 'the release it picked', dx: 70, dy: -70, side: 'r', at: 0.3 }, { p: 'bottle', t: 'Bottle flip', s: 'lands upright', dx: 80, dy: 40, side: 'r', at: 0.62 }] },
+    facts: [['Sim', 'A Franka Panda arm, trained in MuJoCo with VLAs (vision-language-action models) to pick things up.'], ['Flip', 'A learnt planner picks the throw. It landed the flip from 16 of 30 new starts, in simulation.']],
+    labels: [{ p: 'arm', t: 'Franka Panda', s: 'trained in MuJoCo with VLAs', dx: -80, dy: -70, side: 'l' }, { p: 'arc', t: 'Planned throw', s: 'the release it picked', dx: 70, dy: -70, side: 'r', at: 0.3 }, { p: 'bottle', t: 'Bottle flip', s: 'lands upright', dx: 80, dy: 40, side: 'r', at: 0.62 }] },
   { id: 'krill', name: 'Krillion bot', build: buildKrill, dur: 4.2, gh: GH + 'krillion-bot',
     title: 'Krillion bot. How small can the model be?',
     facts: [['Game', 'Krillion autocorrects near-misses, and rarer answers score more. I rebuilt its autocorrect offline.'], ['Models', 'Smaller and smaller models, down to 1.39M parameters. It became a linguistics problem: words that look rare but plausible.']],

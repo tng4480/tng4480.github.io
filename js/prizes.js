@@ -110,7 +110,7 @@ function buildTrade() {
   const rf = face(8.2, 3.2, 70, (x, w, h) => {
     x.fillStyle = '#151517'; x.fillRect(0, 0, w, h);
     x.fillStyle = '#f3f2ee'; x.font = F(600, 104); x.fillText('62nd', 22, 128);
-    x.fillStyle = '#b9b8b3'; x.font = FM(500, 26); x.fillText('OF 22,000', 330, 82); x.fillText('13TH NATIONALLY', 330, 126);
+    x.fillStyle = '#b9b8b3'; x.font = FM(500, 26); x.fillText('OF 22,000', 330, 82); x.fillText('13TH IN THE UK', 330, 126);
     x.fillStyle = SIG; x.fillRect(22, 160, 44, 8);
   }, res, { emissive: true });
   rf.rotation.x = -Math.PI / 2; rf.position.set(0, 0.21, -1.7); rf.material.emissiveIntensity = 0.85;
@@ -141,63 +141,138 @@ function buildTrade() {
   return { g, anim, pts: { chart: () => V(-9.6, 8.2, -2.4), book: () => V(7.6, 8.6, -0.6), order: () => V(4.2, 5.4, 0.2), res: () => V(-5.8, 3.6, 2.6) } };
 }
 
-// ------------------------------------------------------------------ 3 · QES Steve Jobs prize: a pitch on a small stage, then the demo, Amphora
-function buildPitch() {
+// ------------------------------------------------------------------ 3 · QES Steve Jobs prize: Amphora, version control for documents
+// A document splits into two drafts, each draft edits it, and they merge back with the conflict shown and resolved; the
+// History board behind draws the version graph as it happens (changes flow downwards, one column per draft).
+// The document, its words and the draft names are illustrative; the terms (drafts, merge request, conflict, History) are Amphora's.
+function buildAmphora() {
   const g = new THREE.Group();
   add(new RoundedBoxGeometry(21, 1.6, 12, 3, 0.4), lacquer(), g).position.y = 0.8;
   add(new RoundedBoxGeometry(21.2, 0.5, 0.4, 1, 0.15), std('#151517', 0.5), g).position.set(0, 1.2, 6.0);
-  // the screen at the back, on two legs; three slides in one texture
-  const scr = new THREE.Group(); scr.position.set(-2.2, 1.6, -3.8); g.add(scr);
-  for (const x of [-6, 6]) add(new THREE.CylinderGeometry(0.22, 0.22, 4.4, 10), steel, scr).position.set(x, 2.2, 0);
-  add(new RoundedBoxGeometry(14.6, 8.6, 0.5, 2, 0.2), std('#151517', 0.5), scr).position.y = 8.6;
-  const SL = ['Amphora', 'Demo', 'Thank you'];
-  const tex = canvasTex(3 * 560, 320, (x) => {
-    SL.forEach((t, i) => {
-      const X = i * 560; x.fillStyle = '#fbfaf6'; x.fillRect(X, 0, 560, 320);
-      x.fillStyle = '#8a8a90'; x.font = FM(500, 20); x.fillText(`0${i + 1} / 03`, X + 30, 44);
-      if (i === 1) { x.fillStyle = '#efeee9'; x.fillRect(X + 30, 76, 500, 200); x.fillStyle = INK; x.fillRect(X + 50, 96, 160, 14); x.fillStyle = SIG; x.beginPath(); x.roundRect(X + 50, 220, 120, 36, 18); x.fill(); x.fillStyle = '#d9d8d2'; for (let j = 0; j < 3; j++) x.fillRect(X + 260, 110 + j * 40, 240 - j * 50, 16); }
-      else { x.fillStyle = INK; x.font = F(600, i === 0 ? 84 : 62); x.fillText(t, X + 30, 200); if (i === 0) { x.fillStyle = SIG; x.fillRect(X + 34, 236, 64, 8); } }
-    });
-  });
-  const slideM = new THREE.MeshStandardMaterial({ color: '#000', emissive: '#fff', emissiveMap: tex, emissiveIntensity: 0.95, roughness: 0.5 });
-  const sg = new THREE.PlaneGeometry(13.8, 7.8); const uv0 = [...sg.attributes.uv.array];
-  const slide = add(sg, slideM, scr, { cast: false }); slide.position.set(0, 8.6, 0.27);
-  let cur = -1; const show = (i) => { if (i === cur) return; cur = i; const uv = sg.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setX(j, (i + uv0[j * 2]) / 3); uv.needsUpdate = true; };
-  // Amphora: on a turntable at the front right of the stage
-  const tt = new THREE.Group(); tt.position.set(5.6, 1.6, 1.6); g.add(tt);
-  add(new THREE.CylinderGeometry(3.0, 3.2, 0.7, 40), std('#151517', 0.4, 0.3), tt).position.y = 0.35;
-  const amp = new THREE.Group(); amp.position.y = 0.7; tt.add(amp);
-  const prof = [[0.001, 0], [0.9, 0], [0.7, 0.4], [1.3, 1.6], [2.35, 3.8], [2.45, 4.8], [2.1, 6.3], [1.15, 7.4], [0.75, 8.0], [0.72, 9.0], [1.05, 9.35], [0.95, 9.5], [0.6, 9.4]];
-  const bandTex = canvasTex(512, 256, (x) => {
-    x.fillStyle = '#c8673a'; x.fillRect(0, 0, 512, 256);
-    x.fillStyle = '#1a1412'; x.fillRect(0, 96, 512, 70); x.fillRect(0, 70, 512, 6); x.fillRect(0, 186, 512, 6);
-    x.fillStyle = '#c8673a'; for (let i = 0; i < 8; i++) { const cx = 32 + i * 64; x.beginPath(); x.moveTo(cx - 14, 160); x.quadraticCurveTo(cx, 96, cx + 14, 160); x.fill(); }
-  });
-  const ampM = new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: bandTex, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.35 });
-  const body = add(lathe(prof, 48), ampM, amp);
-  for (const s of [-1, 1]) { const h = add(new THREE.TorusGeometry(1.0, 0.2, 8, 20, Math.PI * 1.1), std('#c8673a', 0.45), amp); h.position.set(s * 1.55, 7.4, 0); h.rotation.z = s > 0 ? -0.35 : Math.PI + 0.35; }
-  // a spotlight on a stand, stage left, and its beam
-  const spot = new THREE.Group(); spot.position.set(9.4, 1.6, -2.6); g.add(spot);
-  add(new THREE.CylinderGeometry(0.2, 0.2, 13, 10), steel, spot).position.y = 6.5;
-  const tgt = V(5.6, 1.6 + 5, 1.6), from = V(9.4, 14.6, -2.6), d = tgt.clone().sub(from);
-  const can = new THREE.Group(); can.position.y = 13; spot.add(can); can.quaternion.setFromUnitVectors(V(0, -1, 0), d.clone().normalize());
-  add(new THREE.CylinderGeometry(1.3, 1.0, 2.6, 24), std('#151517', 0.4, 0.4), can);
-  const lens = add(new THREE.CircleGeometry(1.15, 24), led('#fff2d8'), can, { cast: false }); lens.position.y = -1.32; lens.rotation.x = Math.PI / 2;
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(3.4, d.length(), 32, 1, true), new THREE.MeshBasicMaterial({ color: '#fff4dc', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
-  cone.position.copy(from.clone().addScaledVector(d, 0.5)); cone.quaternion.setFromUnitVectors(V(0, -1, 0), d.clone().normalize()); cone.renderOrder = 6; g.add(cone);
-  const poolTex = canvasTex(128, 128, (x) => { const r = x.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.6, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 128, 128); });
-  const pool = add(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial({ color: '#fff3d6', map: poolTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }), g, { cast: false, recv: false });
-  pool.rotation.x = -Math.PI / 2; pool.position.set(5.6, 2.33, 1.6); pool.renderOrder = 2;
+  const BRONZE = '#b8864a', GREEN = '#21b65a', BLUE = '#3b82f6', AMBER = '#f2b51c';
+  // ---- the History board at the back: Amphora's dark theme, a bronze version graph standing out from it in relief
+  const BD = new THREE.Group(); BD.position.set(0, 14.3, -3.8); g.add(BD);
+  for (const x of [-4.2, 4.2]) add(new THREE.CylinderGeometry(0.22, 0.22, 9.4, 10), steel, g).position.set(x, 6.2, -4.1);
+  add(new RoundedBoxGeometry(12, 10.4, 0.5, 2, 0.2), std('#151517', 0.5), BD);
+  const bf = face(11.4, 9.8, 60, (x, w, h) => {
+    x.fillStyle = '#1d1e21'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#26272b'; x.fillRect(0, 0, w, 66);
+    x.fillStyle = '#ecebe6'; x.font = F(600, 30); x.fillText('History', 24, 44);
+    x.fillStyle = '#8a8a90'; x.font = FM(500, 20); x.textAlign = 'right'; x.fillText('PROPOSAL.DOCX', w - 24, 42); x.textAlign = 'left';
+    x.strokeStyle = 'rgba(255,255,255,.07)'; x.lineWidth = 2; x.setLineDash([6, 10]);   // the three columns
+    for (const c of [-3.0, 0, 3.0]) { const px = (c / 11.4 + 0.5) * w; x.beginPath(); x.moveTo(px, 86); x.lineTo(px, h - 18); x.stroke(); }
+    x.setLineDash([]); x.fillStyle = '#c9a35d'; x.font = FM(500, 24); x.fillText('MAIN', (0.85 / 11.4 + 0.5) * w, (0.5 - 2.6 / 9.8) * h + 8);
+  }, BD, { emissive: true }); bf.position.z = 0.26; bf.material.emissiveIntensity = 0.9;
+  const Z = 0.42, N = { o: V(0, 2.6, Z), a: V(-3.0, 0.1, Z), b: V(3.0, 0.1, Z), m: V(0, -2.9, Z) };
+  const bronzeM = new THREE.MeshPhysicalMaterial({ color: BRONZE, roughness: 0.3, metalness: 1, clearcoat: 0.4 });
+  const draftM = std('#a9a9ae', 0.4, 0.6);
+  // edges grow along their length (draw range); drafts are grey (proposed), main and the merge are bronze (accepted)
+  const edge = (a, b, mat) => {   // leaves a node straight down, bends into the next column, arrives from above
+    const d = Math.min(1.3, (a.y - b.y) / 2.2), c = new THREE.CubicBezierCurve3(a, V(a.x, a.y - d, Z), V(b.x, b.y + d, Z), b);
+    const m = add(new THREE.TubeGeometry(c, 48, 0.1, 8), mat, BD, { cast: false }); m.geometry.setDrawRange(0, 0); return m;
+  };
+  const grow = (m, t) => m.geometry.setDrawRange(0, Math.floor(t * 48) * 8 * 6);
+  const top = (p) => p.clone().add(V(0, 0.5, 0)), bot = (p) => p.clone().add(V(0, -0.5, 0));   // the rings' rims: edges stop at a draft's ring, not through it
+  const eA = edge(N.o, top(N.a), draftM), eB = edge(N.o, top(N.b), draftM);
+  const eAm = edge(bot(N.a), N.m, draftM), eBm = edge(bot(N.b), N.m, draftM);
+  const eMain = edge(N.o, N.m, bronzeM);
+  const disc = new THREE.CylinderGeometry(0.58, 0.58, 0.32, 28).rotateX(Math.PI / 2), ring = new THREE.TorusGeometry(0.5, 0.13, 10, 32);
+  add(disc, bronzeM, BD).position.copy(N.o);
+  const rA = add(ring, draftM, BD), rB = add(ring, draftM, BD); rA.position.copy(N.a); rB.position.copy(N.b);   // drafts: open rings, not versions yet
+  const mRingM = new THREE.MeshStandardMaterial({ color: AMBER, emissive: AMBER, emissiveIntensity: 0.25, roughness: 0.4 });
+  const mRing = add(ring, mRingM, BD); mRing.position.copy(N.m);   // the merge, pending: an amber ring
+  const mDisc = add(disc, bronzeM, BD); mDisc.position.copy(N.m);   // then it lands: a solid bronze version
+  const pulse = add(new THREE.TorusGeometry(0.62, 0.06, 6, 40), new THREE.MeshBasicMaterial({ color: '#ffe2b0', transparent: true, opacity: 0, depthWrite: false }), BD, { cast: false }); pulse.position.copy(N.m);
+  const tag = (txt, p, dx) => { const t = face(1.6, 0.6, 100, (x, w, h) => { x.fillStyle = '#1d1e21'; x.fillRect(0, 0, w, h); x.fillStyle = '#b4b4b9'; x.font = FM(500, 30); x.textAlign = dx < 0 ? 'right' : 'left'; x.fillText(txt, dx < 0 ? w - 2 : 2, h / 2 + 9); }, BD, { emissive: true });
+    t.material.emissiveIntensity = 0.9; t.material.transparent = true; t.material.opacity = 0; t.material.depthWrite = false; t.position.set(p.x + dx, p.y, 0.28); return t; };
+  const tA = tag('DRAFT A', N.a, -1.6), tB = tag('DRAFT B', N.b, 1.6);   // beside each draft's node
+  // ---- the documents: paper cards on small black stands. The page is redrawn only when its state changes.
+  const CW = 6, CH = 7.6, PX = 80, cw = CW * PX, ch = CH * PX;
+  const tint = { A: 'rgba(33,182,90,.22)', B: 'rgba(59,130,246,.22)', C: 'rgba(242,181,28,.55)', R: 'rgba(184,134,74,.28)', G: 'rgba(33,182,90,.22)' };
+  const edgeC = { A: GREEN, B: BLUE, C: AMBER, R: BRONZE, G: GREEN };
+  function page(x, w, h, s) {
+    const [name, budget, bHi, bSw, due, dHi, dSw, badge] = JSON.parse(s);
+    x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#8a8a90'; x.font = FM(500, 20); x.fillText('PROPOSAL.DOCX', 26, 44);
+    const main = name === 'Main'; x.font = FM(600, 20); const tw = x.measureText(name.toUpperCase()).width + 28;
+    x.fillStyle = main ? BRONZE : '#efeee9'; x.beginPath(); x.roundRect(w - 24 - tw, 20, tw, 34, 17); x.fill();
+    x.fillStyle = main ? '#fbfaf6' : INK; x.fillText(name.toUpperCase(), w - 24 - tw + 14, 44);
+    x.fillStyle = INK; x.font = F(600, 54); x.fillText('Proposal', 26, 122);
+    const bars = (y, ws) => { x.fillStyle = '#dddcd6'; ws.forEach((bw, i) => x.fillRect(26, y + i * 24, bw, 10)); };
+    bars(150, [420, 380]);
+    const row = (y, k, v, hi, sweep) => {
+      if (hi) { x.fillStyle = tint[hi]; x.fillRect(16, y - 30, (w - 32) * sweep, 56); x.fillStyle = edgeC[hi]; x.fillRect(16, y - 30, 6, 56); }
+      x.fillStyle = '#55555b'; x.font = F(500, 32); x.fillText(k, 34, y + 11);
+      x.fillStyle = INK; x.font = F(600, 32); x.textAlign = 'right'; x.fillText(v, w - 30, y + 11); x.textAlign = 'left';
+    };
+    row(236, 'Budget', budget, bHi, bSw);
+    bars(290, [400, 300]);
+    row(374, 'Due', due, dHi, dSw);
+    bars(430, [420, 390, 260]);
+    if (badge) {
+      const col = { '1 conflict': AMBER, '1/1 resolved': BRONZE, 'Merged': GREEN }[badge];
+      x.font = FM(600, 20); const bw = x.measureText(badge.toUpperCase()).width + 44;
+      x.fillStyle = col; x.beginPath(); x.roundRect(26, h - 70, bw, 40, 20); x.fill();
+      x.fillStyle = badge === '1 conflict' ? INK : '#fbfaf6'; x.beginPath(); x.arc(46, h - 50, 5, 0, 7); x.fill(); x.fillText(badge.toUpperCase(), 60, h - 43);
+    }
+  }
+  const stand = new RoundedBoxGeometry(4.2, 0.7, 1.8, 2, 0.25), paper = new RoundedBoxGeometry(CW, CH, 0.14, 1, 0.05), standM = std('#151517', 0.4, 0.3), paperM = std('#fbfaf6', 0.8);
+  function card() {
+    const c = new THREE.Group(); g.add(c);
+    add(stand, standM, c).position.y = 0.35;
+    const tilt = new THREE.Group(); tilt.position.y = 0.45; tilt.rotation.x = -0.12; c.add(tilt);
+    add(paper, paperM, tilt).position.y = CH / 2;
+    const f = liveFace(CW - 0.1, CH - 0.1, PX, page, tilt); f.position.set(0, CH / 2, 0.075);
+    return { c, tilt, f };
+  }
+  // a point on a card's page, from canvas pixels, in the model's frame
+  const onPage = (k, px, py) => { k.c.updateMatrix(); k.tilt.updateMatrix(); return V(CW * (px / cw - 0.5), CH * (1 - py / ch), 0.2).applyMatrix4(k.tilt.matrix).applyMatrix4(k.c.matrix); };
+  const A = card(), B = card(), M = card();   // M (main) last, in front
+  const HOME = V(0, 1.6, 2.6), BEHIND = V(0, 1.6, 2.15);
+  M.c.position.copy(HOME);
+  // the chosen side of the conflict: a slip with Draft A's line, carried from Draft A into the merge
+  const slip = new THREE.Group(); g.add(slip);
+  add(new RoundedBoxGeometry(2.7, 0.75, 0.1, 1, 0.04), std('#fbfaf6', 0.6), slip);
+  const sf = face(2.6, 0.66, 100, (x, w, h) => { x.fillStyle = tint.A; x.fillRect(0, 0, w, h); x.fillStyle = GREEN; x.fillRect(0, 0, 8, h); x.fillStyle = INK; x.font = F(600, 40); x.textAlign = 'right'; x.fillText('£4,500', w - 14, h / 2 + 14); }, slip);
+  sf.position.z = 0.06; slip.rotation.x = -0.12;
   blob(28, 18, g, 0.02, 0.45);
+  const type = (from, to, t) => (t <= 0 ? from : t >= 1 ? to : to.slice(0, Math.max(1, Math.round(to.length * t))));
+  const place = (k, p, ry, y = 0) => { k.c.position.copy(p); k.c.position.y += y; k.c.rotation.y = ry; };
+  const OUT = { A: V(-6.9, 1.6, 1.7), B: V(6.9, 1.6, 1.7) }, MR = { A: V(-6.4, 1.6, 0.9), B: V(6.4, 1.6, 0.9) };
   function anim(k) {
-    show(k < 0.3 ? 0 : k < 0.72 ? 1 : 2);
-    slideM.emissiveIntensity = 0.95 * (1 - 0.9 * (Math.sin(Math.PI * clamp((k - 0.27) / 0.06)) + Math.sin(Math.PI * clamp((k - 0.69) / 0.06))));   // a blink as the slide changes
-    const on = sm(lin(k, 0.32, 0.4)) * (1 - 0.6 * sm(lin(k, 0.8, 0.9)));
-    cone.material.opacity = 0.16 * on; pool.material.opacity = 0.55 * on; lens.material.emissiveIntensity = 0.12 + 3 * on;
-    tt.rotation.y = -0.5 + Math.PI * 2 * eio(lin(k, 0.36, 0.86));
+    // 1 · branch (0.05–0.24): two drafts slide out from behind the document; their columns grow on the graph
+    const out = eio(lin(k, 0.05, 0.22)), inn = eio(lin(k, 0.46, 0.58)), home = eio(lin(k, 0.8, 0.92));
+    for (const [D, s] of [[A, -1], [B, 1]]) {
+      const key = s < 0 ? 'A' : 'B', p = BEHIND.clone().lerp(OUT[key], out).lerp(MR[key], inn).lerp(BEHIND, home);
+      place(D, p, -s * (0.14 * out + 0.22 * inn) * (1 - home), 0.9 * Math.sin(Math.PI * out) * (1 - inn) - 0.5 * home);
+      D.c.visible = k > 0.05 && k < 0.93;
+    }
+    grow(eA, eio(lin(k, 0.08, 0.2))); grow(eB, eio(lin(k, 0.08, 0.2)));
+    for (const [r, t] of [[rA, tA], [rB, tB]]) { const a = eout(lin(k, 0.18, 0.24)); r.scale.setScalar(Math.max(0.001, a)); r.visible = a > 0; t.material.opacity = sm(lin(k, 0.2, 0.28)); }
+    // 2 · edits (0.26–0.44): Draft A changes the budget; Draft B changes the budget too, and the date
+    const eAt = lin(k, 0.27, 0.35), eBt = lin(k, 0.33, 0.41), eBd = lin(k, 0.37, 0.44);
+    const pick = band(k, 0.62, 0.65, 0.74, 0.78);   // Draft A's line is the one picked
+    const sw = (t) => +sm(lin(t, 0, 0.35)).toFixed(2);   // the highlight sweeps across the line, then the new words are typed
+    A.f.userData.set(JSON.stringify(['Draft A', type('£4,000', '£4,500', lin(eAt, 0.35, 1)), eAt > 0 ? 'A' : '', sw(eAt), 'May', '', 1, '']));
+    B.f.userData.set(JSON.stringify(['Draft B', type('£4,000', '£5,000', lin(eBt, 0.35, 1)), eBt > 0 ? 'B' : '', sw(eBt), type('May', 'June', lin(eBd, 0.35, 1)), eBd > 0 ? 'B' : '', sw(eBd), '']));
+    A.tilt.position.z = 0.25 * pick;
+    // 3 · merge (0.46–0.62): both drafts come back to the document; the date merges by itself, the budget is a conflict, shown
+    const clean = k >= 0.54, conflict = k >= 0.58, resolved = k >= 0.76, merged = k >= 0.9;
+    const budget = resolved ? '£4,500' : conflict ? '£4,500 · £5,000' : '£4,000', bHi = resolved ? (merged ? '' : 'R') : conflict ? 'C' : '';
+    M.f.userData.set(JSON.stringify(['Main', budget, bHi, 1, clean ? 'June' : 'May', clean && !merged ? 'G' : '', 1, merged ? 'Merged' : resolved ? '1/1 resolved' : conflict ? '1 conflict' : '']));
+    grow(eAm, eio(lin(k, 0.48, 0.6))); grow(eBm, eio(lin(k, 0.48, 0.6))); grow(eMain, eio(lin(k, 0.48, 0.6)));
+    const mIn = eout(lin(k, 0.57, 0.62)); mRing.scale.setScalar(Math.max(0.001, mIn)); mRing.visible = mIn > 0 && k < 0.9;
+    mRingM.emissiveIntensity = 0.25 + 0.6 * Math.max(0, Math.sin(Math.PI * clamp((k - 0.6) / 0.06))) + 0.6 * Math.max(0, Math.sin(Math.PI * clamp((k - 0.68) / 0.06)));
+    // 4 · resolve (0.64–0.78): the picked line travels from Draft A into the document
+    const fly = eio(lin(k, 0.66, 0.76)), a0 = onPage(A, 330, 236), b0 = onPage(M, 330, 236);
+    slip.visible = fly > 0 && fly < 1; slip.position.copy(a0).lerp(b0, fly); slip.position.y += 2.2 * Math.sin(Math.PI * fly); slip.position.z += 0.5 * Math.sin(Math.PI * fly);
+    slip.rotation.y = A.c.rotation.y * (1 - fly);
+    // 5 · land (0.86–0.96): the drafts fold back in; the merge becomes a version on the graph
+    const land = eout(lin(k, 0.88, 0.94)); mDisc.visible = land > 0; mDisc.scale.setScalar(Math.max(0.001, land));
+    const pu = lin(k, 0.89, 0.99); pulse.scale.setScalar(1 + 1.6 * pu); pulse.material.opacity = 0.8 * Math.sin(Math.PI * pu);
   }
   anim(0);
-  return { g, anim, pts: { screen: () => V(-8.6, 13.6, -3.6), amphora: () => V(7.4, 10.4, 1.6), stage: () => V(-8, 1.6, 6) } };
+  return { g, anim, pts: { graph: () => V(-5.4, 17.6, -3.4), drafts: () => V(3.4, 14.8, -3.4), merge: () => V(2.6, 6.8, 2.9), version: () => V(-2.4, 2.9, 2.9) } };
 }
 
 // ------------------------------------------------------------------ 4 · Palantir Brew and Build: a coffee shop serves a cup and rings it up; ours ends up the most profitable
@@ -319,12 +394,12 @@ export const PRIZES = [
     labels: [{ p: 'press', t: 'Scholarship', s: 'Melete Foundation', dx: -70, dy: -60, side: 'l' }, { p: 'seal', t: 'Internship', s: 'came with it', dx: 70, dy: -70, side: 'r', at: 0.8 }] },
   { id: 'imc', name: 'IMC Prosperity 4', tag: ['IMC Prosperity 4', '62nd of 22,000'], build: buildTrade, dur: 4.4,
     title: 'IMC Prosperity 4. 62nd of 22,000.',
-    facts: [['Contest', 'IMC\'s trading challenge: write algorithms that trade on a simulated market.'], ['Result', 'My team came 62nd of 22,000 in the qualifiers, and 13th nationally.']],
-    labels: [{ p: 'chart', t: 'Prices', s: 'illustrative', dx: -60, dy: -60, side: 'l' }, { p: 'book', t: 'Order book', s: 'bids and asks', dx: 70, dy: -60, side: 'r' }, { p: 'order', t: 'Our order', s: 'fills', dx: 80, dy: 50, side: 'r', at: 0.62 }, { p: 'res', t: 'Result', s: '13th nationally', dx: -70, dy: 50, side: 'l', at: 0.9 }] },
-  { id: 'qes', name: 'QES Steve Jobs prize', tag: ['QES', 'Steve Jobs prize'], build: buildPitch, dur: 4.2,
-    title: 'The QES Steve Jobs prize.',
-    facts: [['Prize', 'For pitching and demoing a product.'], ['Ours', 'Amphora. We pitched it, then showed it working.']],
-    labels: [{ p: 'screen', t: 'Pitch', s: 'three slides · illustrative', dx: -60, dy: -60, side: 'l' }, { p: 'amphora', t: 'Demo', s: 'Amphora', dx: 70, dy: -60, side: 'r', at: 0.4 }] },
+    facts: [['Contest', 'IMC\'s trading challenge: write algorithms that trade on a simulated market.'], ['Result', 'My team came 62nd of 22,000 in the qualifiers, and 13th in the UK.']],
+    labels: [{ p: 'chart', t: 'Prices', s: 'illustrative', dx: -60, dy: -60, side: 'l' }, { p: 'book', t: 'Order book', s: 'bids and asks', dx: 70, dy: -60, side: 'r' }, { p: 'order', t: 'Our order', s: 'fills', dx: 80, dy: 50, side: 'r', at: 0.62 }, { p: 'res', t: 'Result', s: '13th in the UK', dx: -110, dy: 20, side: 'l', at: 0.9 }] },
+  { id: 'qes', name: 'QES Steve Jobs prize', tag: ['QES', 'Steve Jobs prize'], build: buildAmphora, dur: 4.8,
+    title: 'The QES Steve Jobs prize, for Amphora.',
+    facts: [['Prize', 'For pitching and demoing a product. We pitched Amphora, then showed it working.'], ['Amphora', 'Version control for documents like .docx, for people with no technical background. Drafts, merge requests, a version graph: Git underneath, plain words on top.']],
+    labels: [{ p: 'graph', t: 'Version graph', s: 'History · illustrative', dx: -60, dy: -50, side: 'l' }, { p: 'drafts', t: 'Two drafts', s: 'of one .docx', dx: 70, dy: -60, side: 'r', at: 0.22 }, { p: 'merge', t: 'Merge, conflict shown', s: 'pick a side, then apply', dx: 110, dy: -130, side: 'r', at: 0.6 }, { p: 'version', t: 'Merged', s: 'a new version on the graph', dx: -90, dy: -50, side: 'l', at: 0.93 }] },
   { id: 'palantir', name: 'Palantir Brew and Build', tag: ['Palantir', 'Brew and Build'], build: buildCafe, dur: 4.2,
     title: 'Palantir Brew and Build. We won.',
     facts: [['Hackathon', 'An invitational hackathon: build a coffee shop on Palantir\'s Foundry.'], ['Result', 'Ours was the most profitable shop.']],
