@@ -30,53 +30,57 @@ function liveFace(w, h, px, draw, parent, opts) {
   return p;
 }
 
-// ------------------------------------------------------------------ 1 · Melete scholarship: a desk seal press embosses the award card
+// ------------------------------------------------------------------ 1 · Melete scholarship: an envelope opens, the award certificate rises onto a brass easel, a gold seal settles on it
 function buildSeal() {
   const g = new THREE.Group();
-  const iron = new THREE.MeshPhysicalMaterial({ color: '#232428', roughness: 0.42, metalness: 0.55, clearcoat: 0.5, clearcoatRoughness: 0.3 });
-  // the press: base plate, column, arm, lever on a pivot, die under the arm's nose
-  const P = new THREE.Group(); P.position.set(-3.2, 0, -1.2); g.add(P);
-  add(new RoundedBoxGeometry(9.5, 1.1, 7, 3, 0.4), iron, P).position.y = 0.55;
-  add(new RoundedBoxGeometry(2.4, 7.6, 3.4, 3, 0.5), iron, P).position.set(-3.1, 4.4, 0);
-  const arm = add(new RoundedBoxGeometry(8.4, 1.8, 2.8, 3, 0.6), iron, P); arm.position.set(0.6, 7.6, 0);
-  add(new THREE.CylinderGeometry(0.42, 0.42, 3.6, 20), brass, P).rotation.x = Math.PI / 2; P.children.at(-1).position.set(-2.4, 9.0, 0);
-  const lever = new THREE.Group(); lever.position.set(-2.4, 9.0, 0); P.add(lever);
-  const lv = add(new THREE.CylinderGeometry(0.34, 0.42, 9.5, 16), iron, lever); lv.rotation.z = Math.PI / 2; lv.position.x = 4.75;
-  add(new THREE.SphereGeometry(0.95, 24, 16), std('#151517', 0.25, 0.2), lever).position.x = 9.6;
-  const ram = new THREE.Group(); ram.position.set(3.4, 6.7, 0); P.add(ram);
-  add(new THREE.CylinderGeometry(0.62, 0.62, 2.2, 20), steel, ram).position.y = -1.1;
-  add(new THREE.CylinderGeometry(1.55, 1.55, 0.7, 36), brass, ram).position.y = -2.4;
-  add(new THREE.CylinderGeometry(1.6, 1.6, 0.4, 36), brass, P).position.set(3.4, 1.3, 0);   // the lower die
-  // the card: printed, then embossed with a foil seal where the die met it
-  const card = new THREE.Group(); g.add(card);
-  const cb = add(new RoundedBoxGeometry(8.4, 0.12, 6, 1, 0.05), std('#fbfaf6', 0.8), card); cb.position.y = 0.06;
-  const pr = face(8.2, 5.8, 60, (x, w, h) => {
+  const paper = std('#fbfaf6', 0.82), env = std('#efe7d6', 0.85);
+  // the easel: a brass frame leaning back, with a ledge the certificate stands on
+  const easel = new THREE.Group(); easel.position.set(0, 0, -2.2); g.add(easel);
+  for (const x of [-4.6, 4.6]) { const leg = add(new THREE.CylinderGeometry(0.16, 0.2, 8.6, 10), brass, easel); leg.position.set(x, 4.2, -0.6); leg.rotation.x = -0.24; }
+  const back = add(new THREE.CylinderGeometry(0.14, 0.14, 8.0, 8), brass, easel); back.position.set(0, 3.6, -3.0); back.rotation.x = 0.5;
+  add(new RoundedBoxGeometry(10.4, 0.5, 1.1, 2, 0.2), brass, easel).position.set(0, 1.6, 0.35);
+  // the envelope, lying flat in front; its flap opens backwards
+  const E = new THREE.Group(); E.position.set(0, 0, 4.2); g.add(E);
+  add(new RoundedBoxGeometry(12.6, 0.5, 6.6, 2, 0.15), env, E).position.y = 0.25;
+  const flap = new THREE.Group(); flap.position.set(0, 0.52, -3.3); E.add(flap);
+  const fs = new THREE.Shape(); fs.moveTo(-6.3, 0); fs.lineTo(6.3, 0); fs.lineTo(0, 4.0); fs.closePath();
+  const fm = add(new THREE.ShapeGeometry(fs), std('#e6dcc6', 0.85, 0, { side: THREE.DoubleSide }), flap); fm.rotation.x = Math.PI / 2;
+  // the certificate (faces +z when standing); its origin is its bottom edge
+  const cert = new THREE.Group(); g.add(cert);
+  add(new RoundedBoxGeometry(11.2, 8.0, 0.12, 1, 0.05), paper, cert).position.y = 4.0;
+  const face_ = face(11.0, 7.8, 90, (x, w, h) => {
     x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, w, h);
-    x.strokeStyle = 'rgba(0,0,0,.12)'; x.lineWidth = 3; x.strokeRect(14, 14, w - 28, h - 28);
-    x.fillStyle = INK; x.font = FM(500, 20); x.fillText('MELETE FOUNDATION', 30, 56);
-    x.font = F(600, 42); x.fillText('Scholarship', 30, 108);
-    x.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 0; i < 3; i++) x.fillRect(30, 150 + i * 22, 180 - i * 40, 6);
-  }, card);
-  pr.rotation.x = -Math.PI / 2; pr.position.y = 0.125;
-  const seal = new THREE.Group(); seal.position.set(2.0, 0.14, 0.2); card.add(seal);
-  const sg = [];
-  for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; const s = add(new THREE.CylinderGeometry(0.26, 0.26, 0.08, 8), gold, seal, { cast: false }); s.position.set(Math.cos(a) * 1.18, 0.04, Math.sin(a) * 1.18); sg.push(s); }
-  add(new THREE.CylinderGeometry(1.18, 1.18, 0.08, 36), gold, seal, { cast: false }).position.y = 0.04;
-  add(new THREE.TorusGeometry(0.8, 0.07, 6, 36), std('#b98c33', 0.35, 1), seal, { cast: false }).rotation.x = Math.PI / 2;
-  seal.children.at(-1).position.y = 0.1;
+    x.strokeStyle = GOLD; x.lineWidth = 6; x.strokeRect(22, 22, w - 44, h - 44); x.lineWidth = 2; x.strokeRect(34, 34, w - 68, h - 68);
+    x.textAlign = 'center'; x.fillStyle = INK;
+    x.font = FM(500, 30); x.fillText('MELETE FOUNDATION', w / 2, 120);
+    x.font = F(600, 104); x.fillText('Scholarship', w / 2, 260);
+    x.font = F(400, 32); x.fillStyle = '#6d6a64'; x.fillText('awarded to', w / 2, 340);
+    x.font = F(500, 54); x.fillStyle = INK; x.fillText('Tejas Gharat', w / 2, 410);
+    x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(120, 560, 230, 3); x.font = FM(500, 20); x.fillStyle = '#8c8984'; x.fillText('SIGNED', 235, 594);
+  }, cert);
+  face_.position.set(0, 4.0, 0.07);
+  // the seal: a gold medallion with two ribbon tails, settling on the certificate's lower right corner
+  const seal = new THREE.Group(); cert.add(seal);
+  const SEAL = V(3.3, 1.9, 0.2);
+  for (const sx of [-1, 1]) { const t = add(new THREE.BoxGeometry(0.75, 2.6, 0.06), std(SIG, 0.5), seal); t.position.set(sx * 0.45, -1.4, -0.05); t.rotation.z = sx * 0.28; }
+  const med = add(new THREE.CylinderGeometry(1.15, 1.15, 0.22, 40), gold, seal); med.rotation.x = Math.PI / 2;
+  for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2, b = add(new THREE.SphereGeometry(0.2, 8, 6), gold, seal, { cast: false }); b.position.set(Math.cos(a) * 1.2, Math.sin(a) * 1.2, 0); }
+  const mf = face(1.6, 1.6, 120, (x, w, h) => { x.fillStyle = '#d6a74a'; x.beginPath(); x.arc(w / 2, h / 2, w / 2, 0, 7); x.fill(); x.strokeStyle = '#a97f2c'; x.lineWidth = 6; x.beginPath(); x.arc(w / 2, h / 2, w / 2 - 12, 0, 7); x.stroke(); x.fillStyle = '#8a6420'; x.textAlign = 'center'; x.font = F(700, 96); x.fillText('M', w / 2, h / 2 + 34); }, seal);
+  mf.position.z = 0.12;
   blob(24, 16, g, 0.02, 0.4);
-  const IN = V(1.6, 0, 4.6), UNDER = V(-1.3, 1.5, -1.2), OUT = V(1.2, 0, 3.6);
+  const LIE = V(0, 0.62, 4.2), STAND = V(0, 1.85, -1.85);
   function anim(k) {
-    // the card slides in under the die, is pressed, then comes out towards the viewer and tilts up to show the seal
-    const kin = eio(lin(k, 0.04, 0.26)), kout = eio(lin(k, 0.66, 0.86));   // in from the front, then back out
-    const p = IN.clone().lerp(UNDER, kin).lerp(OUT, kout); card.position.copy(p);
-    card.rotation.x = 0.55 * kout; card.rotation.y = -0.1 * kout;
-    const press = Math.sin(Math.PI * clamp(lin(k, 0.32, 0.58)));
-    lever.rotation.z = -0.36 * press; ram.position.y = 6.7 - 3.5 * press;
-    const on = k >= 0.45 ? 1 : 0; seal.visible = on > 0;   // the seal is made under the die, out of sight
+    flap.rotation.x = -2.6 * eio(lin(k, 0.04, 0.22));                       // 1 · the flap opens
+    const up = eio(lin(k, 0.22, 0.6));                                     // 2 · the certificate slides out and stands on the easel
+    cert.position.copy(LIE).lerp(STAND, up); cert.position.y += 3.5 * Math.sin(Math.PI * up);
+    cert.rotation.x = mix(-Math.PI / 2, -0.24, eio(lin(k, 0.3, 0.6)));
+    const d = eout(lin(k, 0.66, 0.84)), sw = lin(k, 0.84, 1);              // 3 · the seal comes down onto its corner and settles
+    seal.visible = k > 0.64;
+    seal.position.copy(SEAL).add(V(0, 5 * (1 - d), 3 * (1 - d)));
+    seal.rotation.z = 0.25 * (1 - d) + 0.08 * Math.sin(sw * Math.PI * 3) * (1 - sw);
   }
   anim(0);
-  return { g, anim, pts: { press: () => V(-6.3, 9.5, -1.2), seal: () => g.worldToLocal(seal.localToWorld(V(0.8, 0.3, 0))) } };
+  return { g, anim, pts: { press: () => g.worldToLocal(cert.localToWorld(V(-4.6, 7.4, 0.1))), seal: () => g.worldToLocal(seal.localToWorld(V(1.1, 0.6, 0.1))) } };
 }
 
 // ------------------------------------------------------------------ 2 · IMC Prosperity 4: prices as candles, an order book, our order fills
@@ -311,7 +315,7 @@ function buildCafe() {
   const screen = liveFace(4.0, 1.5, 64, (x, w, h, v) => { x.fillStyle = '#0d120e'; x.fillRect(0, 0, w, h); x.fillStyle = '#8dff9e'; x.font = FM(600, 48); x.textAlign = 'right'; x.fillText(v, w - 14, h / 2 + 17); }, disp, { emissive: true });
   screen.position.z = 0.26; screen.userData.set('£0.00');
   // the shop's numbers: bars of profit by shop, on a small screen at the back right (ours in orange)
-  const dash = new THREE.Group(); dash.position.set(2.2, 6.7, -2.4); g.add(dash);
+  const dash = new THREE.Group(); dash.position.set(0.4, 6.7, -2.6); g.add(dash);   // left of the till's display, so every bar (ours, orange, last) is in view
   add(new THREE.CylinderGeometry(0.25, 0.25, 1.6, 10), steel, dash).position.y = 0.8;
   add(new RoundedBoxGeometry(6.8, 4.4, 0.4, 2, 0.15), std('#151517', 0.4), dash).position.y = 3.6;
   add(new THREE.PlaneGeometry(6.4, 4.0), std('#f7f6f2', 0.6), dash, { cast: false }).position.set(0, 3.6, 0.21);
@@ -328,7 +332,7 @@ function buildCafe() {
     dbars.forEach((d, i) => { const t = eout(lin(k, 0.6 + (i === 4 ? 0.06 : i * 0.02), 0.86 + (i === 4 ? 0.06 : 0))), h = 3.2 * d.h * Math.max(0.04, t); d.b.scale.y = h; d.b.position.y = 1.7 + h / 2; });
   }
   anim(0);
-  return { g, anim, pts: { shop: () => V(-9.4, 16.4, 0.6), till: () => V(7.6, 9.2, 0.6), dash: () => V(4.8, 12.2, -2.4), cup: () => cup.position.clone().add(V(0, 1.8, 0)) } };
+  return { g, anim, pts: { shop: () => V(-9.4, 16.4, 0.6), till: () => V(7.6, 9.2, 0.6), dash: () => V(2.6, 12.2, -2.6), cup: () => cup.position.clone().add(V(0, 1.8, 0)) } };
 }
 
 // ------------------------------------------------------------------ 5 · CUE demo day: six days on a flip calendar, the router (Ergoflow) routing, then a 5th-place rosette
@@ -391,7 +395,7 @@ export const PRIZES = [
   { id: 'melete', name: 'Melete scholarship', tag: ['Melete', 'scholarship'], build: buildSeal, dur: 3.6,
     title: 'The Melete scholarship.',
     facts: [['Award', 'A scholarship from the Melete Foundation.'], ['Then', 'An internship with them: the boiler and meter work in Software.']],
-    labels: [{ p: 'press', t: 'Scholarship', s: 'Melete Foundation', dx: -70, dy: -60, side: 'l' }, { p: 'seal', t: 'Internship', s: 'came with it', dx: 70, dy: -70, side: 'r', at: 0.8 }] },
+    labels: [{ p: 'press', t: 'Scholarship', s: 'Melete Foundation', dx: -70, dy: -60, side: 'l', at: 0.55 }, { p: 'seal', t: 'Then an internship', s: 'with them', dx: 80, dy: 40, side: 'r', at: 0.86 }] },
   { id: 'imc', name: 'IMC Prosperity 4', tag: ['IMC Prosperity 4', '62nd of 22,000'], build: buildTrade, dur: 4.4,
     title: 'IMC Prosperity 4. 62nd of 22,000.',
     facts: [['Contest', 'IMC\'s trading challenge: write algorithms that trade on a simulated market.'], ['Result', 'My team came 62nd of 22,000 in the qualifiers, and 13th in the UK.']],
