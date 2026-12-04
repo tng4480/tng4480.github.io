@@ -35,16 +35,16 @@ const X0 = ST.rsvp[1] + 0.1;
 const NT = {
   hbMove: [X0, X0 + 0.5],                            // the camera dollies along the desk from the page to the laptop
   find: [X0 + 0.4, X0 + 0.75], dl: [X0 + 0.75, X0 + 0.95], run: [X0 + 0.95, X0 + 1.4], tune: [X0 + 1.4, X0 + 1.75],
-  toShow: [X0 + 1.85, X0 + 2.5],                     // crane over to the showcase
-  show: [X0 + 2.5, X0 + 3.8],                        // the showcase holds; the visitor can open any model on it
-  toRob: [X0 + 3.8, X0 + 4.4],                       // crane to the Minibots track; the noticeboard fills as it arrives
-  pin: [X0 + 4.05, X0 + 4.6],
-  lap: [X0 + 4.75, X0 + 5.6],                        // a minibot runs the track
-  toContact: [X0 + 5.75, X0 + 6.1],                  // the camera eases back and to the right
-  dark: [X0 + 5.95, X0 + 6.55],                      // the studio lights go off one by one
+  toRob: [X0 + 1.85, X0 + 2.5],                      // crane to the Minibots track; the noticeboard fills as it arrives
+  pin: [X0 + 2.1, X0 + 2.65],
+  lap: [X0 + 2.8, X0 + 3.65],                        // a minibot runs the track
+  toShow: [X0 + 3.8, X0 + 4.4],                      // crane over to the showcase
+  show: [X0 + 4.4, X0 + 5.55],                        // the showcase holds; the visitor can open any model on it
+  toContact: [X0 + 5.58, X0 + 5.93],                  // the camera eases back from the display
+  dark: [X0 + 5.78, X0 + 6.38],                      // the studio lights go off one by one; the cloches' LED rings stay lit
 };
 ST.end = [X0, X0 + 0.5];
-const TOTAL = X0 + 6.8;
+const TOTAL = X0 + 6.6;
 const TL = {
   helloOut: 0.42, wheelIn: 0.95, wheelRest: [1.0, 1.55], hub: 1.98,
   qbRest: 2.6, key: [3.15, 3.55], tap: 3.62, open: [3.78, 4.08], ride0: 4.22, ride1: 6.0,
@@ -59,7 +59,7 @@ const T = {   // the 18-motion chapter, in its own s
 };
 const qs = (u) => (u - Q0) / QLEN;
 const RANGES = { all: [0, TOTAL], hw: [0, Q0 + 0.12 * QLEN], hello: [0, 1], wheel: [0.9, 2.05], qbikes: [1.9, 4.9], wing: [4.6, Q0 + 0.05], drones: [Q0, Q0 + 0.1 * QLEN], lift: [Q0 + 0.06 * QLEN, Q0 + 0.38 * QLEN], handover: [Q0 + 0.3 * QLEN, Q0 + 0.8 * QLEN], feed: [Q0 + 0.37 * QLEN, Q0 + 0.71 * QLEN], melete: [Q0 + 0.76 * QLEN, S0],
-  sw: [Q0 + 0.5 * QLEN, TOTAL], anima: [S0, ST.fly[0] + 0.3], ergoflow: [ST.fly[0], ST.print[1]], tldr: [ST.print[0], X0], hb: [X0, NT.toShow[0]], show: [NT.toShow[0], NT.toRob[0]], robotics: [NT.toRob[0], NT.toContact[0]], contact: [NT.toContact[0], TOTAL] };
+  sw: [Q0 + 0.5 * QLEN, TOTAL], anima: [S0, ST.fly[0] + 0.3], ergoflow: [ST.fly[0], ST.print[1]], tldr: [ST.print[0], X0], hb: [X0, NT.toRob[0]], robotics: [NT.toRob[0], NT.toShow[0]], show: [NT.toShow[0], NT.toContact[0]], contact: [NT.toContact[0], TOTAL] };
 const SCENES = [
   { id: 'hello', name: 'Hello', at: 0, hw: true },
   { id: 'wheel', name: 'Sim wheel', at: 1.3, hw: true },
@@ -71,8 +71,8 @@ const SCENES = [
   { id: 'ergoflow', name: 'Ergoflow', at: ST.r[0][0] + 0.2, hw: false },
   { id: 'tldr', name: 'tldr', at: ST.sink[0] + 0.35, hw: false },
   { id: 'hb', name: 'huggingbox', at: NT.find[0] + 0.25, hw: false },
+  { id: 'robotics', name: 'CU Robotics', at: NT.pin[1] + 0.05, hw: false },
   { id: 'show', name: 'Projects and prizes', at: NT.show[0] + 0.1, hw: false },
-  { id: 'robotics', name: 'CU Robotics', at: NT.lap[1] + 0.05, hw: false },
   { id: 'contact', name: 'Contact', at: NT.dark[1] + 0.1, hw: false },
 ];
 
@@ -103,10 +103,10 @@ const STOP_DEFS = [
   { id: 'tldr', hash: 'tldr', u: ST.sink[1] - 0.05, name: 'tldr' },                               // key phrases raised
   { id: 'rsvp', hash: 'tldr-rsvp', u: ST.rsvp[1], name: 'tldr · RSVP' },
   { id: 'hb', hash: 'huggingbox', u: NT.tune[1] + 0.03, name: 'huggingbox' },                     // found, downloaded, ran, fine-tuned
-  { id: 'show', hash: 'showcase', u: NT.show[0] + 0.2, name: 'Projects and prizes' },             // open any model or prize (phones: the projects' tier)
-  { id: 'prizes', hash: 'prizes', u: NT.show[0] + 1.05, name: 'Prizes', narrow: true },          // phones only: the camera rises to the prizes' tier
   { id: 'robotics', hash: 'cu-robotics', u: NT.pin[1] + 0.08, name: 'CU Robotics' },             // the noticeboard filled, the minibot on the start line
   { id: 'lap', hash: 'minibot-lap', u: NT.lap[1] + 0.05, name: 'CU Robotics · lap' },            // across the finish, the lamp green
+  { id: 'show', hash: 'showcase', u: NT.show[0] + 0.2, name: 'Projects and prizes' },             // open any model or prize (phones: the projects' tier)
+  { id: 'prizes', hash: 'prizes', u: NT.show[0] + 1.05, name: 'Prizes', narrow: true },          // phones only: the camera rises to the prizes' tier
   { id: 'contact', hash: 'contact', u: TOTAL, name: 'Contact' },
 ];
 // PACE: how fast u plays, in seconds per unit of u. It's the site's original pacing, which Tejas called the best: plain
@@ -135,9 +135,9 @@ setSweep([
   [Q0 - 0.3, PAL.lime], [HAND_U, PAL.lime],                       // quad (the chase turns it)
   [HAND_U, PAL.teal], [ST.dock[0] + 0.05, PAL.teal],               // Melete: cut while the feed glitches from the quad to the meter camera
   [ST.dock[1], PAL.sky], [ST.print[0] + 0.15, PAL.sky],            // Anima and Ergoflow: the crane turns it
-  [ST.sink[0] - 0.05, PAL.violet], [NT.toShow[0] + 0.05, PAL.violet], // tldr and huggingbox: turns as the camera moves from the stamp to the page
-  [NT.toShow[1] - 0.05, PAL.pink], [NT.toRob[0] + 0.05, PAL.pink],     // the showcase: the crane from the desk turns it
-  [NT.toRob[1] - 0.05, PAL.coral],                                     // CU Robotics and contact: back to hello's coral
+  [ST.sink[0] - 0.05, PAL.violet], [NT.toRob[0] + 0.05, PAL.violet], // tldr and huggingbox: turns as the camera moves from the stamp to the page
+  [NT.toRob[1] - 0.05, PAL.pink], [NT.toShow[0] + 0.05, PAL.pink],     // CU Robotics: the crane from the desk turns it
+  [NT.toShow[1] - 0.05, PAL.coral],                                    // the showcase and contact: back to hello's coral
 ]);
 
 // ------------------------------------------------------------------ renderer + studio
@@ -587,7 +587,7 @@ function ensureSW() {
 }
 const AT_LAP = V(286, 74, 4);
 // ------------------------------------------------------------------ after the desk: the showcase, CU Robotics, and the light table (built lazily)
-const SHOW_O = V(360, 0, -520), ROB_O = V(930, 0, -560);   // close enough that the crane keeps the next set in view
+const ROB_O = V(360, 0, -540), SHOW_O = V(760, 0, -520);   // the desk, then CU Robotics, then the showcase: close enough that each crane keeps the next set in view
 const so = (v) => SHOW_O.clone().add(v), ro = (v) => ROB_O.clone().add(v);
 let SHOWC = null, SOC = null, morePending = false;
 function ensureMore() {
@@ -595,6 +595,7 @@ function ensureMore() {
   SHOWC = buildShowcase(); SHOWC.root.position.copy(SHOW_O); scene.add(SHOWC.root);
   SOC = buildRobotics(); SOC.g.position.copy(ROB_O); scene.add(SOC.g);
   for (const r of [SHOWC.root, SOC.g]) restyle(r);
+  SHOWC.envMats = []; SHOWC.root.traverse((o) => { if (o.material && 'envMapIntensity' in o.material && !SHOWC.envMats.some(([m]) => m === o.material)) SHOWC.envMats.push([o.material, o.material.envMapIntensity]); });
   SOC.envMats = []; SOC.g.traverse((o) => { if (o.material && 'envMapIntensity' in o.material && !SOC.envMats.some(([m]) => m === o.material)) SOC.envMats.push([o.material, o.material.envMapIntensity]); });
   SHOWC.layout(W / H < 1.2);
   buildShelfCaps();
@@ -643,7 +644,7 @@ function updateMore(u) {
       const open = SCX.open === i ? SCX.ok : 0, hov = SCX.hk[i];
       sl.dome.position.y = 1.8 * hov + 70 * eio(clamp(open * 1.5));
       sl.dome.visible = sl.dome.position.y < 69;
-      sl.ringM.emissiveIntensity = (0.9 + 1.6 * hov + 1.2 * open) * ringOn(u, i);
+      sl.ringM.emissiveIntensity = (0.9 + 1.6 * hov + 1.2 * open) * ringOn(u, i) * (1 + 2.2 * lightsAt(u).room);   // the rings stay lit, and read brighter, as the studio goes dark
       const k = SCX.open === i ? SCX.t : 0; if (k !== sl.k) { sl.k = k; sl.m.anim(k); }
     });
   }
@@ -811,8 +812,8 @@ const SHOW_D = pose(so(V(-18, 148, 500)), so(V(6, 80, 0)), 20, 0.155);
 const SHOW_N0 = pose(so(V(0, 50 + 120, 30 + 265)), so(V(0, 50, 30)), 20, 0.05), SHOW_N1 = pose(so(V(0, 118 + 120, -30 + 265)), so(V(0, 118, -30)), 20, 0.06);
 const tierK = (u) => smr(lin(u, NT.show[0] + 0.5, NT.show[0] + 0.8));
 const ROB_D = pose(ro(V(10, ROB.TH + 175, 420)), ro(V(26, ROB.TH + 22, -12)), 20, 0.17), ROB_N = pose(ro(V(4, ROB.TH + 200, 330)), ro(V(10, ROB.TH + 20, -4)), 20, 0.12);
-// the end: eased back and to the right, so the copy sits over plain, dark backdrop and the track's lamps stay in view
-const END_D = pose(ro(V(-130, ROB.TH + 170, 440)), ro(V(-6, ROB.TH + 26, -14)), 20, 0.24), END_N = pose(ro(V(-10, ROB.TH + 230, 400)), ro(V(-10, ROB.TH + 30, -10)), 20, 0.1);
+// the end: eased back from the display, so the copy sits over plain, dark backdrop and the cloches' lit rings stay in view
+const END_D = pose(so(V(-150, 175, 640)), so(V(-4, 76, 0)), 20, 0.25), END_N = pose(so(V(0, 270, 600)), so(V(0, 84, 0)), 20, 0.1);
 // a crane between two sets: up and back, then down onto the next
 const crane = (a, b, t, lift = 120, back = 160) => swing(a, b, t, V((a.pos.x + b.pos.x) / 2, Math.max(a.pos.y, b.pos.y) + lift, Math.max(a.pos.z, b.pos.z) + back), 0.5);   // the aim turns to the next set early, so it's in view for most of the move
 function openPose(i, nar) {
@@ -823,18 +824,15 @@ function openPose(i, nar) {
 function moreCam(u, nar) {
   const d = D_TOP(); d.pos.lerp(d.tgt, 0.16);
   const hb = lerpPose(nar ? HB_N : HB_D, nar ? HB_NN : HB_NEAR, smr(lin(u, NT.run[0] - 0.1, NT.run[0] + 0.3)));
-  if (u < NT.toShow[0]) return lerpPose(d, hb, smr(lin(u, NT.hbMove[0], NT.hbMove[1])), 30);
-  const SR0 = nar ? lerpPose(SHOW_N0, SHOW_N1, tierK(u)) : SHOW_D, drift = lin(u, NT.show[0], NT.show[1]) - 0.5;
-  const SR = pose(SR0.pos.clone().add(V(14 * drift, 0, -10 * drift)), SR0.tgt, SR0.fov, SR0.off);
-  if (u < NT.toRob[0]) {
-    let p = u < NT.toShow[1] ? crane(hb, SR, lin(u, NT.toShow[0], NT.toShow[1]), 160, 260) : SR;
-    if (SCX.open >= 0 && SHOWC) p = lerpPose(p, openPose(SCX.open, nar), eio(SCX.ok), 34);   // arcs up over the neighbouring cloches as it moves in
-    return p;
-  }
+  if (u < NT.toRob[0]) return lerpPose(d, hb, smr(lin(u, NT.hbMove[0], NT.hbMove[1])), 30);
   const RR0 = nar ? ROB_N : ROB_D, push = sm(lin(u, NT.lap[0] - 0.1, NT.lap[1]));
   const RR = pose(RR0.pos.clone().lerp(RR0.tgt, 0.08 * push), RR0.tgt, RR0.fov, RR0.off);
-  if (u < NT.toContact[0]) return u < NT.toRob[1] ? crane(SR, RR, lin(u, NT.toRob[0], NT.toRob[1]), 60, 120) : RR;
-  return lerpPose(RR, nar ? END_N : END_D, smr(lin(u, NT.toContact[0], NT.toContact[1] + 0.25)));
+  if (u < NT.toShow[0]) return u < NT.toRob[1] ? crane(hb, RR, lin(u, NT.toRob[0], NT.toRob[1]), 160, 260) : RR;
+  const SR0 = nar ? lerpPose(SHOW_N0, SHOW_N1, tierK(u)) : SHOW_D, drift = lin(u, NT.show[0], NT.show[1]) - 0.5;
+  const SR = pose(SR0.pos.clone().add(V(14 * drift, 0, -10 * drift)), SR0.tgt, SR0.fov, SR0.off);
+  let p = u < NT.toShow[1] ? crane(RR, SR, lin(u, NT.toShow[0], NT.toShow[1]), 60, 120) : u < NT.toContact[0] ? SR : lerpPose(SR, nar ? END_N : END_D, smr(lin(u, NT.toContact[0], NT.toContact[1] + 0.25)));
+  if (SCX.open >= 0 && SHOWC) p = lerpPose(p, openPose(SCX.open, nar), eio(SCX.ok), 34);   // arcs up over the neighbouring cloches as it moves in
+  return p;
 }
 
 // ------------------------------------------------------------------ the main camera across the whole page
@@ -933,14 +931,14 @@ const LABELS = [
   { b: [NT.find[0] + 0.05, NT.find[0] + 0.15, NT.dl[1] - 0.05, NT.dl[1] + 0.05], obj: swo((w) => w.laptop.userData.lid), p: () => SW.laptop.userData.screenAt(0.3, 0.33), t: 'Model browser', s: 'Hugging Face, checked against this laptop', dx: -80, dy: -120, side: 'l' },
   { b: [NT.dl[0], NT.dl[0] + 0.08, NT.run[0] + 0.1, NT.run[0] + 0.2], obj: swo((w) => w.laptop.userData.lid), p: () => SW.laptop.userData.screenAt(0.85, 0.47), t: 'Download', s: 'and a Python environment of its own', dx: 90, dy: -110, side: 'r' },
   { b: [NT.run[0] + 0.15, NT.run[0] + 0.25, NT.run[1] - 0.05, NT.run[1] + 0.05], obj: swo((w) => w.laptop.userData.lid), p: () => SW.laptop.userData.screenAt(0.4, 0.7), t: 'Runs locally', s: 'the code it wrote, with live logs', dx: -70, dy: 110, side: 'l' },
-  { b: [NT.tune[0] + 0.1, NT.tune[0] + 0.2, NT.toShow[0] - 0.05, NT.toShow[0] + 0.1], obj: swo((w) => w.laptop.userData.lid), p: () => SW.laptop.userData.screenAt(0.62, 0.42), t: 'Fine-tune', s: 'on your own examples · curve illustrative', dx: 90, dy: -110, side: 'r' },
+  { b: [NT.tune[0] + 0.1, NT.tune[0] + 0.2, NT.toRob[0] - 0.05, NT.toRob[0] + 0.1], obj: swo((w) => w.laptop.userData.lid), p: () => SW.laptop.userData.screenAt(0.62, 0.42), t: 'Fine-tune', s: 'on your own examples · curve illustrative', dx: 90, dy: -110, side: 'r' },
   // the showcase: each open model's labels
-  ...ITEMS.flatMap((it, i) => it.labels.map((l) => ({ b: [NT.toShow[0], NT.toShow[0] + 0.01, NT.toRob[1], NT.toRob[1] + 0.01], obj: () => (SHOWC ? SHOWC.slots[i].m.g : NOOBJ), p: () => SHOWC.slots[i].m.pts[l.p](), t: l.t, s: l.s, dx: l.dx, dy: l.dy, side: l.side,
+  ...ITEMS.flatMap((it, i) => it.labels.map((l) => ({ b: [NT.toShow[0], NT.toShow[0] + 0.01, NT.toContact[0], NT.toContact[0] + 0.01], obj: () => (SHOWC ? SHOWC.slots[i].m.g : NOOBJ), p: () => SHOWC.slots[i].m.pts[l.p](), t: l.t, s: l.s, dx: l.dx, dy: l.dy, side: l.side,
     when: () => (SCX.open === i ? sm(lin(SCX.ok, 0.8, 1)) * (l.at ? sm(lin(SCX.t, l.at, l.at + 0.06)) : sm(lin(SCX.t, 0.02, 0.12))) : 0) }))),
   // CU Robotics
-  { b: [NT.pin[0] + 0.05, NT.pin[0] + 0.15, NT.toContact[0] - 0.05, NT.toContact[0] + 0.08], obj: () => (SOC ? SOC.g : NOOBJ), p: () => SOC.pts.board(), t: 'Noticeboard', s: 'what I organised', dx: -60, dy: -60, side: 'l', n: { dx: -30, dy: -50, side: 'l' } },
-  { b: [NT.toRob[1] - 0.05, NT.toRob[1] + 0.08, NT.toContact[0] - 0.05, NT.toContact[0] + 0.08], obj: () => (SOC ? SOC.g : NOOBJ), p: () => SOC.pts.bot(), t: 'Minibot', s: 'line, distance and ultrasonic sensors', dx: 70, dy: -70, side: 'r', n: { dx: 30, dy: -60, side: 'r' } },
-  { b: [NT.lap[0] + 0.05, NT.lap[0] + 0.15, NT.toContact[0] - 0.05, NT.toContact[0] + 0.08], obj: () => (SOC ? SOC.g : NOOBJ), p: () => SOC.pts.line(), t: 'The task', s: 'follow the line, avoid, collect', dx: -60, dy: 70, side: 'l', n: { dx: -30, dy: 50, side: 'l' } },
+  { b: [NT.pin[0] + 0.05, NT.pin[0] + 0.15, NT.toShow[0] - 0.05, NT.toShow[0] + 0.08], obj: () => (SOC ? SOC.g : NOOBJ), p: () => SOC.pts.board(), t: 'Noticeboard', s: 'what I organised', dx: -60, dy: -60, side: 'l', n: { dx: -30, dy: -50, side: 'l' } },
+  { b: [NT.toRob[1] - 0.05, NT.toRob[1] + 0.08, NT.toShow[0] - 0.05, NT.toShow[0] + 0.08], obj: () => (SOC ? SOC.g : NOOBJ), p: () => SOC.pts.bot(), t: 'Minibot', s: 'line, distance and ultrasonic sensors', dx: 70, dy: -70, side: 'r', n: { dx: 30, dy: -60, side: 'r' } },
+  { b: [NT.lap[0] + 0.05, NT.lap[0] + 0.15, NT.toShow[0] - 0.05, NT.toShow[0] + 0.08], obj: () => (SOC ? SOC.g : NOOBJ), p: () => SOC.pts.line(), t: 'The task', s: 'follow the line, avoid, collect', dx: -60, dy: 70, side: 'l', n: { dx: -30, dy: 50, side: 'l' } },
 ];
 const labelsEl = $('labels'), leaders = $('leaders'), overlay = $('overlay');
 for (const L of LABELS) { const d = document.createElement('div'); d.className = 'lab' + (L.side === 'l' ? ' r' : ''); d.innerHTML = `<div class="t">${L.t}${L.status ? '<span class="stt"></span>' : ''}</div><div class="s">${L.s}</div>`; labelsEl.appendChild(d); L.el = d; L.stEl = d.querySelector('.stt'); }
@@ -969,10 +967,10 @@ const COPY = [
   { el: $('copyAn'), b: [ST.land[0] - 0.1, ST.wipe[0] + 0.05, ST.fly[0] + 0.05, ST.fly[0] + 0.3], y: 24 },
   { el: $('copyEf'), b: [ST.fly[1] - 0.15, ST.r[0][0] + 0.1, STP - 0.42, STP - 0.24], y: 24 },
   { el: $('copyTl'), b: [ST.sink[0] - 0.1, ST.sink[0] + 0.12, ST.end[0] - 0.05, ST.end[0] + 0.2], y: 24 },
-  { el: $('copyHb'), b: [NT.hbMove[0] + 0.25, NT.find[0] + 0.05, NT.toShow[0] - 0.05, NT.toShow[0] + 0.2], y: 24 },
-  { el: $('copyShow'), b: [NT.toShow[1] - 0.25, NT.toShow[1] - 0.05, NT.toRob[0] - 0.05, NT.toRob[0] + 0.15], y: 24, af: (u) => band(u, NT.toShow[1] - 0.25, NT.toShow[1] - 0.05, NT.toRob[0] - 0.05, NT.toRob[0] + 0.15) * (1 - sm(lin(SCX.ok, 0, 0.35))) },
-  { el: $('copyItem'), b: [-1, -1, 99, 99], y: 16, af: (u) => (SCX.open >= 0 && u > NT.toShow[0] && u < NT.toRob[1] ? sm(lin(SCX.ok, 0.35, 0.8)) : 0) },
-  { el: $('copyRob'), b: [NT.toRob[1] - 0.2, NT.toRob[1], NT.toContact[0], NT.toContact[0] + 0.15], y: 24 },
+  { el: $('copyHb'), b: [NT.hbMove[0] + 0.25, NT.find[0] + 0.05, NT.toRob[0] - 0.05, NT.toRob[0] + 0.2], y: 24 },
+  { el: $('copyShow'), b: [NT.toShow[1] - 0.25, NT.toShow[1] - 0.05, NT.toContact[0] - 0.05, NT.toContact[0] + 0.15], y: 24, af: (u) => band(u, NT.toShow[1] - 0.25, NT.toShow[1] - 0.05, NT.toContact[0] - 0.05, NT.toContact[0] + 0.15) * (1 - sm(lin(SCX.ok, 0, 0.35))) },
+  { el: $('copyItem'), b: [-1, -1, 99, 99], y: 16, af: (u) => (SCX.open >= 0 && u > NT.toShow[0] && u < NT.toContact[1] ? sm(lin(SCX.ok, 0.35, 0.8)) : 0) },
+  { el: $('copyRob'), b: [NT.toRob[1] - 0.2, NT.toRob[1], NT.toShow[0], NT.toShow[0] + 0.15], y: 24 },
   { el: $('copyContact'), b: [mix(NT.dark[0], NT.dark[1], 0.62), NT.dark[1] + 0.05, 99, 99], y: 24 },
 ];
 // NACA-like section drawn in the wing copy (illustrative)
@@ -1035,13 +1033,13 @@ function setVis(u) {
   // the software desk is built in idle time while the quad chapter plays, or at once on a jump
   if (!SW && !swPending && u > Q0 + 0.25 * QLEN) { swPending = true; (window.requestIdleCallback || setTimeout)(() => { ensureSW(); lastU = -1; invalidate(); }); }
   if (!SW && u > S0 - 0.6) ensureSW();
-  if (SW) SW.root.visible = u > S0 - 0.6 && u < NT.toShow[1] - 0.1;
+  if (SW) SW.root.visible = u > S0 - 0.6 && u < NT.toRob[1] - 0.1;
   // the showcase, the society and the light table: built in idle time while Ergoflow plays (or at once on a jump)
   if (!SHOWC && !morePending && u > ST.r[0][0]) { morePending = true; (window.requestIdleCallback || setTimeout)(() => { ensureMore(); lastU = -1; invalidate(); }); }
   if (!SHOWC && u > X0 - 0.4) ensureMore();
   if (SHOWC) {
-    SHOWC.root.visible = (u > NT.toShow[0] - 0.1 && u < NT.toRob[1] - 0.05) || SCX.open >= 0;
-    SOC.g.visible = u > NT.toRob[0] + 0.05;
+    SHOWC.root.visible = u > NT.toShow[0] - 0.1 || SCX.open >= 0;
+    SOC.g.visible = u > NT.toRob[0] + 0.05 && u < NT.toShow[1] - 0.05;
   }
   // stream the feed's render target in and out
   const wantRT = u > Q0 - 1.2 && u < ST.wipe[1] + 0.6;
@@ -1061,6 +1059,7 @@ function render(u) {
   key.intensity = LK.key[1] * LT.key; rim.intensity = LK.rim[1] * LT.rim; poolL.intensity = LK.pool[1] * LT.pool; hemi.intensity = LK.hemi[1] * (1 - 0.82 * LT.room);
   cycM.envMapIntensity = LK.cycEnv * (1 - 0.9 * LT.room);
   if (SOC) for (const [m, e] of SOC.envMats) m.envMapIntensity = e * (1 - 0.92 * LT.room);
+  if (SHOWC) for (const [m, e] of SHOWC.envMats) m.envMapIntensity = e * (1 - 0.92 * LT.room);
   document.documentElement.classList.toggle('dark', LT.room > 0.5);
   document.documentElement.classList.toggle('labback', SCX.open >= 0 && ITEMS[SCX.open].tier === 0);   // a front-tier model opens against the black upper tier
   setVis(u);
@@ -1120,7 +1119,7 @@ function render(u) {
 
   // ---------------- software desk
   if (SW && SW.root.visible) updateSW(u);
-  if (SCX.open >= 0 && (u < NT.toShow[0] || u > NT.toRob[1])) { SCX.open = -1; SCX.dir = 0; SCX.ok = 0; SCX.t = 0; }
+  if (SCX.open >= 0 && (u < NT.toShow[0] || u > NT.toContact[1])) { SCX.open = -1; SCX.dir = 0; SCX.ok = 0; SCX.t = 0; }
   updateMore(u);
 
   // ---------------- camera
@@ -1381,7 +1380,7 @@ function render(u) {
     ov += `<circle r="3.2" fill="${SIG}"/></g>`;
   }
   // the showcase's tags follow their models; they hide while one is open
-  const shA = SHOWC && SHOWC.root.visible ? band(u, NT.toShow[1] - 0.2, NT.toShow[1], NT.toRob[0] - 0.05, NT.toRob[0] + 0.12) * (1 - sm(lin(SCX.ok, 0, 0.3))) : 0;
+  const shA = SHOWC && SHOWC.root.visible ? band(u, NT.toShow[1] - 0.2, NT.toShow[1], NT.toContact[0] - 0.05, NT.toContact[0] + 0.12) * (1 - sm(lin(SCX.ok, 0, 0.3))) : 0;
   shelfEls.forEach((el, i) => {
     const tk = tierK(u), a = shA * ringOn(u, i) * (!SHOWC.narrow ? 1 : ITEMS[i].tier ? sm(lin(tk, 0.5, 1)) : 1 - sm(lin(tk, 0, 0.5)));   // phones: only the framed tier's tags
     if (a < 0.01) { if (el.style.visibility !== 'hidden') fade(el, 0); return; }
@@ -1714,7 +1713,7 @@ $('goSW').addEventListener('click', () => jump('melete'));
 const ray = new THREE.Raycaster();
 // the showcase: which model (cloche, puck or model) is under the pointer
 function shelfHit(e) {
-  if (!SHOWC || !SHOWC.root.visible || SCX.open >= 0 || uC < NT.toShow[1] - 0.12 || uC > NT.toRob[0] + 0.05) return -1;
+  if (!SHOWC || !SHOWC.root.visible || SCX.open >= 0 || uC < NT.toShow[1] - 0.12 || uC > NT.toContact[0] + 0.05) return -1;
   ray.setFromCamera(new THREE.Vector2(e.clientX / W * 2 - 1, -(e.clientY / H) * 2 + 1), cam);
   let best = -1, bd = 1e9;
   SHOWC.slots.forEach((sl, i) => { const h = ray.intersectObject(sl.g, true)[0]; if (h && h.distance < bd) { bd = h.distance; best = i; } });
