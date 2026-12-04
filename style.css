@@ -222,6 +222,9 @@ html.dark .switch{opacity:0;pointer-events:none}
   .readout .scale{padding-right:0;font-size:9.5px}
   .readout .note{font-size:9.5px}
   .caption{left:12px;right:12px;bottom:12px;width:auto;font-size:14px;padding:12px 14px}
+  .hud-tr{right:auto;left:calc(3.2% + 1.5% * var(--f));top:calc(4.2% + 7% * var(--f) + 3.8em)}
+  .ocr{bottom:auto;top:60%;font-size:calc(14px * var(--k))}
+  .ocr-row{grid-template-columns:calc(78px * var(--k)) auto}.ocr-row .v{white-space:nowrap}
   .slop{font-size:28px}
   .chart{display:none}
   .rsvp{width:290px;padding:20px 14px 10px}.rsvp::after{top:64px}

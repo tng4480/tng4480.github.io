@@ -1181,7 +1181,11 @@ function render(u) {
     const f = feedF;
     feedCam.position.copy(f.pos); feedCam.up.set(0, 1, 0); feedCam.lookAt(f.look); feedCam.rotateZ(f.roll || 0);
     if (!f.mode) { feedCam.rotateX(0.0025 * Math.sin(clock * 23) + 0.002 * Math.sin(clock * 31)); feedCam.rotateZ(0.003 * Math.sin(clock * 17)); }
-    feedCam.fov = f.fov; feedCam.aspect = cardOn ? mix(card.w / card.h, TAB.SW / TAB.SH, dockK) : TAB.SW / TAB.SH; feedCam.updateProjectionMatrix(); feedCam.updateMatrixWorld();
+    feedCam.fov = f.fov; feedCam.aspect = cardOn ? mix(card.w / card.h, TAB.SW / TAB.SH, dockK) : TAB.SW / TAB.SH;
+    // portrait screens: the meter camera keeps the horizontal view it has on a landscape screen (all eight drums in), by
+    // opening the vertical angle instead of cropping the sides
+    if (f.mode && feedCam.aspect < TAB.SW / TAB.SH) { const hx = Math.tan(f.fov * Math.PI / 360) * TAB.SW / TAB.SH * 1.12; feedCam.fov = Math.max(f.fov, 2 * Math.atan(hx / feedCam.aspect) * 180 / Math.PI); }
+    feedCam.updateProjectionMatrix(); feedCam.updateMatrixWorld();
     const qv = quad.visible; quad.visible = false;
     const rv = meter.userData.rig.visible; meter.userData.rig.visible = f.mode < 0.5;
     const mv = meter.visible; meter.visible = true;
