@@ -737,7 +737,7 @@ function updateSW(u) {
   const gIn = sm(lin(u, ST.rec[1] - 0.2, ST.note[0] + 0.05)), gOut = sm(lin(u, ST.agent[0] - 0.05, ST.agent[0] + 0.2)), gA = gIn * (1 - gOut);
   SW.ghost.visible = gA > 0.01;
   if (SW.ghost.visible) {
-    drawTablet(SW.ghost, an.ghost); for (const [m, o] of SW.ghostMats) m.opacity = o * sm(lin(gA, 0, 0.6));
+    drawTablet(SW.ghost, an.ghost);
     SW.ghost.position.copy(AT.ghost).lerp(AT.tablet.clone().add(V(4, 0, -9)), 1 - gA);
   }
   SW.cards.forEach((c, i) => { const cs = cardState(i, u); c.visible = cs.vis; if (cs.vis) { c.position.copy(cs.pos); c.quaternion.copy(cs.q); c.scale.setScalar(cs.s); } });
@@ -911,9 +911,9 @@ const LABELS = [
   { b: [Q0 + (T.restB - 0.02) * QLEN, Q0 + (T.restB + 0.02) * QLEN, S0, S0 + 0.15], obj: () => meter, p: V(MW / 2, PLH + MH * 0.12, 2), t: 'Remote', s: 'USB power, readings over Wi-Fi', dx: 110, dy: 96, side: 'r' },
   // Anima
   { b: [ST.rec[0] - 0.02, ST.rec[0] + 0.12, ST.rec[1] - 0.08, ST.rec[1] + 0.06], obj: swo((w) => w.tablet.userData.tb), p: tabScr(0.22, 0.4), t: 'Consultation', s: 'comes in as sound · synthetic', dx: -110, dy: -120, side: 'l' },
-  { b: [ST.note[0] + 0.05, ST.note[0] + 0.18, ST.fly[0] - 0.05, ST.fly[0] + 0.08], obj: swo((w) => w.tablet.userData.tb), p: tabScr(0.09, 0.36), t: 'Note', s: 'short, ready as the visit ends', dx: 30, dy: -200, side: 'r' },
+  { b: [ST.note[0] + 0.05, ST.note[0] + 0.18, ST.fly[0] - 0.05, ST.fly[0] + 0.08], obj: swo((w) => w.tablet.userData.tb), p: tabScr(0.05, 0.95), t: 'Note', s: 'short, ready as the visit ends', dx: -40, dy: 90, side: 'l' },
   { b: [ST.codes[0] + 0.2, ST.codes[0] + 0.32, ST.fly[0] - 0.05, ST.fly[0] + 0.08], obj: swo((w) => w.tablet.userData.tb), p: tabScr(0.93, 0.62), t: 'Clinical codes', s: 'taken from the note', dx: 80, dy: 150, side: 'r' },
-  { b: [ST.note[0] - 0.05, ST.note[0] + 0.1, ST.agent[0] - 0.05, ST.agent[0] + 0.08], obj: swo((w) => w.ghost.userData.tb), p: tabScr(0.85, 0.1, 'ghost'), t: 'Old pipeline', s: 'still transcribing · illustrative', dx: 70, dy: -90, side: 'r' },
+  { b: [ST.note[0] - 0.05, ST.note[0] + 0.1, ST.agent[0] - 0.05, ST.agent[0] + 0.08], obj: swo((w) => w.ghost.userData.tb), p: tabScr(0.03, 0.12, 'ghost'), t: 'Old pipeline', s: 'same visit, still transcribing · illustrative', dx: -70, dy: -40, side: 'l' },
   { b: [ST.agent[0] + 0.1, ST.agent[0] + 0.22, ST.fly[0] + 0.1, ST.fly[0] + 0.25], obj: swo((w) => w.tablet.userData.tb), p: tabScr(0.07, 0.89), t: 'Agent loops', s: 'what I build now · each step asks a model', dx: -80, dy: 90, side: 'l' },
   // Ergoflow
   { b: [ST.fly[0] + 0.25, ST.fly[0] + 0.37, ST.r[0][0] + 0.3, ST.r[0][0] + 0.4], obj: swo((w) => w.cards[0]), p: V(CARD.W / 2, 0, 0), t: 'Request · Anima agent', s: 'check the codes match the note', dx: 70, dy: -50, side: 'r' },

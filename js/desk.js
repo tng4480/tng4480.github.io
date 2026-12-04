@@ -38,7 +38,7 @@ const MM = {
   card: std('#fbfaf7', 0.62),
   calBoard: std('#d4d0c8', 0.85),
   paper: std('#faf8f3', 0.88),
-  ghost: new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.15, transparent: true, opacity: 0.2, depthWrite: false, clearcoat: 1, envMapIntensity: 1.6 }),
+  ghost: std('#b9bcc0', 0.42, 0.85),   // the old pipeline's tablet: an older, duller device, solid (not a glass ghost)
 };
 
 // ------------------------------------------------------------------ desk
@@ -99,7 +99,7 @@ function buildTablet(ghost) {
   const tb = new THREE.Group(); tb.position.set(0, 1.05, 1.1); tb.rotation.x = TAB.TILT; g.add(tb);
   const body = flatGeo(rrectPts(TAB.W, TAB.H, 1.85, 0, 0, 10), [], TAB.D, 0.24, 24); body.rotateX(Math.PI / 2); body.translate(0, TAB.H / 2, -TAB.D / 2);
   add(body, bodyM, tb, o);
-  if (!ghost) {
+  {
     const glass = flatGeo(rrectPts(TAB.W - 0.14, TAB.H - 0.14, 1.78, 0, 0, 10), [], 0.06, 0.02, 24); glass.rotateX(Math.PI / 2); glass.translate(0, TAB.H / 2, TAB.D / 2 - 0.02);
     add(glass, M.glassBlack, tb);
     const camDot = add(new THREE.CircleGeometry(0.2, 20), M.lens, tb, { cast: false }); camDot.position.set(0, TAB.H - 0.47, TAB.D / 2 + 0.05);
@@ -108,7 +108,7 @@ function buildTablet(ghost) {
     const cb = add(new RoundedBoxGeometry(2.8, 2.8, 0.25, 2, 0.6), MM.tabAlu, tb); cb.position.set(-TAB.W / 2 + 2.2, TAB.H - 2.2, -TAB.D / 2 - 0.08);
   }
   const { cv, tex } = liveTex(1374, 960);
-  const scrM = ghost ? new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: true, opacity: 0.8, depthWrite: false }) : screenMat(tex);
+  const scrM = ghost ? new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }) : screenMat(tex);
   const scr = new THREE.Mesh(faceGeo(TAB.SW, TAB.SH, 0.9), scrM); scr.position.set(0, TAB.H / 2, TAB.D / 2 + 0.05); tb.add(scr);
   if (!ghost) blob(30, 20, g, 0.04, 0.55);
   g.userData = { tb, scr, scrM, cv, tex, state: '', ghost, screenAt: (x, y) => V((x - 0.5) * TAB.SW, TAB.H / 2 + (0.5 - y) * TAB.SH, TAB.D / 2 + 0.07) };
@@ -123,7 +123,7 @@ const NOTE = [
 ];
 export const CODES = [['J02.9', 'Acute pharyngitis'], ['R07.0', 'Pain in throat'], ['R05', 'Cough']];
 const SOURCES = [[1, 0, 'Tonsils red'], [0, 0, 'Sore throat'], [0, 0, 'cough']];   // the words in the note each code is lifted from
-const TL_ = { noteX: 64, noteY: 336, rowH: 152, lineH: 54, fs: 44, cardX: 812, cardY: 300, cardW: 498, cardH: 470, chipH: 104, agentY: 812, agentH: 84 };
+const TL_ = { noteX: 64, noteY: 340, rowH: 168, lineH: 60, fs: 50, cardX: 812, cardY: 300, cardW: 498, cardH: 470, chipH: 108, agentY: 838, agentH: 84 };
 export const TICKET = { cy: 0.715, scale: 0.5 };   // where the agent's printed request sits on the screen (y, 0..1), at 0.6 of the real card's size
 const voice = (j) => { // a synthetic speech envelope: syllables, words, pauses, two speakers taking turns
   const turn = Math.floor(j / 34), inTurn = j - turn * 34;
@@ -145,14 +145,15 @@ export function drawTablet(g, st) {
   // status bar
   x.fillStyle = ink; x.font = F(600, 30); x.fillText('9:41', 46, 52);
   x.fillRect(W - 96, 32, 40, 20); x.fillRect(W - 54, 37, 4, 10);
-  if (gh) {   // the old pipeline: still working through the recording. It stands behind the tablet, so its status sits along the top, which is the part that shows
+  if (gh) {   // the old pipeline: the same visit, still being transcribed. A plain, older screen: a progress bar and a transcript that grows
     const p = st.prog || 0, writing = p >= 1;
-    x.fillStyle = bg; x.fillRect(0, 0, W, 80);
-    x.font = F(500, 64); x.fillStyle = '#6f6d69'; x.fillText(writing ? 'Writing note…' : 'Transcribing…', 64, 112);
-    x.textAlign = 'right'; x.font = FM(500, 46); x.fillStyle = '#8f8c86'; x.fillText(writing ? `${Math.round(clamp(st.note) * 100)}%` : `${Math.round(p * 100)}%  ·  audio`, W - 64, 108); x.textAlign = 'left';
-    rr(x, 64, 146, W - 128, 26, 13); x.fillStyle = '#d6d3cd'; x.fill();
-    rr(x, 64, 146, Math.max(26, (W - 128) * (writing ? clamp(st.note) : p)), 26, 13); x.fillStyle = '#8f8c86'; x.fill();
-    x.font = FM(500, 28); x.fillStyle = ink3; x.fillText('OLD PIPELINE', 64, 240);
+    x.font = FM(500, 26); x.fillStyle = ink3; x.fillText('OLD PIPELINE', 64, 114);
+    x.font = F(500, 58); x.fillStyle = ink; x.fillText(writing ? 'Writing note…' : 'Transcribing…', 64, 182);
+    x.textAlign = 'right'; x.font = FM(500, 40); x.fillStyle = ink2; x.fillText(`${Math.round((writing ? clamp(st.note) : p) * 100)}%`, W - 64, 180); x.textAlign = 'left';
+    rr(x, 64, 220, W - 128, 18, 9); x.fillStyle = '#cfccc6'; x.fill();
+    rr(x, 64, 220, Math.max(18, (W - 128) * (writing ? clamp(st.note) : p)), 18, 9); x.fillStyle = '#8f8c86'; x.fill();
+    const lines = Math.floor(clamp(p) * 9);
+    for (let i = 0; i < lines; i++) { rr(x, 64, 300 + i * 62, (W - 128) * (0.55 + 0.4 * hash(i * 7.7)), 24, 12); x.fillStyle = '#d8d5cf'; x.fill(); }
     x.fillStyle = ink; rr(x, W / 2 - 110, H - 22, 220, 8, 4); x.fill();
     d.tex.needsUpdate = true; return;
   }
@@ -706,7 +707,7 @@ export function setPageChips(g, k) {
 
 // ------------------------------------------------------------------ assemble; positions are desk-local
 export const AT = {
-  steth: V(22, DESK.H, 16), tablet: V(48, DESK.H, 2), tabYaw: -0.14, ghost: V(57, DESK.H, -17), ghostYaw: -0.2,
+  steth: V(-14, DESK.H, 14), tablet: V(48, DESK.H, 2), tabYaw: -0.14, ghost: V(64, DESK.H, -30), ghostYaw: -0.32,
   router: V(160, DESK.H, -16), cal: V(201, DESK.H, 18), calYaw: -0.3, tent: V(290, DESK.H, 8), tentYaw: -0.28,
 };
 export function buildSoftware() {
