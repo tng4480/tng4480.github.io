@@ -116,7 +116,9 @@ const TIMING = [
   [TL.key[0] - 0.03, 0.45], [TL.tap + 0.05, 1.1], [SU.unlocked, 1.05], // QBikes → unlocked: in low by the lock (brisk); key, tap, unlock (unhurried)
   [TL.glide[0], 0.8], [SU.wing, 1.6],                                // → wing: ride away; the plane glides in and settles on its stands
   [SU.wingPath, 2.0],                                                // → inside: the wing slices open, the hatch lifts, the path runs
-  [TL.close[1], 0.65], [TL.take[1], 1.6], [SU.quad, 0.35],           // → quad: close up, prop out, take-off and the chase; onto the quad's set
+  // → quad (Tejas: the jump between the drones was 'sooo fast'): close up; prop out and lift-off; the plane climbs away and
+  // the chase camera swings round to the quad's set (take k 0.2–0.55, the part you lose if it's quick); settle on the quad
+  [TL.close[1], 0.8], [TL.take[0] + 0.2 * (TL.take[1] - TL.take[0]), 1.2], [TL.take[0] + 0.55 * (TL.take[1] - TL.take[0]), 2.3], [TL.take[1], 1.2], [SU.quad, 0.8],
   [Q0 + T.spin * QLEN, 0.7], [SU.airborne, 1.7],                     // → 0.0 g: spin-up, lift-off
   [SU.follow, 2.2],                                                  // → follows: climb, the feed card, the quad follows the cyclist
   [Q0 + (T.hand - 0.012) * QLEN, 0.7], [Q0 + (T.hand + 0.05) * QLEN, 1.4], [SU.handover, 0.4],   // → Software: re-target, the feed glitches over to the meter; "Software, not slopware." gets about a second
