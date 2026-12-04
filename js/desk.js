@@ -601,16 +601,17 @@ const PAGE_TEXT = [
   { p: 'While you sleep, your brain is far from idle. During [deep sleep], the [hippocampus replays the day] and passes what it learned to the cortex for long-term storage. This is how sleep [consolidates memories]: what you studied in the afternoon is steadier by morning.' },
   { p: '[REM sleep] seems to matter more for [skills and emotions]. People who practise a task and then sleep tend to do it better the next day than people who stay awake for the same number of hours.' },
   { p: 'It works in reverse too. After a night without sleep the hippocampus takes in new information poorly, so [an all-nighter] before an exam usually means you [remember less], not more.' },
-  { p: '[Naps help] a little. Even twenty minutes of light sleep can protect what you learned that morning, though a nap does not replace a full night.' },
+  { p: '[Naps help] a little: twenty minutes can protect what you learned that morning.' },
 ];
 export const RSVP_WORDS = [['During', 0], ['deep', 1], ['sleep,', 1], ['the', 0], ['hippocampus', 1], ['replays', 1], ['the', 1], ['day', 1], ['and', 0], ['passes', 0], ['it', 0], ['on.', 0]];
 const curl = (x, z) => 0.18 * Math.pow(Math.abs(x) / (PG.W / 2), 3) + 0.35 * Math.pow(clamp((z - PG.H * 0.3) / (PG.H * 0.2)), 2) * 0;
+const PF = { fs: 40, lh: 60, asc: 42, ph: 58, px: 11, head: 54 };   // the page's type, in canvas px (70 px = 1 cm): big enough to read from above
 function layoutPage(x) {
   const W = PG.W * PG.PX, M0 = 1.5 * PG.PX, words = [];
   let y = M0 + 40, phrase = -1, pid = 0;
   for (const blk of PAGE_TEXT) {
-    if (blk.h) { words.push({ t: blk.h, x: M0, y, w: 0, head: true, key: -1 }); y += 86; continue; }
-    x.font = F(400, 31); const sp = x.measureText(' ').width;
+    if (blk.h) { words.push({ t: blk.h, x: M0, y, w: 0, head: true, key: -1 }); y += PF.head + 40; continue; }
+    x.font = F(400, PF.fs); const sp = x.measureText(' ').width;
     let cx = M0;
     for (const raw of blk.p.split(' ')) {
       let t = raw, open = false, close = false;
@@ -618,12 +619,12 @@ function layoutPage(x) {
       if (t.includes(']')) { t = t.replace(']', ''); close = true; }
       if (open) phrase = pid++;
       const w = x.measureText(t).width;
-      if (cx + w > W - M0) { cx = M0; y += 47; }
+      if (cx + w > W - M0) { cx = M0; y += PF.lh; }
       words.push({ t, x: cx, y, w, key: phrase });
       cx += w + sp;
       if (close) phrase = -1;
     }
-    y += 47 + 26;
+    y += PF.lh + 20;
   }
   return words;
 }
@@ -640,12 +641,12 @@ function buildPage() {
   const runs = [];
   for (const w of words) { if (w.key < 0 || w.head) continue; const r = runs[runs.length - 1]; if (r && r.key === w.key && r.y === w.y) { r.x1 = w.x + w.w; r.t += ' ' + w.t; } else runs.push({ key: w.key, y: w.y, x0: w.x, x1: w.x + w.w, t: w.t }); }
   const atlas = document.createElement('canvas'); atlas.width = 1024; atlas.height = 1024; const ax = atlas.getContext('2d');
-  let ay = 0; ax.font = F(400, 31);
+  let ay = 0; ax.font = F(400, PF.fs);
   for (const r of runs) {
-    const pw = r.x1 - r.x0 + 18, ph = 46;
+    const pw = r.x1 - r.x0 + 2 * PF.px, ph = PF.ph;
     r.ax = 4; r.ay = ay; r.pw = pw; r.ph = ph;
     ax.fillStyle = HL; rr(ax, 4, ay, pw, ph, 8); ax.fill();
-    ax.fillStyle = INK; ax.font = F(400, 31); ax.fillText(r.t, 4 + 9, ay + 33);
+    ax.fillStyle = INK; ax.font = F(400, PF.fs); ax.fillText(r.t, 4 + PF.px, ay + PF.asc);
     ay += ph + 8;
   }
   const atex = new THREE.CanvasTexture(atlas); atex.colorSpace = THREE.SRGBColorSpace; atex.anisotropy = 8;
@@ -657,7 +658,7 @@ function buildPage() {
     const uv = cg.attributes.uv, p = cg.attributes.position, n = cg.attributes.normal;
     for (let i = 0; i < uv.count; i++) { const u0 = (p.getX(i) / w + 0.5), v0 = (p.getZ(i) / h + 0.5); uv.setXY(i, (r.ax + u0 * r.pw) / 1024, 1 - (r.ay + v0 * r.ph) / 1024); }
     const m = new THREE.Mesh(cg, chipM); m.castShadow = true; m.receiveShadow = true;
-    const cx = (r.x0 - 9 + r.pw / 2) / PG.PX - PG.W / 2, cz = (r.y - 33 + r.ph / 2 + 2) / PG.PX - PG.H / 2;
+    const cx = (r.x0 - PF.px + r.pw / 2) / PG.PX - PG.W / 2, cz = (r.y - PF.asc + r.ph / 2 + 2) / PG.PX - PG.H / 2;
     m.position.set(cx, 0.06, cz); m.userData.base = 0.035 + curl(cx, cz); m.userData.run = r; m.visible = false; g.add(m);
     return m;
   });
@@ -684,12 +685,12 @@ export function drawPage(g, k) {
   d.runs.forEach((r, i) => {
     const s = sweepK(q, i); if (s <= 0) return;
     const L = liftK(q, i);
-    rr(x, r.x0 - 9, r.y - 33, (r.x1 - r.x0 + 18) * s, 46, 8);
+    rr(x, r.x0 - PF.px, r.y - PF.asc, (r.x1 - r.x0 + 2 * PF.px) * s, PF.ph, 8);
     x.fillStyle = L > 0 ? `rgba(${Math.round(mix(249, 214, L))},${Math.round(mix(220, 206, L))},${Math.round(mix(120, 190, L))},1)` : HL; x.fill();
   });
   for (const w of d.words) {
-    if (w.head) { x.font = F(600, 44); x.fillStyle = mixc(ink, sunk, sink * 0.9); x.fillText(w.t, w.x, w.y); continue; }
-    x.font = F(400, 31);
+    if (w.head) { x.font = F(600, PF.head); x.fillStyle = mixc(ink, sunk, sink * 0.9); x.fillText(w.t, w.x, w.y); continue; }
+    x.font = F(400, PF.fs);
     if (w.key >= 0) { const L = liftK(q, d.runs.findIndex((r) => r.key === w.key && r.y === w.y)); x.fillStyle = mixc(ink, [190, 182, 168], L); x.fillText(w.t, w.x, w.y); continue; }
     if (sink > 0.05) { x.fillStyle = `rgba(255,255,255,${0.9 * sink})`; x.fillText(w.t, w.x + 0.8, w.y + 1.6); x.fillStyle = `rgba(150,142,128,${0.4 * sink})`; x.fillText(w.t, w.x - 0.4, w.y - 0.9); }
     x.fillStyle = mixc(ink, sunk, sink); x.fillText(w.t, w.x, w.y);
@@ -723,7 +724,8 @@ export function buildSoftware() {
   tablet.userData.ticketCv = cards[0].userData.cv;
   const cal = buildCalendar(); cal.g.position.copy(AT.cal); cal.g.rotation.y = AT.calYaw; root.add(cal.g);
   const page = buildPage(); root.add(page);
+  const page0 = buildPage(); root.add(page0);   // the second sheet of the print-out: it slides aside and stays as printed (Before)
   drawTablet(tablet, { rec: 0, col: 0, note: 0, codes: 0, agent: 0, ready: false });
   drawTablet(ghost, { rec: 0, col: 1, note: 0, codes: 0, agent: 0, prog: 0 });
-  return { root, steth, tablet, ghost, router, tray, cards, cal, page, deskM: MM.top };   // the desk's far end holds huggingbox's laptop (app.js)
+  return { root, steth, tablet, ghost, router, tray, cards, cal, page, page0, deskM: MM.top };   // the desk's far end holds huggingbox's laptop (app.js)
 }

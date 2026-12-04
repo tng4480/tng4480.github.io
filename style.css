@@ -16,8 +16,8 @@ html{touch-action:pinch-zoom}
 #gl{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0}
 /* far jumps: a snapshot of the last frame fades over the new stop while its HTML fades in */
 #xf{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0;pointer-events:none;opacity:0}
-html.xfout :is(.copy,.caption,.slop,.readout,#labels,svg#leaders,svg#overlay,#fam,#shelf,#card,#hud,.chart,.rsvp){animation:xfout .15s ease-in forwards}
-html.xfin :is(.copy,.caption,.slop,.readout,#labels,svg#leaders,svg#overlay,#fam,#shelf,#card,#hud,.chart,.rsvp){animation:xfin .6s ease-out}
+html.xfout :is(.copy,.caption,.slop,.readout,#labels,svg#leaders,svg#overlay,#fam,#shelf,#card,#hud,.chart,.rsvp,.ba){animation:xfout .15s ease-in forwards}
+html.xfin :is(.copy,.caption,.slop,.readout,#labels,svg#leaders,svg#overlay,#fam,#shelf,#card,#hud,.chart,.rsvp,.ba){animation:xfin .6s ease-out}
 @keyframes xfout{to{opacity:0}}
 @keyframes xfin{from{opacity:0}}
 /* progress: one tick per stop, the current one long */
@@ -123,6 +123,9 @@ svg#overlay{position:fixed;inset:0;width:100vw;height:100vh;z-index:4;pointer-ev
 .chart-key .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--signal);margin-right:6px;vertical-align:1px}
 .chart-key .ln{display:inline-block;width:12px;height:2px;background:var(--ink);margin-right:6px;vertical-align:2px}
 
+.ba{position:fixed;z-index:6;transform:translate(-50%,-100%);display:flex;align-items:baseline;gap:8px;padding:6px 11px;border-radius:7px;background:rgba(255,255,255,.92);box-shadow:0 4px 14px rgba(20,10,30,.12);color:var(--ink);opacity:0;visibility:hidden;pointer-events:none;white-space:nowrap}
+.ba b{font-weight:600;font-size:15px;letter-spacing:-.01em}.ba .mono{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.ba.after b{color:var(--signal)}
 .rsvp{position:fixed;z-index:7;width:380px;background:#fbfaf7;border-radius:10px;padding:26px 20px 12px;opacity:0;visibility:hidden;pointer-events:none;
   box-shadow:0 1px 0 rgba(0,0,0,.04),0 26px 50px -18px rgba(40,30,20,.42),inset 0 0 0 1px rgba(0,0,0,.06)}
 .rsvp::before,.rsvp::after{content:"";position:absolute;left:50%;width:1.5px;height:9px;background:var(--ink3)}
@@ -223,6 +226,7 @@ html.dark .switch{opacity:0;pointer-events:none}
   .readout .note{font-size:9.5px}
   .caption{left:12px;right:12px;bottom:12px;width:auto;font-size:14px;padding:12px 14px}
   .hud-tr{right:auto;left:calc(3.2% + 1.5% * var(--f));top:calc(4.2% + 7% * var(--f) + 3.8em)}
+  .ba .mono{display:none}.ba{padding:5px 9px}
   .ocr{bottom:auto;top:60%;font-size:calc(14px * var(--k))}
   .ocr-row{grid-template-columns:calc(78px * var(--k)) auto}.ocr-row .v{white-space:nowrap}
   .slop{font-size:28px}

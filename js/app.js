@@ -730,6 +730,8 @@ function pagePose(u) {   // the large model's answer feeds out of its front slot
   return { vis: p > 0, pos: BOARD(V(B.x, y, zc)), tilt };
 }
 const PAGE_C = () => BOARD(V(BLOCKS[LARGE].x, 0, PAGE_Z()));
+const BEFORE_DX = () => (W / H < 1.2 ? -15 : -16.4);   // the print-out's top sheet slides this far left and stays as printed
+const beforeK = (u) => sm(lin(u, ST.print[1] + 0.02, ST.sink[0] + 0.04));
 function updateSW(u) {
   const an = animaState(u);
   drawTablet(SW.tablet, an);
@@ -746,6 +748,8 @@ function updateSW(u) {
   setCalendar(SW.cal, calFlips(u), lin(u, ST.stamp[0], ST.stamp[1]));
   const pp = pagePose(u); SW.page.visible = pp.vis;
   if (pp.vis) { SW.page.position.copy(pp.pos); SW.page.rotation.x = pp.tilt; }
+  SW.page0.visible = pp.vis;
+  if (pp.vis) { const b = beforeK(u); SW.page0.position.copy(pp.pos).add(V(BEFORE_DX() * b, 0.05 * (1 - b) + 0.01, 0)); SW.page0.rotation.x = pp.tilt; }
   const k = lin(u, ST.sink[0], ST.sink[1]); drawPage(SW.page, k); setPageChips(SW.page, k);
 }
 // camera poses on the desk (desk-local, then to world)
@@ -754,7 +758,8 @@ const A_REST = pose(dk(V(28, 124, 142)), dk(V(47, 85, 1)), 18, 0.14), A_REST_N =
 const A_NOTE = pose(dk(V(34.4, 115, 106.4)), dk(V(51, 83.5, 0)), 18, 0.155), A_NOTE_N = pose(dk(V(39, 106, 67)), dk(V(48, 85.5, 0)), 18, 0.13);
 const E_REST = pose(dk(BOARD(V(-20, 130, 352))), dk(BOARD(V(-8, 40, 0))), 20, 0), E_REST_N = pose(dk(BOARD(V(-5, 112, 308))), dk(BOARD(V(2, 40, 0))), 20, 0.13);   // phone: wide enough for the tray and the calendar
 const E_STAMP = pose(dk(CALW(V(40, 36, 66))), dk(CALW(V(0.5, 7.2, 0))), 20, 0.02), E_STAMP_N = pose(dk(CALW(V(28, 44, 44))), dk(CALW(V(1, 6, 0))), 20, 0.1);   // phone: steeper, so the desk (not the floor past its edge) fills the bottom
-const D_TOP = () => { const c = PAGE_C(), nar = W / H < 1.2; return pose(dk(c.clone().add(nar ? V(-3, 62, 14) : V(-7, 100, 34))), dk(c.clone().add(V(0, 0, nar ? 3.5 : 4.5))), 18, 0.11); };
+// tldr: straight down over the two sheets (Before left, After right), so they read upright and flat; phones frame the After sheet
+const D_TOP = () => { const nar = W / H < 1.2, c = PAGE_C().add(V(nar ? -2.2 : BEFORE_DX() / 2, 0, 0)); return pose(dk(c.clone().add(nar ? V(0, 58, 5) : V(0, 112, 9))), dk(c.clone().add(V(0, 0, nar ? -1.2 : 0.5))), 18, nar ? 0.11 : 0.152); };
 function swCam(u, st) {
   const nar = W / H < 1.2, AR = nar ? A_REST_N : A_REST, AN0 = nar ? A_NOTE_N : A_NOTE, ER = nar ? E_REST_N : E_REST, ES = nar ? E_STAMP_N : E_STAMP;
   if (u < ST.dock[1]) {
@@ -924,8 +929,6 @@ const LABELS = [
   { b: [ST.r[0][0] + 0.4, ST.r[0][0] + 0.55, STP - 0.45, STP - 0.35], obj: swo((w) => w.router.blocks[LARGE].k), p: V(-BLOCKS[LARGE].w / 2, BLOCKS[LARGE].h, 0), t: 'Models', s: 'large, code, small', dx: -70, dy: -60, side: 'l' },
   { b: [ST.cal[0], ST.cal[0] + 0.15, STP - 0.3, STP - 0.18], obj: swo((w) => w.cal.g), p: V(9, 14.2, 0), t: 'Six days', s: 'from the idea to demo day', dx: 70, dy: -70, side: 'r', b2: 1 },
   // tldr
-  { b: [ST.sink[0] + 0.2, ST.sink[0] + 0.32, ST.rsvp[0] - 0.05, ST.rsvp[0] + 0.05], obj: swo((w) => w.page.userData.chips[0]), p: V(0, 0.2, 0), t: 'Key phrases', s: 'stay raised', dx: 120, dy: -70, side: 'r' },
-  { b: [ST.sink[0] + 0.3, ST.sink[0] + 0.42, ST.rsvp[0] - 0.05, ST.rsvp[0] + 0.05], obj: swo((w) => w.page), p: V(-4.5, 0.1, 6.2), t: 'The rest', s: 'sinks into the paper', dx: -110, dy: 70, side: 'l' },
   // huggingbox
   { b: [NT.find[0] + 0.05, NT.find[0] + 0.15, NT.dl[1] - 0.05, NT.dl[1] + 0.05], obj: swo((w) => w.laptop.userData.lid), p: () => SW.laptop.userData.screenAt(0.3, 0.33), t: 'Model browser', s: 'Hugging Face, checked against this laptop', dx: -80, dy: -120, side: 'l' },
   { b: [NT.dl[0], NT.dl[0] + 0.08, NT.run[0] + 0.1, NT.run[0] + 0.2], obj: swo((w) => w.laptop.userData.lid), p: () => SW.laptop.userData.screenAt(0.85, 0.47), t: 'Download', s: 'and a Python environment of its own', dx: 90, dy: -110, side: 'r' },
@@ -1418,6 +1421,15 @@ function render(u) {
     const k = u < ST.rsvp[1] ? e : 1;   // in from the chip; out by fading where it is
     Object.assign(rv.style, { opacity: rsvpA, visibility: 'visible', left: mix(c0[0], c[0], k) + 'px', top: mix(c0[1], c[1], k) + 'px', transform: `translate(-50%,-50%) scale(${mix(0.35, 1, k) * (u < ST.rsvp[1] ? 1 : mix(1, 0.97, 1 - rsvpA))})` });
   } else { rv.style.opacity = 0; rv.style.visibility = 'hidden'; }
+  // tldr: Before / After tags over the two sheets
+  const baA = SW ? band(u, ST.sink[0] - 0.02, ST.sink[0] + 0.12, ST.end[0] + 0.05, ST.end[0] + 0.25) : 0;
+  for (const [id, pg] of [['baB', 'page0'], ['baA', 'page']]) {
+    const el = $(id);
+    if (baA < 0.01) { el.style.opacity = 0; el.style.visibility = 'hidden'; continue; }
+    const g = SW[pg]; g.updateMatrixWorld(true); const [x, y] = project(g.localToWorld(V(pg === 'page0' && W / H < 1.2 ? PG.W / 2 - 2.4 : 0, 0.1, -PG.H / 2)));   // phones: Before sits on the strip of its sheet in view
+    const hw = el.offsetWidth / 2 + 10, cx = clamp(x, hw, W - hw);
+    Object.assign(el.style, { opacity: baA, visibility: 'visible', left: cx + 'px', top: (y - 10) + 'px' });
+  }
   setSwitch(s >= T.hand, u > NT.toRob[0] + 0.3);
   // scene indicator
   let cur = SCENES[0]; for (const sc of SCENES) if (u >= sc.at - 0.6) cur = sc;
