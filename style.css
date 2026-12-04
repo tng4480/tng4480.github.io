@@ -26,11 +26,11 @@ svg#leaders{position:fixed;inset:0;width:100vw;height:100vh;z-index:3;pointer-ev
 
 header{position:fixed;left:56px;right:56px;top:30px;display:flex;align-items:center;justify-content:space-between;z-index:20}
 .name{font-size:15px;font-weight:500;letter-spacing:-.01em}
-.switch{position:relative;display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--switchBg);
+.switch{position:relative;transition:opacity .5s;display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--switchBg);
   box-shadow:inset 0 0 0 1px var(--hair);backdrop-filter:blur(6px)}
 .switch button{position:relative;z-index:1;font:inherit;font-size:13px;padding:7px 16px;border:0;border-radius:999px;background:none;color:var(--ink2);cursor:pointer;transition:color .3s}
 .switch button.on{color:var(--onInk)}
-.switch #pill{position:absolute;top:3px;bottom:3px;left:3px;border-radius:999px;background:var(--pill);transition:transform .45s cubic-bezier(.6,0,.2,1),width .45s cubic-bezier(.6,0,.2,1)}
+.switch #pill{position:absolute;top:3px;bottom:3px;left:3px;border-radius:999px;background:var(--pill);transition:transform .45s cubic-bezier(.6,0,.2,1),width .45s cubic-bezier(.6,0,.2,1),opacity .35s}
 .where{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);min-width:150px;text-align:right}
 .where b{color:var(--ink);font-weight:500;margin-right:8px}
 
@@ -128,6 +128,49 @@ svg#overlay{position:fixed;inset:0;width:100vw;height:100vh;z-index:4;pointer-ev
 
 .vig{position:fixed;inset:0;z-index:1;pointer-events:none;background:var(--vig)}
 
+/* ---------------------------------------------------------------- after tldr: huggingbox, the showcase, roles, wins, contact */
+.ghlink{display:inline-flex;align-items:center;gap:10px;margin-top:18px;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink);
+  text-decoration:none;background:var(--chip);border-radius:999px;padding:7px 13px;box-shadow:inset 0 0 0 1px var(--hair);transition:background .2s,color .2s}
+.ghlink span{text-transform:none;letter-spacing:0;color:var(--ink2)}
+.ghlink:hover,.ghlink:focus-visible{background:var(--pill);color:var(--onInk);outline:none}
+.ghlink:hover span,.ghlink:focus-visible span{color:rgba(255,255,255,.75)}
+/* the shelf's tags: the same pills as the hello page's, with a round "open" mark */
+#shelf{position:fixed;inset:0;z-index:5;pointer-events:none}
+.shelfcap{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;font:inherit;font-family:"Geist Mono",monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:5px 5px 5px 11px;cursor:pointer;white-space:nowrap;
+  box-shadow:inset 0 0 0 1px var(--hair),0 6px 16px -8px rgba(0,0,0,.3);backdrop-filter:blur(4px);transition:background .2s,color .2s,transform .25s}
+.shelfcap i{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--pill);color:var(--onInk);font-style:normal;font-size:14px;line-height:1;transition:transform .25s,background .2s,color .2s}
+.shelfcap:hover,.shelfcap:focus-visible,.shelfcap.hov{background:var(--pill);color:var(--onInk);outline:none}
+.shelfcap:hover i,.shelfcap:focus-visible i,.shelfcap.hov i{background:var(--onInk);color:var(--pill);transform:rotate(90deg)}
+@media (min-width: 760px){.copy.item{left:40px;top:116px;width:432px;padding:16px 18px 6px;border-radius:14px;background:rgba(255,255,255,.93);box-shadow:0 10px 30px rgba(20,10,20,.14)}}
+.labback .lab{background:rgba(255,255,255,.92);padding:4px 8px;border-radius:6px}
+.copy.item .itrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.copy.item .itrow .ghlink{margin-top:0}
+.nolink{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3)}
+.shelfcap.prize{background:var(--pill);color:var(--onInk);gap:7px;padding-left:12px}
+.shelfcap.prize .pt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2}
+.shelfcap.prize .pt b{font-weight:500}
+.shelfcap.prize .pt small{font-size:9.5px;opacity:.72;text-transform:none;letter-spacing:.02em}
+.shelfcap.prize i{background:var(--onInk);color:var(--pill)}
+.shelfcap.prize:hover,.shelfcap.prize:focus-visible,.shelfcap.prize.hov{background:var(--onInk);color:var(--pill)}
+.shelfcap.prize:hover i,.shelfcap.prize:focus-visible i,.shelfcap.prize.hov i{background:var(--pill);color:var(--onInk)}
+.closebtn{display:inline-flex;align-items:center;gap:8px;margin-left:auto;font:inherit;font-family:"Geist Mono",monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--onInk);background:var(--pill);border:0;border-radius:999px;padding:7px 8px 7px 13px;cursor:pointer}
+.closebtn i{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--onInk);color:var(--pill);font-style:normal;font-size:14px;line-height:1}
+.closebtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.contacts{display:flex;flex-direction:column;gap:10px;margin-top:26px}
+.cbtn{display:grid;grid-template-columns:92px 1fr auto;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;text-decoration:none;
+  color:var(--ink);font-size:16px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px var(--rule);transition:background .25s,color .25s}
+.cbtn span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.cbtn i{font-style:normal;color:var(--ink3)}
+.cbtn:hover,.cbtn:focus-visible{background:#f6f5f0;color:#0c0c0e;outline:none}
+.cbtn:hover span,.cbtn:hover i,.cbtn:focus-visible span,.cbtn:focus-visible i{color:rgba(12,12,14,.6)}
+/* lights out: type turns light on the darkened studio */
+.name,.where,.where b,.kicker,.kicker b,h2,.lede,.fact .k,.fact .v,.lab .t,.lab .s,.tag{transition:color .6s,background-color .6s}
+html.dark{--ink:#f4f3ef;--ink2:rgba(244,243,239,.84);--ink3:rgba(244,243,239,.62);--rule:rgba(255,255,255,.2);--tagBg:rgba(255,255,255,.08);--hair:rgba(255,255,255,.14);--backing:rgba(22,20,24,.82);--labBacking:rgba(22,20,24,.82)}
+html.dark .tag{color:var(--ink3)}
+html.dark .switch{opacity:0;pointer-events:none}
+
 /* ---------------------------------------------------------------- phones: the set sits in the top part of the screen,
    the copy on a light backing at the bottom; labels and notes shrink */
 @media (max-width: 759px) {
@@ -170,4 +213,13 @@ svg#overlay{position:fixed;inset:0;width:100vw;height:100vh;z-index:4;pointer-ev
   .rsvp{width:290px;padding:20px 14px 10px}.rsvp::after{top:64px}
   .rsvp-w{font-size:27px;line-height:38px;height:38px}.rsvp-k{font-size:9px;margin-top:16px}
   .card-cap{font-size:9px;left:8px;right:8px}
+  .shelfcap{font-size:9.5px;padding:4px 4px 4px 8px;gap:6px}
+  .shelfcap i{width:16px;height:16px;font-size:12px}
+  .shelfcap.prize{padding-left:8px}
+  .shelfcap.prize .pt small{font-size:9px}
+  .ghlink{margin-top:10px;margin-bottom:8px;font-size:10px;padding:6px 10px}
+  .copy.item .itrow{margin:10px 0 8px}
+  .closebtn{font-size:10px}
+  .contacts{margin:14px 0 8px;gap:8px}
+  .cbtn{grid-template-columns:70px 1fr auto;padding:11px 12px;font-size:14px}
 }

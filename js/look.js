@@ -41,7 +41,11 @@ export const PAL = {
   lime: '#c4e85a',       // quad
   teal: '#3fd3c2',       // Melete
   sky: '#5cc8ff',        // Anima, Ergoflow
-  violet: '#b8a0ff',     // tldr
+  violet: '#b8a0ff',     // tldr, huggingbox
+  // the seventh: violet → coral was the one gap of over 100° in hue (twice the others), so the fade back to hello's
+  // coral passed through an unnamed pink anyway. Pink sits exactly halfway (h ≈ 349°, 54° from each), so naming it
+  // closes the circle in even steps; it holds the showcase of small projects, between Software and roles and wins
+  pink: '#ff8fc8',       // the showcase of small projects
 };
 
 // ------------------------------------------------------------------ studio and light
@@ -101,9 +105,10 @@ export const sweepAt = (u) => toHex(sweepOk(u));
 // the desk's lacquered top: a paler, quieter shade of the backdrop, so it belongs to the set and the objects stay crisp on it
 export const DESK_SHADE = { dL: 0.08, cK: 0.42 };
 let lastHex = '';
-// applies the backdrop colour for page position u; returns true when it changed
-export function applySweep(u, { scene, cycM, roadM, hemi, deskM }) {
-  const ok = sweepOk(u), hex = toHex(ok);
+// applies the backdrop colour for page position u; returns true when it changed. dim (0..1) turns the studio lights
+// down at the very end: lightness falls, and some of the chroma with it, so the colour reads as the same sweep in the dark
+export function applySweep(u, { scene, cycM, roadM, hemi, deskM }, dim = 0) {
+  const ok0 = sweepOk(u), ok = dim > 0 ? [ok0[0] * (1 - 0.8 * dim), ok0[1] * (1 - 0.45 * dim), ok0[2]] : ok0, hex = toHex(ok);
   if (hex === lastHex) return false;
   lastHex = hex;
   scene.background.set(hex); scene.fog.color.set(hex);

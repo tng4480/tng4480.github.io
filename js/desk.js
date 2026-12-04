@@ -1,5 +1,5 @@
 // The software desk: a lacquered desk in the studio holding the Anima tablet (and a ghost of the old pipeline), a stethoscope,
-// the Ergoflow router board with its model blocks, request cards and a flip calendar, the tldr page and a tent card.
+// the Ergoflow router board with its model blocks, request cards and a flip calendar, and the tldr page.
 // cm. Desk-local: x along the desk (left → right seen from the front), y up, z towards the viewer; the top is at y = DESK.H.
 // Built lazily the first time the scroll comes near, so the hardware half doesn't pay for it.
 import { THREE, RoundedBoxGeometry, M, std, add, flatGeo, rrectPts, tube, blob, canvasTex, V, hash, clamp, lin, sm, mix, eio, eout, brushed, lathe } from './kit.js';
@@ -704,25 +704,6 @@ export function setPageChips(g, k) {
   });
 }
 
-// ------------------------------------------------------------------ the tent card at the empty end of the desk
-function buildTent() {
-  const g = new THREE.Group(); const A = 0.42, L = 7.6, Wd = 12;
-  const tex = canvasTex(720, 456, (x) => {
-    x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, 720, 456);
-    x.fillStyle = INK; x.font = F(500, 96); x.fillText('More soon', 48, 250);
-    x.font = FM(500, 28); x.fillStyle = INK2; x.fillText('THIS END OF THE DESK IS FREE', 52, 340);
-    x.fillStyle = SIG; x.beginPath(); x.arc(60, 92, 10, 0, 7); x.fill();
-  });
-  const top = L * Math.cos(A);
-  for (const s of [1, -1]) {
-    const b = new THREE.Group(); b.position.set(0, top, 0); b.rotation.x = -s * A; g.add(b);
-    const m = add(new RoundedBoxGeometry(Wd, L, 0.14, 1, 0.05), MM.card, b); m.position.set(0, -L / 2, 0);
-    if (s === 1) { const f = add(new THREE.PlaneGeometry(Wd - 0.1, L - 0.1), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }), b, { cast: false }); f.position.set(0, -L / 2, 0.075); }
-  }
-  blob(18, 12, g, 0.02, 0.45);
-  return g;
-}
-
 // ------------------------------------------------------------------ assemble; positions are desk-local
 export const AT = {
   steth: V(22, DESK.H, 16), tablet: V(48, DESK.H, 2), tabYaw: -0.14, ghost: V(57, DESK.H, -17), ghostYaw: -0.2,
@@ -741,8 +722,7 @@ export function buildSoftware() {
   tablet.userData.ticketCv = cards[0].userData.cv;
   const cal = buildCalendar(); cal.g.position.copy(AT.cal); cal.g.rotation.y = AT.calYaw; root.add(cal.g);
   const page = buildPage(); root.add(page);
-  const tent = buildTent(); tent.position.copy(AT.tent); tent.rotation.y = AT.tentYaw; root.add(tent);
   drawTablet(tablet, { rec: 0, col: 0, note: 0, codes: 0, agent: 0, ready: false });
   drawTablet(ghost, { rec: 0, col: 1, note: 0, codes: 0, agent: 0, prog: 0 });
-  return { root, steth, tablet, ghost, router, tray, cards, cal, page, tent, deskM: MM.top };
+  return { root, steth, tablet, ghost, router, tray, cards, cal, page, deskM: MM.top };   // the desk's far end holds huggingbox's laptop (app.js)
 }
