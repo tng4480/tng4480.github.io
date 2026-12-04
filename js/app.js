@@ -16,7 +16,7 @@ import { buildRobotics, ROB } from './minibots.js';
 const INK = LK.ink, SIG = LK.signal, PANEL = LK.panel, ONINK = LK.onInk;
 
 // ------------------------------------------------------------------ timeline (screens)
-const Q0 = 8.15, QLEN = 6.2;                       // the quad → Melete chapter from 18-motion, as local s 0..1
+const Q0 = 9.45, QLEN = 6.2;                       // the quad → Melete chapter from 18-motion, as local s 0..1
 const S0 = Q0 + QLEN;                               // Melete at rest ends here; the software desk follows
 const ST = {
   dock: [S0 + 0.0, S0 + 0.6],                       // the camera crosses the road to the desk; the meter feed flies into the tablet
@@ -48,7 +48,8 @@ const TOTAL = X0 + 6.8;
 const TL = {
   helloOut: 0.42, wheelIn: 0.95, wheelRest: [1.0, 1.55], hub: 1.98,
   qbRest: 2.6, key: [3.15, 3.55], tap: 3.62, open: [3.78, 4.08], ride0: 4.22, ride1: 6.0,
-  glide: [4.75, 5.5], wingRest: 5.55, slice: [5.95, 6.3], path: [6.3, 6.95], close: [6.95, 7.22], take: [7.28, 8.15],
+  glide: [4.75, 5.5], wingRest: 5.55, slice: [5.95, 6.3], path: [6.3, 6.95], close: [6.95, 7.2],
+  orbit: [7.1, 7.65], prop: [7.45, 7.68], take: [7.7, Q0 + 0.15], air: 8.25,   // close up; the camera goes round behind; the prop unfolds; it takes off and climbs away (a stop); the camera follows it to the quad
 };
 const T = {   // the 18-motion chapter, in its own s
   arm: 0.07, spin: 0.115, lift: 0.175, climbEnd: 0.375,
@@ -57,7 +58,7 @@ const T = {   // the 18-motion chapter, in its own s
   outA: 0.705, outB: 0.78, restB: 0.83,
 };
 const qs = (u) => (u - Q0) / QLEN;
-const RANGES = { all: [0, TOTAL], hw: [0, Q0 + 0.12 * QLEN], hello: [0, 1], wheel: [0.9, 2.05], qbikes: [1.9, 4.9], wing: [4.6, 8.2], drones: [Q0, Q0 + 0.1 * QLEN], lift: [Q0 + 0.06 * QLEN, Q0 + 0.38 * QLEN], handover: [Q0 + 0.3 * QLEN, Q0 + 0.8 * QLEN], feed: [Q0 + 0.37 * QLEN, Q0 + 0.71 * QLEN], melete: [Q0 + 0.76 * QLEN, S0],
+const RANGES = { all: [0, TOTAL], hw: [0, Q0 + 0.12 * QLEN], hello: [0, 1], wheel: [0.9, 2.05], qbikes: [1.9, 4.9], wing: [4.6, Q0 + 0.05], drones: [Q0, Q0 + 0.1 * QLEN], lift: [Q0 + 0.06 * QLEN, Q0 + 0.38 * QLEN], handover: [Q0 + 0.3 * QLEN, Q0 + 0.8 * QLEN], feed: [Q0 + 0.37 * QLEN, Q0 + 0.71 * QLEN], melete: [Q0 + 0.76 * QLEN, S0],
   sw: [Q0 + 0.5 * QLEN, TOTAL], anima: [S0, ST.fly[0] + 0.3], ergoflow: [ST.fly[0], ST.print[1]], tldr: [ST.print[0], X0], hb: [X0, NT.toShow[0]], show: [NT.toShow[0], NT.toRob[0]], robotics: [NT.toRob[0], NT.toContact[0]], contact: [NT.toContact[0], TOTAL] };
 const SCENES = [
   { id: 'hello', name: 'Hello', at: 0, hw: true },
@@ -88,6 +89,7 @@ const STOP_DEFS = [
   { id: 'unlocked', hash: 'qbikes-unlocked', u: TL.open[1] - 0.02, name: 'QBikes · unlocked' },  // shackle out, UNLOCKED
   { id: 'wing', hash: 'fixed-wing', u: TL.wingRest + 0.25, name: 'Fixed wing' },
   { id: 'wingPath', hash: 'fixed-wing-inside', u: TL.path[0] + 0.45, name: 'Fixed wing · inside' },   // section open, receiver → ESP32 → servos
+  { id: 'wingAir', hash: 'fixed-wing-take-off', u: TL.air, name: 'Fixed wing · take-off' },     // climbing away down the road, banking towards the quad
   { id: 'quad', hash: 'quad', u: Q0 + 0.2, name: 'Quad' },
   { id: 'airborne', hash: 'quad-lift-off', u: Q0 + (T.orbitA + 0.03) * QLEN, name: 'Quad · 0.0 g' },
   { id: 'follow', hash: 'quad-follows', u: Q0 + (T.follow + 0.06) * QLEN, name: 'Quad · follows' },
@@ -129,8 +131,8 @@ const gOfU = (tl, u) => u * tl.rate;                     // u → g
 const HAND_U = Q0 + T.hand * QLEN;
 setSweep([
   [0, PAL.coral], [TL.helloOut + 0.03, PAL.coral],               // hello
-  [TL.wheelIn, PAL.marigold], [TL.take[0] + 0.12, PAL.marigold],  // sim wheel, QBikes and the fixed wing: one colour across the hub's match cut
-  [Q0 - 0.05, PAL.lime], [HAND_U, PAL.lime],                       // quad (the chase turns it)
+  [TL.wheelIn, PAL.marigold], [TL.air + 0.15, PAL.marigold],  // sim wheel, QBikes and the fixed wing: one colour across the hub's match cut
+  [Q0 - 0.3, PAL.lime], [HAND_U, PAL.lime],                       // quad (the chase turns it)
   [HAND_U, PAL.teal], [ST.dock[0] + 0.05, PAL.teal],               // Melete: cut while the feed glitches from the quad to the meter camera
   [ST.dock[1], PAL.sky], [ST.print[0] + 0.15, PAL.sky],            // Anima and Ergoflow: the crane turns it
   [ST.sink[0] - 0.05, PAL.violet], [NT.toShow[0] + 0.05, PAL.violet], // tldr and huggingbox: turns as the camera moves from the stamp to the page
@@ -336,6 +338,19 @@ function lerpPose(a, b, k, arc = 0) {
   return { pos: p, tgt: a.tgt.clone().lerp(b.tgt, k), fov: mix(a.fov, b.fov, k), off: mix(a.off, b.off, k), roll: mix(a.roll || 0, b.roll || 0, k) };
 }
 
+// keyed values: a cubic Hermite through keys [{ u, v: [..], rest? }]; tangents are Catmull-Rom (non-uniform), zero at the
+// ends and at rest keys (stops), so the motion is continuous in position and speed and comes to rest where it should
+function keyed(keys, u) {
+  const n = keys.length; if (u <= keys[0].u) return keys[0].v.slice(); if (u >= keys[n - 1].u) return keys[n - 1].v.slice();
+  let i = 0; while (keys[i + 1].u < u) i++;
+  const tan = (j) => (j === 0 || j === n - 1 || keys[j].rest) ? keys[j].v.map(() => 0) : keys[j].v.map((x, c) => (keys[j + 1].v[c] - keys[j - 1].v[c]) / (keys[j + 1].u - keys[j - 1].u));
+  const k0 = keys[i], k1 = keys[i + 1], h = k1.u - k0.u, t = (u - k0.u) / h, m0 = tan(i), m1 = tan(i + 1);
+  const h00 = 2 * t * t * t - 3 * t * t + 1, h10 = t * t * t - 2 * t * t + t, h01 = -2 * t * t * t + 3 * t * t, h11 = t * t * t - t * t;
+  return k0.v.map((x, c) => h00 * x + h10 * h * m0[c] + h01 * k1.v[c] + h11 * h * m1[c]);
+}
+const poseV = (p) => [...p.pos.toArray(), ...p.tgt.toArray(), p.fov, p.off];
+const vPose = (v) => pose(V(v[0], v[1], v[2]), V(v[3], v[4], v[5]), v[6], v[7]);
+
 // ------------------------------------------------------------------ the rider's ride: parked at QBikes → stop line → (quad chapter) → past the meter
 const RIDE_A = 1450 - 40;   // QBikes to the stop line
 const WALK_LEN = 760;
@@ -371,8 +386,30 @@ const QB_REST = pose(QB.w(QB_CAM_L), QB.w(V(-18, 74, 22)), 24, 0.2);
 const QB_NEAR = pose(QB.w(QB_NEAR_L), QB.w(V(-60, 80, 0)), 18, 0.11);
 // ------------------------------------------------------------------ fixed wing
 const WING_REST = pose(WG.w(V(170, 172, 262)), WG.w(V(-10, 12, 8)), 18, 0.12);
-const WING_CUT = pose(WG.w(V(46, 52, 262)), WG.w(V(-6, 10, 26)), 18, 0.1);
+const WING_SEC = pose(WG.w(V(175, 112, 252)), WG.w(V(-4, 20, 24)), 18, 0.13);     // in and lower, so the lifted section's face reads, without dipping under the wing
 const WING_PATH = pose(WG.w(V(150, 178, 215)), WG.w(V(-8, 6, 2)), 18, 0.15);
+const WING_PATH2 = pose(WG.w(V(150, 160, 255)), WG.w(V(-8, 6, 2)), 17.5, 0.17);   // a slow drift while the servos move
+const WING_BACK = pose(WG.w(V(-300, 60, 450)), WG.w(V(50, 24, 0)), 18, 0.24);   // round behind the right wing, the road ahead: ready for take-off
+const WING_AIR_POS = WG.w(V(-240, 42, 470));                                      // the take-off stop: the camera has drifted after it a little
+// the take-off flight: a cubic Bézier in WG-local cm, walked at constant speed after a short run-up (arc-length table)
+const FL = [V(0, PLANE_REST.y, 0), V(260, 60, 20), V(560, 330, 200), V(1300, 1000, 1100)];
+const FL_N = 240, FL_S = [0];
+for (let i = 1; i <= FL_N; i++) FL_S.push(FL_S[i - 1] + bez3v(FL, i / FL_N).distanceTo(bez3v(FL, (i - 1) / FL_N)));
+function bez3v(P, t) { const s = 1 - t; return P[0].clone().multiplyScalar(s * s * s).addScaledVector(P[1], 3 * s * s * t).addScaledVector(P[2], 3 * s * t * t).addScaledVector(P[3], t * t * t); }
+function flT(d) {   // arc length → Bézier t
+  const L = FL_S[FL_N], x = clamp(d) * L; let i = 1; while (i < FL_N && FL_S[i] < x) i++;
+  return (i - 1 + (x - FL_S[i - 1]) / Math.max(1e-6, FL_S[i] - FL_S[i - 1])) / FL_N;
+}
+const RUN = 0.22;   // the run-up: speed ramps from 0 over the first 22% of the flight's time
+const flD = (tk) => (tk < RUN ? tk * tk / (2 * RUN) : tk - RUN / 2) / (1 - RUN / 2);
+function flightAt(tk) {
+  const t = flT(flD(tk)), p = bez3v(FL, t), a = bez3v(FL, Math.max(0, t - 0.004)), b = bez3v(FL, Math.min(1, t + 0.004));
+  const d = b.clone().sub(a), head = Math.atan2(d.z, d.x);
+  const t2 = flT(flD(tk) + 0.02), d2 = bez3v(FL, Math.min(1, t2 + 0.004)).sub(bez3v(FL, Math.max(0, t2 - 0.004)));
+  let turn = Math.atan2(d2.z, d2.x) - head; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+  const lift = sm(lin(tk, 0.02, 0.12));
+  return { p, head, pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)) * lift + 0.06 * lift, roll: clamp(turn * 9, -0.6, 0.6) * sm(lin(tk, 0.08, 0.3)) };
+}
 function planeState(u) {
   const st = { pos: WG.w(PLANE_REST), yaw: WG.yaw, pitch: 0, roll: 0, prop: 0, slice: 0, hatch: 0, ail: 0, elev: 0, rud: 0, vis: u > TL.glide[0] - 0.05 };
   // glide in: from high and behind the QBikes set, along the road, flaring onto the stands
@@ -392,18 +429,41 @@ function planeState(u) {
   const pk = lin(u, TL.path[0] + 0.35, TL.path[1]);
   st.ail = 0.32 * Math.sin(pk * Math.PI * 3) * band(pk, 0, 0.1, 0.85, 1);
   st.elev = -0.25 * Math.sin(pk * Math.PI * 2 + 1) * band(pk, 0.1, 0.25, 0.85, 1);
-  // take-off: prop unfolds and spins, it lifts off, climbs away down the road and banks right towards the quad
+  // take-off: the prop unfolds and spins up; then it lifts off the stands and flies one smooth climbing curve (FLIGHT,
+  // WG-local), banking right towards the quad's set and on past it, out of the frame
+  st.prop = sm(lin(u, TL.prop[0], TL.prop[1]));
   const tk = lin(u, TL.take[0], TL.take[1]);
   if (tk > 0) {
-    st.prop = sm(lin(tk, 0, 0.12));
-    const f = ein(lin(tk, 0.1, 1)) ;
-    const x = 1150 * f, y = PLANE_REST.y + 230 * Math.pow(f, 0.9), z = 1050 * Math.pow(f, 1.35);
-    st.pos = WG.w(V(x, y, z));
-    st.pitch = 0.2 * sm(lin(tk, 0.1, 0.25));
-    st.roll = 0.62 * sm(lin(tk, 0.25, 0.6));
-    st.yaw = WG.yaw - 0.75 * sm(lin(tk, 0.3, 1));
+    const f = flightAt(tk);
+    st.pos = WG.w(f.p); st.yaw = WG.yaw - f.head; st.pitch = f.pitch; st.roll = f.roll;
   }
   return st;
+}
+
+// the camera from the wing's rest to the quad. Position, a keyed aim, fov and film offset are one Hermite path through
+// these keys; after take-off the aim also tracks the plane (weight AIMW), then hands over to the quad's set slowly.
+let WING_KEYS = null;
+function wingKeys() {
+  const qr = QUAD_REST(), air = planeState(TL.air).pos;
+  const mid = WG.w(V(330, 270, 800)), midT = qr.tgt.clone().add(V(0, 12, 0));
+  return [
+    { u: TL.slice[0] - 0.05, v: poseV(WING_REST), rest: true },
+    { u: TL.slice[1] + 0.05, v: poseV(WING_SEC) },
+    { u: TL.path[0] + 0.45, v: poseV(WING_PATH), rest: true },          // the wingPath stop
+    { u: TL.close[0], v: poseV(WING_PATH2) },
+    { u: TL.orbit[1], v: poseV(WING_BACK), rest: true },
+    { u: TL.air, v: [...WING_AIR_POS.toArray(), ...air.toArray(), 18, 0.22], rest: true },   // the take-off stop
+    { u: mix(TL.air, Q0, 0.5), v: [...mid.toArray(), ...midT.toArray(), 17, 0.18] },
+    { u: Q0, v: poseV(qr), rest: true },
+  ];
+}
+const AIMW = (u) => sm(lin(u, TL.orbit[1], TL.take[0] + 0.25)) * (1 - sm(lin(u, TL.air + 0.2, Q0 - 0.4)));
+function wingCam(u) {
+  WING_KEYS = WING_KEYS || wingKeys();
+  const p = vPose(keyed(WING_KEYS, u)), w = AIMW(u);
+  if (u > TL.air) p.tgt.copy(QUAD_REST().tgt);   // after the take-off stop the aim goes from the plane to the quad's set, nowhere else
+  if (w > 0) p.tgt.lerp(planeState(u).pos, w);
+  return p;
 }
 
 // ------------------------------------------------------------------ the 18-motion chapter (quad → handover → Melete), in its own s
@@ -800,49 +860,25 @@ function mainCam(u, st) {
     return lerpPose(near, QB_REST, smr(lin(k, 0.38, 1)), 30);
   }
   // QBikes: lean in to the lock as it opens, then follow the rider away; the plane comes in over the road
-  if (u < TL.wingRest) {
+  if (u < TL.wingRest + 0.25) {
     // during the handover the camera keeps creeping in and round, so the moment never sits still
     const creep = lin(u, TL.key[0] - 0.1, TL.open[1] + 0.05);
     const near = pose(QB_NEAR.pos.clone().lerp(QB.w(V(-66, 93, 300)), sm(creep)), QB_NEAR.tgt.clone().lerp(QB.w(V(-58, 77, 0)), sm(creep)), mix(18, 17.5, sm(creep)), mix(0.11, 0.12, sm(creep)));
     let p = lerpPose(QB_REST, near, band(u, TL.key[0] - 0.25, TL.key[0] + 0.05, TL.open[1] + 0.02, TL.ride0 + 0.2));
     const k = lin(u, TL.ride0, TL.wingRest);
-    if (k > 0) {
+    if (u > TL.ride0) {
       const r = riderAt(u);
       const follow = pose(p.pos.clone().addScaledVector(DW, 520 * sm(lin(k, 0.0, 0.8))).add(V(0, 40 * sm(k), 0)), r.p.clone().add(V(0, 70, 0)), 22, 0.04);
       const pl = planeState(u);
       const watch = pose(follow.pos, pl.vis ? pl.pos.clone().lerp(r.p.clone().add(V(0, 60, 0)), 0.25) : follow.tgt, 22, 0.04);
       const a = lerpPose(p, follow, smr(lin(k, 0, 0.35)));
       const b = lerpPose(a, watch, sm(lin(u, TL.glide[0] + 0.1, TL.glide[0] + 0.45)));
-      p = lerpPose(b, WING_REST, smr(lin(u, TL.glide[0] + 0.35, TL.wingRest)));
+      p = lerpPose(b, WING_REST, smr(lin(u, TL.glide[0] + 0.2, TL.wingRest + 0.25)), 40);   // round to the plane's front three-quarters, arriving at the stop
     }
     return p;
   }
-  // fixed wing: rest, a small move in for the section, then follow the take-off round to the quad
-  if (u < Q0) {
-    let p = lerpPose(WING_REST, WING_CUT, sm(lin(u, TL.slice[0] - 0.05, TL.slice[1] - 0.05)), 18);
-    const wp = lin(u, TL.path[0] - 0.02, TL.close[0]);
-    const WP2 = pose(WING_PATH.pos.clone().add(V(0, -18, 0)).addScaledVector(WG.r, 40), WING_PATH.tgt, 17, 0.15);
-    p = lerpPose(p, lerpPose(WING_PATH, WP2, sm(wp)), sm(lin(u, TL.path[0] - 0.02, TL.path[0] + 0.22)));
-    p = lerpPose(p, WING_REST, sm(lin(u, TL.close[0], TL.close[1] + 0.05)));
-    const k = lin(u, TL.take[0], Q0);
-    if (k > 0) {
-      const pl = planeState(u);
-      // a chase camera follows behind the plane. Its path runs right over the quad's set, so looking forward past the plane
-      // the quad is already in view; the camera then settles onto it as the plane flies on
-      const qr = QUAD_REST();
-      let vd = planeState(u + 0.02).pos.sub(pl.pos); vd.y = 0; if (vd.lengthSq() < 1e-3) vd = WG.f.clone(); vd.normalize();
-      const sv = V(-vd.z, 0, vd.x);
-      const lead = pl.pos.clone().addScaledVector(vd, -330).addScaledVector(sv, 170).add(V(0, 70, 0)); lead.y = Math.max(lead.y, 110);
-      const ahead = pl.pos.clone().addScaledVector(vd, 140).lerp(qr.tgt, sm(lin(k, 0.28, 0.42)));
-      const chase = pose(lead, ahead, 18, 0.04);
-      const a = lerpPose(p, chase, smr(lin(k, 0.0, 0.35)));
-      p = lerpPose(a, qr, eio(lin(k, 0.52, 0.94)));
-      // while it's still far, a long lens holds the quad's set at about its final size (it reads at once), then widens as the camera arrives
-      const fit = 2 * Math.atan(24 / p.pos.distanceTo(qr.tgt)) * 180 / Math.PI;
-      p.fov = Math.min(p.fov, mix(p.fov, fit, sm(lin(k, 0.3, 0.44))));
-    }
-    return p;
-  }
+  // fixed wing → quad: one keyed camera path (C1: no jumps in speed), see WING_KEYS
+  if (u < Q0) return wingCam(u);
   if (u >= S0) return swCam(u, st);
   return chapterCam(s, st);
 }
@@ -861,9 +897,9 @@ const LABELS = [
   { b: [TL.key[0] - 0.08, TL.key[0] + 0.05, TL.ride0 - 0.05, TL.ride0 + 0.1], obj: () => phoneA, p: V(0, 15.5, -1), t: 'Owner', s: 'sends a key', dx: -60, dy: -70, side: 'l' },
   { b: [TL.key[0] - 0.08, TL.key[0] + 0.05, TL.ride0 - 0.05, TL.ride0 + 0.1], obj: () => phoneB, p: V(0, 15.5, -1), t: 'Rider', s: 'taps to unlock', dx: 50, dy: -70, side: 'r' },
   // fixed wing
-  { b: [TL.wingRest - 0.05, TL.wingRest + 0.1, TL.take[0], TL.take[0] + 0.12], obj: () => plane, p: () => plane.userData.pts.section, t: 'Wing section', s: 'my aerofoil · shape illustrative', dx: 110, dy: 90, side: 'r', when: (u) => sm(lin(u, TL.slice[0] + 0.15, TL.slice[1])) },
-  { b: [TL.wingRest - 0.05, TL.wingRest + 0.1, TL.take[0], TL.take[0] + 0.12], obj: () => plane, p: V(-40, 8, 0), t: 'Airframe', s: 'my design, EPP foam', dx: -120, dy: -96, side: 'l', when: (u) => 1 - sm(lin(u, TL.slice[0], TL.slice[0] + 0.12)) },
-  { b: [TL.wingRest - 0.05, TL.wingRest + 0.1, TL.take[0], TL.take[0] + 0.12], obj: () => plane, p: V(31, 1, 0), t: 'Motor', s: 'off, gliding in', dx: 70, dy: -90, side: 'r', when: (u) => 1 - sm(lin(u, TL.slice[0], TL.slice[0] + 0.12)) },
+  { b: [TL.wingRest + 0.05, TL.wingRest + 0.22, TL.take[0], TL.take[0] + 0.12], obj: () => plane, p: () => plane.userData.pts.section, t: 'Wing section', s: 'my aerofoil · shape illustrative', dx: 110, dy: 90, side: 'r', when: (u) => sm(lin(u, TL.slice[0] + 0.15, TL.slice[1])) * (1 - sm(lin(u, TL.close[0], TL.close[0] + 0.12))) },
+  { b: [TL.wingRest + 0.05, TL.wingRest + 0.22, TL.take[0], TL.take[0] + 0.12], obj: () => plane, p: V(-40, 8, 0), t: 'Airframe', s: 'my design, EPP foam', dx: -120, dy: -96, side: 'l', when: (u) => 1 - sm(lin(u, TL.slice[0], TL.slice[0] + 0.12)) },
+  { b: [TL.wingRest + 0.05, TL.wingRest + 0.22, TL.take[0], TL.take[0] + 0.12], obj: () => plane, p: V(31, 1, 0), t: 'Motor', s: 'off, gliding in', dx: 70, dy: -90, side: 'r', when: (u) => 1 - sm(lin(u, TL.slice[0], TL.slice[0] + 0.12)) },
   // quad (18)
   { b: [Q0 - 0.3, Q0 - 0.05, Q0 + (T.arm - 0.01) * QLEN, Q0 + (T.arm + 0.025) * QLEN], obj: () => quad, p: () => quad.userData.pts.cam, t: 'Camera', s: 'video → laptop', dx: -150, dy: -86, side: 'l' },
   { b: [Q0 - 0.3, Q0 - 0.05, Q0 + (T.arm - 0.01) * QLEN, Q0 + (T.arm + 0.025) * QLEN], obj: () => quad, p: () => quad.userData.pts.prop, t: '5″ props', s: 'tri-blade, 127 mm', dx: 34, dy: -72, side: 'r' },
@@ -924,7 +960,7 @@ const COPY = [
   { el: $('copyHello'), b: [-1, -1, 0.12, TL.helloOut + 0.05], y: -24 },
   { el: $('copyWheel'), b: [TL.wheelIn - 0.05, TL.wheelIn + 0.12, TL.wheelRest[1] + 0.05, TL.wheelRest[1] + 0.2], y: 24 },
   { el: $('copyQB'), b: [TL.qbRest - 0.12, TL.qbRest + 0.08, TL.ride0 + 0.15, TL.ride0 + 0.4], y: 24 },
-  { el: $('copyWing'), b: [TL.wingRest - 0.08, TL.wingRest + 0.1, TL.take[0] - 0.02, TL.take[0] + 0.12], y: 24 },
+  { el: $('copyWing'), b: [TL.wingRest + 0.04, TL.wingRest + 0.22, TL.air + 0.08, TL.air + 0.35], y: 24 },
   { el: $('copyA'), b: [Q0 - 0.3, Q0 - 0.02, Q0 + (T.spin - 0.01) * QLEN, Q0 + (T.lift - 0.01) * QLEN], y: 24 },
   { el: $('copyB'), b: [Q0 + (T.outB - 0.02) * QLEN, Q0 + T.restB * QLEN, S0 + 0.05, S0 + 0.3], y: 24 },
   { el: $('copyAn'), b: [ST.land[0] - 0.1, ST.wipe[0] + 0.05, ST.fly[0] + 0.05, ST.fly[0] + 0.3], y: 24 },
@@ -1414,7 +1450,7 @@ let uT = 0, uC = 0, raf = 0, last = 0, held = false, lastDraw = 0;
 const perf = { cpu: [], gap: [], last: 0 };
 function animating(u) {
   const s = qs(u);
-  return (u > TL.wheelIn - 0.2 && u < TL.hub + 0.4) || (u > TL.take[0] && u < Q0 + 0.2) || (s > T.arm && s < T.outB);
+  return (u > TL.wheelIn - 0.2 && u < TL.hub + 0.4) || (u > TL.prop[0] && u < Q0 + 0.2) || (s > T.arm && s < T.outB);
 }
 function tick(now) {
   raf = -1;
@@ -1701,7 +1737,7 @@ window.__story = {
   resetPerf() { perf.cpu.length = 0; perf.gap.length = 0; perf.last = 0; },
   render: () => render(uC),
   NT, open: (i) => scOpen(i, false), close: () => scClose(), sc: SCX,
-  get gl() { return { scene, cam, key, rim, poolL, hemi, cycM, renderer }; },
+  get gl() { return { scene, cam, key, rim, poolL, hemi, cycM, renderer, bike, plane }; },
 };
 
 try { await Promise.race([Promise.all([document.fonts.load('500 40px Geist'), document.fonts.load('500 40px "Geist Mono"')]), new Promise((r) => setTimeout(r, 2500))]); } catch (e) { /* fall back */ }
