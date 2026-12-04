@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tejas Gharat</title>
+<meta name="description" content="Tejas Gharat: hardware and software, each shown as a working model.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=block" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="vig"></div>
+<svg id="leaders" aria-hidden="true"></svg>
+<svg id="overlay" aria-hidden="true"></svg>
+<div id="labels"></div>
+<div id="fam"></div>
+
+<!-- the laptop feed: a card at rest, the whole screen in between -->
+<div id="card" aria-hidden="true">
+  <div class="card-cap mono"><span id="capL"><b>Laptop</b> · quad camera feed</span><span id="capR">standby</span></div>
+</div>
+<div id="hud" aria-hidden="true">
+  <svg id="hudsvg"></svg>
+  <div class="hud-tl mono"><span class="rec"></span><span id="hudSrc">Quad camera → laptop</span></div>
+  <div class="hud-tr mono" id="hudSpec">640×480 · 30 fps</div>
+  <div class="hud-bl mono" id="hudMode">Control policy · follow</div>
+  <div class="hud-br mono" id="hudTime">00:00:00</div>
+  <div class="ocr mono" id="ocr">
+    <div class="ocr-row raw"><span class="k">Raw OCR</span><span class="v" id="ocrRaw"></span></div>
+    <div class="ocr-row raw2"><span class="k"></span><span class="v" id="ocrRaw2"></span></div>
+    <div class="ocr-row raw3"><span class="k"></span><span class="v" id="ocrRaw3"></span></div>
+    <div class="ocr-row clean"><span class="k">Cleaned</span><span class="v" id="ocrClean"></span></div>
+  </div>
+</div>
+
+<header>
+  <div class="name">Tejas Gharat</div>
+  <nav class="switch" aria-label="Checkpoints">
+    <i id="pill"></i>
+    <button id="goHW" class="on">Hardware</button>
+    <button id="goSW">Software</button>
+  </nav>
+  <div class="where mono" id="where"><b>00</b> Hello</div>
+</header>
+
+<section class="copy hello" id="copyHello">
+  <h1 class="big">Tejas Gharat</h1>
+  <p class="lede">I build hardware and software. Here are the things I've made, each one shown doing its job.</p>
+  <p class="pick mono">Pick one, or scroll</p>
+</section>
+
+<section class="copy" id="copyWheel">
+  <div class="kicker mono"><b>Hardware</b><span>01 · Sim wheel</span></div>
+  <h2>A racing sim wheel.</h2>
+  <div class="facts">
+    <div class="fact now"><div class="k mono">Wheel</div><div class="v">I built it, based on the 3DRAP GT3 wheel. It plugs into a wheelbase I bought.</div></div>
+    <div class="fact"><div class="k mono">Inside</div><div class="v">My electronics and code. It reports to the PC 1000 times a second.</div></div>
+  </div>
+</section>
+
+<section class="copy" id="copyQB">
+  <div class="kicker mono"><b>Hardware</b><span>02 · QBikes</span></div>
+  <h2>QBikes. Bike sharing, with a lock I built.</h2>
+  <div class="facts">
+    <div class="fact now"><div class="k mono">Company</div><div class="v">I co-founded it. Owners share their bikes with other riders from an app. We had a busy waitlist.</div></div>
+    <div class="fact"><div class="k mono">Mine</div><div class="v">The lock's electronics and firmware, and the phone app. Low-power Bluetooth: the owner sends a key, the rider's phone opens the lock.</div></div>
+  </div>
+</section>
+
+<section class="copy" id="copyWing">
+  <div class="kicker mono"><b>Hardware</b><span>03 · Drones, part 1</span></div>
+  <h2>Two autonomous drones. First, a fixed wing.</h2>
+  <div class="facts">
+    <div class="fact now"><div class="k mono">Control</div><div class="v">My code on an ESP32 sits between the radio receiver and the servos (it intercepts the CRSF link). Classical control first, then state estimation.</div></div>
+    <div class="fact"><div class="k mono">Design</div><div class="v">I designed the airframe and the wing section.
+      <div class="foilrow"><svg id="foil" width="232" height="44" viewBox="0 0 232 44"></svg><span class="mono">Wing section<br>illustrative</span></div></div></div>
+  </div>
+</section>
+
+<section class="copy" id="copyA">
+  <div class="kicker mono"><b>Hardware</b><span>04 · Drones, part 2</span></div>
+  <h2>Then a quad, under 250 g.</h2>
+  <div class="facts">
+    <div class="fact now"><div class="k mono">Quad</div><div class="v">5-inch, with a camera. It streams video to my laptop, where a control policy picks a target and the quad follows it.</div></div>
+    <div class="fact"><div class="k mono">Frame</div><div class="v">My design. <em>Fitting everything under 250 g was the hard part.</em></div></div>
+  </div>
+</section>
+
+<div class="readout" id="readA">
+  <div class="num"><span id="gNum">249.3</span><small>g</small></div>
+  <div class="bar"><i id="gBar"></i><b></b></div>
+  <div class="scale mono"><span>0</span><span class="lim">limit 250 g</span></div>
+  <div class="note mono">On the scale, battery on · reading illustrative</div>
+</div>
+
+<div class="caption" id="cap1"><span class="mono">Quad</span>The quad's camera streams to my laptop. The control policy there picks out the cyclist, and the quad follows.</div>
+<div class="caption" id="cap2"><span class="mono">Melete</span>The same idea, pointed at a meter. An ESP32 camera reads it remotely. Raw OCR is erratic when the light changes and the digits roll, so I clean the readings into the right one.</div>
+<div class="slop" id="slop"><span class="mono">Software</span>Software, not slopware.</div>
+
+<section class="copy" id="copyB">
+  <div class="kicker mono"><b>Software</b><span>05 · Melete</span></div>
+  <h2>Melete. A scholarship, then an internship.</h2>
+  <div class="facts">
+    <div class="fact now"><div class="k mono">Boilers</div><div class="v">We found boilers that were oversized for what they heat: about <b>£3M</b> in potential savings.</div></div>
+    <div class="fact"><div class="k mono">Cameras</div><div class="v">Remote ESP32 cameras that read meters reliably despite bad OCR: image preprocessing, then a Viterbi pass over the readings. Also RAG pipelines for optimised control.</div></div>
+  </div>
+</section>
+
+<section class="copy" id="copyAn">
+  <div class="kicker mono"><b>Software</b><span>06 · Anima</span></div>
+  <h2>Anima. A clinical scribe, rebuilt from scratch.</h2>
+  <div class="facts">
+    <div class="fact now"><div class="k mono">Rebuilt</div><div class="v">My first internship. I rebuilt the scribe from the ground up and own its engineering. The whole pipeline is faster and cheaper, and transcripts are more accurate.</div></div>
+    <div class="fact"><div class="k mono">Notes</div><div class="v">I tuned how it writes notes and redesigned how it picks clinical codes. Now I'm back, building agent loops on top.</div></div>
+  </div>
+</section>
+
+<section class="copy" id="copyEf">
+  <div class="kicker mono"><b>Software</b><span>07 · Ergoflow</span></div>
+  <h2>Ergoflow. A model router, built in six days.</h2>
+  <div class="facts">
+    <div class="fact now"><div class="k mono">Company</div><div class="v">I co-founded it. Each request goes to a model that suits it, instead of the biggest one every time.</div></div>
+    <div class="fact"><div class="k mono">Six days</div><div class="v">Built at FORA's invitational hacker house. A couple of users, then <b>5th at CUE demo day</b>, six days after we started.</div></div>
+  </div>
+</section>
+
+<section class="copy" id="copyTl">
+  <div class="kicker mono"><b>Software</b><span>08 · tldr</span></div>
+  <h2>tldr. Read the words that matter.</h2>
+  <div class="facts">
+    <div class="fact now"><div class="k mono">Extension</div><div class="v">A reading extension. It uses NLP to find the words you actually need in a page of text, and highlights them.</div></div>
+    <div class="fact"><div class="k mono">RSVP</div><div class="v">Speed reading: words flash one at a time in one place, with the key phrases in bold.</div></div>
+  </div>
+</section>
+
+<section class="copy" id="copyEnd">
+  <div class="kicker mono"><b>Software</b><span>More soon</span></div>
+  <h2>More soon.</h2>
+  <p class="lede">Smaller projects, roles and wins, and a way to reach me come next.</p>
+</section>
+
+<div class="rsvp" id="rsvp" aria-hidden="true">
+  <div class="rsvp-w" id="rsvpW"></div>
+  <div class="rsvp-k mono"><span>RSVP · key phrases in bold</span><span class="ill">shown, not live</span></div>
+</div>
+
+<div class="chart" id="chart">
+  <svg id="chartsvg" width="300" height="96" viewBox="0 0 300 96"></svg>
+  <div class="chart-key mono"><span><i class="dot"></i>raw OCR</span><span><i class="ln"></i>cleaned</span><span class="ill">illustrative</span></div>
+</div>
+
+<div class="hint mono" id="hint"><i></i>Scroll</div>
+<div class="tag mono">Work in progress · placeholder copy</div>
+
+<div id="spacer"></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "lenis": "https://cdn.jsdelivr.net/npm/lenis@1.3.27/dist/lenis.mjs"
+}}
+</script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
