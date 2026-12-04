@@ -223,3 +223,8 @@ html.dark .switch{opacity:0;pointer-events:none}
   .contacts{margin:14px 0 8px;gap:8px}
   .cbtn{grid-template-columns:70px 1fr auto;padding:11px 12px;font-size:14px}
 }
+
+/* first open: one plain sheet of the hello colour covers the page until the first frame is drawn (fonts, three.js and
+   every scene's copy load first, and without this the visitor saw all the copy stacked on top of itself) */
+body::after{content:'';position:fixed;inset:0;z-index:1000;background:var(--sweep);pointer-events:none;transition:opacity .7s ease .1s}
+body[data-ready]::after{opacity:0}
