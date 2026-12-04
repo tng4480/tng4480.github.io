@@ -9,7 +9,6 @@ import { buildPlane, setPlane, SPAN, CUT_Z } from './plane.js';
 import { scaleG, S_H, S_TOP, drawLCD, quad, quadBody, props, bladeMat, discMat } from './quad.js';
 import { meter, drums, IDX, E_LOCAL, MW, MH, MD, PLH } from './meter.js';
 import { buildSoftware, drawTablet, setCalendar, drawPage, setPageChips, DESK, TAB, AT, RB, BLOCKS, LARGE, REQUESTS, routePts, HOP, CZ, TRAY_SLOT, CARD, PG, RSVP_WORDS, TICKET, CAL, STAMP_AT } from './desk.js';
-import Lenis from 'lenis';
 import { LK, PAL, restyle, applySweep, setSweep, invalidateSweep } from './look.js';
 import { buildLaptop, drawHB, LAP } from './laptop.js';
 import { buildShowcase, ITEMS, TIERS, SHOW } from './showcase.js';
@@ -76,66 +75,87 @@ const SCENES = [
   { id: 'contact', name: 'Contact', at: NT.dark[1] + 0.1, hw: false },
 ];
 
-// ------------------------------------------------------------------ pacing: scroll → u, and the rest plateaus
-// People scroll in bursts and read while the page is still. Each scene has one or more rest plateaus: a stretch of u where
-// it's composed (headline, facts and labels on screen, nothing important changing). REST lists them in order, in u:
-//   { id, u: [u0, u1], hold, out }   hold: screens of scroll the plateau lasts (default u1 - u0);
-//                                    out: screens of scroll the move to the next plateau takes (default its length in u).
-// The page's scroll position (screens) maps onto u through a monotone, C1 curve through these knots, so plateaus stretch,
-// moves are brisk, and the speed eases between them. After the last entry the scroll runs 1:1. A scroll gesture that ends
-// inside a move settles onto the nearest plateau (see settleScroll() by the loop). To pace a new section, add its entries in order.
-const REST = [
-  { id: 'hello', u: [0, 0.12], hold: 0.15, out: 0.8 },
-  { id: 'wheel', u: [TL.wheelIn + 0.25, TL.wheelRest[1]], hold: 0.55, out: 0.85 },        // after the family bike leaves and a label flips
-  { id: 'qbikes', u: [TL.qbRest + 0.08, TL.key[0] - 0.25], hold: 0.55, out: 0.85 },        // the lock, the rider and the app, before the key
-  { id: 'unlocked', u: [TL.open[1] - 0.05, TL.open[1] + 0.01], hold: 0.4, out: 0.9 },    // shackle out, UNLOCKED
-  { id: 'wing', u: [TL.wingRest + 0.13, TL.slice[0] - 0.02], hold: 0.55, out: 0.5 },
-  { id: 'wingPath', u: [TL.path[0] + 0.26, TL.close[0]], hold: 0.5, out: 0.95 },        // section open, receiver → ESP32 → servos
-  { id: 'quad', u: [Q0 + 0.01, Q0 + (T.arm - 0.008) * QLEN], hold: 0.55, out: 0.75 },
-  { id: 'airborne', u: [Q0 + (T.orbitA + 0.024) * QLEN, Q0 + (T.orbitA + 0.037) * QLEN], hold: 0.35, out: 0.7 },   // 0.0 g
-  { id: 'follow', u: [Q0 + (T.follow + 0.037) * QLEN, Q0 + (T.retarget - 0.04) * QLEN], hold: 0.5, out: 0.6 },
-  { id: 'handover', u: [Q0 + (T.hand + 0.042) * QLEN, Q0 + (T.outA - 0.017) * QLEN], hold: 0.6, out: 0.65 },   // the meter feed; Software, not slopware
-  { id: 'melete', u: [Q0 + (T.restB + 0.021) * QLEN, S0], hold: 0.7, out: 0.6 },
-  { id: 'animaIn', u: [ST.wipe[0] + 0.01, ST.wipe[0] + 0.06], hold: 0.3, out: 0.75 },     // the feed on the tablet, Anima's copy in
-  { id: 'anima', u: [ST.note[0] + 0.35, ST.note[1] + 0.05], hold: 0.5, out: 0.65 },       // the note written
-  { id: 'agent', u: [ST.agent[0] + 0.25, ST.lift[0]], hold: 0.5, out: 0.75 },              // codes in, agent row, request printed
-  { id: 'ergoflow', u: [ST.r[0][1] + 0.09, ST.r[0][1] + 0.24], hold: 0.55, out: 0.95 },    // the first request routed
-  { id: 'stamp', u: [ST.stamp[1], ST.print[0] + 0.05], hold: 0.45, out: 0.7 },            // 5th · CUE demo day
-  { id: 'tldr', u: [ST.sink[1] - 0.1, ST.rsvp[0] - 0.04], hold: 0.5, out: 0.6 },          // key phrases raised
-  { id: 'rsvp', u: [ST.rsvp[1] - 0.05, ST.rsvp[1] + 0.07], hold: 0.35, out: 1.0 },
-  { id: 'hb', u: [NT.run[1] - 0.04, NT.run[1] + 0.03], hold: 0.35, out: 0.4 },          // huggingbox: downloaded, ran, answered
-  { id: 'hbTune', u: [NT.tune[1] - 0.02, NT.toShow[0]], hold: 0.4, out: 0.75 },            // the loss curve has dropped
-  { id: 'show', u: [NT.show[0], NT.show[0] + 0.5], hold: 0.7, out: 0.35 },               // the showcase: open any model or prize (phones: the projects' tier)
-  { id: 'prizes', u: [NT.show[0] + 0.8, NT.show[1]], hold: 0.7, out: 0.75 },              // (phones: the camera rises to the prizes' tier)
-  { id: 'robotics', u: [NT.pin[1] + 0.02, NT.lap[0]], hold: 0.45, out: 0.6 },             // the noticeboard filled, the minibot on the start line
-  { id: 'lap', u: [NT.lap[1], NT.toContact[0]], hold: 0.4, out: 0.65 },                   // across the finish, the lamp green
-  { id: 'contact', u: [NT.dark[1], TOTAL] },
+// ------------------------------------------------------------------ stops and timed transitions
+// The page doesn't scroll. It rests at a stop (a composed point: headline, facts and labels on screen, nothing important
+// changing); one gesture (a wheel notch, a trackpad flick with its momentum, a swipe, a key) plays a fixed-duration
+// animation of u to the next stop, or back to the previous one. Everything on the page is still a pure function of u.
+// STOPS: { id, hash, u, name, narrow?: only on phones (portrait), idle?: [u0, u1, period s] (a slow back-and-forth of u
+//          while resting there, so the scene keeps moving) }.
+// TIMING: the seconds each stretch of u takes, in order: [u at the end of the stretch, seconds, seconds on phones?].
+// A transition between two stops takes the sum of the stretches between them, with an ease-in-out over the whole; the
+// stretches only shape the speed inside it (busy beats get more time, dead travel less). Stops must sit on stretch ends.
+const STOP_DEFS = [
+  { id: 'hello', hash: '', u: 0, name: 'Hello' },
+  { id: 'wheel', hash: 'sim-wheel', u: TL.wheelIn + 0.25, name: 'Sim wheel', idle: [TL.wheelIn + 0.25, TL.wheelRest[1] - 0.11, 6] },   // it keeps working through corners
+  { id: 'qbikes', hash: 'qbikes', u: TL.qbRest + 0.15, name: 'QBikes' },                         // the lock, the rider and the app, before the key
+  { id: 'unlocked', hash: 'qbikes-unlocked', u: TL.open[1] - 0.02, name: 'QBikes · unlocked' },  // shackle out, UNLOCKED
+  { id: 'wing', hash: 'fixed-wing', u: TL.wingRest + 0.25, name: 'Fixed wing' },
+  { id: 'wingPath', hash: 'fixed-wing-inside', u: TL.path[0] + 0.45, name: 'Fixed wing · inside' },   // section open, receiver → ESP32 → servos
+  { id: 'quad', hash: 'quad', u: Q0 + 0.2, name: 'Quad' },
+  { id: 'airborne', hash: 'quad-lift-off', u: Q0 + (T.orbitA + 0.03) * QLEN, name: 'Quad · 0.0 g' },
+  { id: 'follow', hash: 'quad-follows', u: Q0 + (T.follow + 0.06) * QLEN, name: 'Quad · follows' },
+  { id: 'handover', hash: 'software', u: Q0 + (T.hand + 0.07) * QLEN, name: 'Software, not slopware' },   // the meter feed
+  { id: 'melete', hash: 'melete', u: Q0 + (T.restB + 0.04) * QLEN, name: 'Melete' },
+  { id: 'anima', hash: 'anima', u: ST.note[1] - 0.01, name: 'Anima' },                            // the note written
+  { id: 'agent', hash: 'anima-agent', u: ST.agent[0] + 0.35, name: 'Anima · agent' },             // codes in, agent row, request printed
+  { id: 'ergoflow', hash: 'ergoflow', u: ST.r[0][1] + 0.15, name: 'Ergoflow' },                   // the first request routed
+  { id: 'stamp', hash: 'ergoflow-demo-day', u: ST.stamp[1] + 0.05, name: 'Ergoflow · demo day' }, // 5th · CUE demo day
+  { id: 'tldr', hash: 'tldr', u: ST.sink[1] - 0.05, name: 'tldr' },                               // key phrases raised
+  { id: 'rsvp', hash: 'tldr-rsvp', u: ST.rsvp[1], name: 'tldr · RSVP' },
+  { id: 'hb', hash: 'huggingbox', u: NT.tune[1] + 0.03, name: 'huggingbox' },                     // found, downloaded, ran, fine-tuned
+  { id: 'show', hash: 'showcase', u: NT.show[0] + 0.2, name: 'Projects and prizes' },             // open any model or prize (phones: the projects' tier)
+  { id: 'prizes', hash: 'prizes', u: NT.show[0] + 1.05, name: 'Prizes', narrow: true },          // phones only: the camera rises to the prizes' tier
+  { id: 'robotics', hash: 'cu-robotics', u: NT.pin[1] + 0.08, name: 'CU Robotics' },             // the noticeboard filled, the minibot on the start line
+  { id: 'lap', hash: 'minibot-lap', u: NT.lap[1] + 0.05, name: 'CU Robotics · lap' },            // across the finish, the lamp green
+  { id: 'contact', hash: 'contact', u: TOTAL, name: 'Contact' },
 ];
-const PACE = (() => {   // knots (scroll screens xs → u ys) and Fritsch–Carlson tangents
-  const xs = [0], ys = [0]; let out;
-  for (const r of REST) {
-    const [u0, u1] = r.u;
-    if (u0 > ys.at(-1) + 1e-6) { xs.push(xs.at(-1) + (out ?? u0 - ys.at(-1))); ys.push(u0); }
-    xs.push(xs.at(-1) + (r.hold ?? u1 - u0)); ys.push(u1); out = r.out;
-  }
-  if (TOTAL > ys.at(-1) + 1e-6) { xs.push(xs.at(-1) + (out ?? TOTAL - ys.at(-1))); ys.push(TOTAL); }
+const SU = Object.fromEntries(STOP_DEFS.map((d) => [d.id, d.u]));
+const TIMING = [
+  [SU.wheel, 1.6],                                                   // hello → wheel: the push-in; the family bike rolls out
+  [TL.hub, 1.05], [SU.qbikes, 1.15],                                 // wheel → QBikes: corners, the hard turn, badge, hub cut; pull back to the bike
+  [TL.key[0] - 0.03, 0.45], [TL.tap + 0.05, 1.1], [SU.unlocked, 1.05], // QBikes → unlocked: in low by the lock (brisk); key, tap, unlock (unhurried)
+  [TL.glide[0], 0.8], [SU.wing, 1.6],                                // → wing: ride away; the plane glides in and settles on its stands
+  [SU.wingPath, 2.0],                                                // → inside: the wing slices open, the hatch lifts, the path runs
+  [TL.close[1], 0.65], [TL.take[1], 1.6], [SU.quad, 0.35],           // → quad: close up, prop out, take-off and the chase; onto the quad's set
+  [Q0 + T.spin * QLEN, 0.7], [SU.airborne, 1.7],                     // → 0.0 g: spin-up, lift-off
+  [SU.follow, 2.2],                                                  // → follows: climb, the feed card, the quad follows the cyclist
+  [Q0 + (T.hand - 0.012) * QLEN, 0.7], [Q0 + (T.hand + 0.05) * QLEN, 1.4], [SU.handover, 0.4],   // → Software: re-target, the feed glitches over to the meter; "Software, not slopware." gets about a second
+  [Q0 + (T.restB + 0.021) * QLEN, 1.85], [SU.melete, 0.15],          // → Melete: the feed card goes back out to the meter
+  [S0, 0.25], [ST.land[1], 0.75], [ST.wipe[1], 0.35], [ST.rec[1], 0.75], [SU.anima, 0.7],   // → Anima: crane, the card lands in the glass, wipe, the visit as sound, the note
+  [ST.codes[1], 1.3], [SU.agent, 0.9],                               // → agent: codes lift out of the note; the agent row prints a request
+  [ST.fly[1], 1.1], [SU.ergoflow, 1.3],                              // → Ergoflow: the request peels off and flies to the router; the first route
+  [ST.r[2][1], 1.7], [SU.stamp, 0.9],                                // → demo day: cards 2 and 3 routed, the calendar runs, the stamp comes down
+  [ST.print[1], 0.9], [SU.tldr, 1.5],                                // → tldr: the large model prints its answer; the page; highlighter sweeps
+  [ST.rsvp[0], 0.25], [SU.rsvp, 1.35],                               // → RSVP: about a second of it
+  [NT.find[0], 0.6], [SU.hb, 2.0],                                   // → huggingbox: dolly along the desk; find, download, run, fine-tune
+  [SU.show, 1.5],                                                    // → the showcase: crane to the display
+  [SU.prizes, 0.15, 1.2], [NT.show[1], 0.1, 0.25], [SU.robotics, 1.85],   // → (phones: up to the prizes) → CU Robotics: crane to the track; the board fills
+  [NT.lap[0], 0.1], [SU.lap, 1.7],                                   // → lap: the minibot runs its lap
+  [SU.contact, 2.0],                                                 // → contact: the camera eases back as the lights go off one by one
+];
+// The time axis g (seconds of animation from hello): knots (g, u) through the stretches, joined by a monotone C1 curve
+// (Fritsch–Carlson), so speed changes between stretches are smooth. Rebuilt for phones, whose stretches can differ.
+function buildTimeline(narrow) {
+  const xs = [0], ys = [0];
+  for (const [u, sec, secN] of TIMING) { xs.push(xs.at(-1) + (narrow && secN != null ? secN : sec)); ys.push(u); }
   const n = xs.length, h = [], d = [], m = [];
   for (let i = 0; i < n - 1; i++) { h.push(xs[i + 1] - xs[i]); d.push((ys[i + 1] - ys[i]) / h[i]); }
   m[0] = d[0]; m[n - 1] = d[n - 2];
-  for (let i = 1; i < n - 1; i++) { const w1 = 2 * h[i] + h[i - 1], w2 = h[i] + 2 * h[i - 1]; m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]); }
-  return { xs, ys, m, len: xs[n - 1] };
-})();
-function pace(x) {   // scroll position (screens) → u
-  const { xs, ys, m, len } = PACE;
-  if (x <= 0) return 0; if (x >= len) return TOTAL;
+  for (let i = 1; i < n - 1; i++) { const w1 = 2 * h[i] + h[i - 1], w2 = h[i] + 2 * h[i - 1]; m[i] = d[i - 1] * d[i] <= 0 ? 0 : (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]); }
+  const tl = { xs, ys, m, len: xs[n - 1], narrow };
+  tl.stops = STOP_DEFS.filter((s) => !s.narrow || narrow).map((s) => ({ ...s, g: xs[ys.findIndex((y) => Math.abs(y - s.u) < 1e-9)] }));
+  return tl;
+}
+function uOfG(tl, x) {   // animation time g (s) → u
+  const { xs, ys, m, len } = tl;
+  if (x <= 0) return 0; if (x >= len) return ys.at(-1);
   let i = 0, j = xs.length - 1; while (j - i > 1) { const k = (i + j) >> 1; if (xs[k] <= x) i = k; else j = k; }
   const hh = xs[j] - xs[i], t = (x - xs[i]) / hh, t2 = t * t, t3 = t2 * t;
   return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * hh * m[i] + (-2 * t3 + 3 * t2) * ys[j] + (t3 - t2) * hh * m[j];
 }
-function paceInv(u) {   // u → scroll position (screens)
-  let a = 0, b = PACE.len; for (let k = 0; k < 40; k++) { const c = (a + b) / 2; if (pace(c) < u) a = c; else b = c; } return (a + b) / 2;
+function gOfU(tl, u) {   // u → g
+  let a = 0, b = tl.len; for (let k = 0; k < 44; k++) { const c = (a + b) / 2; if (uOfG(tl, c) < u) a = c; else b = c; } return (a + b) / 2;
 }
-const REST_S = REST.map((r) => ({ id: r.id, a: paceInv(r.u[0]), b: paceInv(r.u[1]) }));   // the plateaus in scroll screens
 
 // the backdrop over the scroll (palette and its logic in look.js). Each change happens while the camera travels between
 // sets; the one big jump, warm to cool, is a cut in the feed's glitch, at the moment the switch flips to Software.
@@ -1391,7 +1411,6 @@ function render(u) {
     const k = u < ST.rsvp[1] ? e : 1;   // in from the chip; out by fading where it is
     Object.assign(rv.style, { opacity: rsvpA, visibility: 'visible', left: mix(c0[0], c[0], k) + 'px', top: mix(c0[1], c[1], k) + 'px', transform: `translate(-50%,-50%) scale(${mix(0.35, 1, k) * (u < ST.rsvp[1] ? 1 : mix(1, 0.97, 1 - rsvpA))})` });
   } else { rv.style.opacity = 0; rv.style.visibility = 'hidden'; }
-  $('hint').style.opacity = 1 - sm(lin(u, 0.0, 0.2));
   setSwitch(s >= T.hand, u > NT.toRob[0] + 0.3);
   // scene indicator
   let cur = SCENES[0]; for (const sc of SCENES) if (u >= sc.at - 0.6) cur = sc;
@@ -1426,20 +1445,16 @@ function render(u) {
 // ------------------------------------------------------------------ loop: render on change, animate only while things move
 let uT = 0, uC = 0, raf = 0, last = 0, held = false, lastDraw = 0;
 const perf = { cpu: [], gap: [], last: 0 };
-const PX = () => innerHeight;                     // one screen of scrolling
 function animating(u) {
   const s = qs(u);
   return (u > TL.wheelIn - 0.2 && u < TL.hub + 0.4) || (u > TL.take[0] && u < Q0 + 0.2) || (s > T.arm && s < T.outB);
 }
 function tick(now) {
-  raf = -1;   // in a tick: invalidate() from Lenis's scroll callback must not queue a second loop
+  raf = -1;
   const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
-  let moving = false;
-  if (lenis) { if (!last) lenis.time = now - 16.7; lenis.raf(now); if (lenis.isScrolling) moving = true; }   // waking from idle: one frame's step, not the whole idle gap
   last = now;
-  if (!held && uC !== uT) { uC += (uT - uC) * (1 - Math.exp(-dt / 0.035)); if (Math.abs(uT - uC) < 0.0006) uC = uT; else moving = true; }
-  // a model open on the shelf closes as soon as the page is scrolled away from it, so scrolling is never trapped
-  if (SCX.open >= 0 && SCX.dir > 0 && Math.abs(uT - SCX.uOpen) > 0.05) scClose();
+  const moving = !held && advance(dt);
+  if (!held) uC = uT = curU();
   const scBusy = scStep(dt);
   const anim = animating(uC) || scBusy;
   if (moving || anim || uC !== lastU) {
@@ -1451,91 +1466,205 @@ function tick(now) {
       lastU = uC; lastDraw = now;
     }
   }
-  const again = moving || anim || (lenis && lenis.isScrolling);
+  const again = moving || anim;
   raf = again ? requestAnimationFrame(tick) : 0; if (!again) last = 0;
 }
 function invalidate() { if (!raf && !document.hidden) raf = requestAnimationFrame(tick); }
-let lastY = 0, dirIn = 1;
-function onScroll() {
-  if (held) return;
-  const y = (lenis ? lenis.animatedScroll : scrollY) / PX();
-  if (!snapping && y !== lastY) dirIn = Math.sign(y - lastY); lastY = y;
-  uT = clamp(pace(y), 0, TOTAL); invalidate();
+
+// ------------------------------------------------------------------ stops: the motion between them
+// MV.g is the position on the animation-time axis (see buildTimeline), MV.v its speed. A move is a cubic Hermite from
+// (g, v) to a stop's g, ending at rest: from rest that's an ease-in-out over the stops' natural duration, so a step
+// back plays the same stretch in reverse at the same speed. Going the other way first brakes (about 0.28 s), so a
+// reversal is smooth. A gesture the same way during a move finishes it fast (0.15–0.3 s) and queues one more step.
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+let TLN = buildTimeline(innerWidth / innerHeight < 1.2), STOPS = TLN.stops;
+const MV = { g: 0, v: 0, mot: null, queued: 0, at: 0, idleT: 0, idleOff: 0, busy: false, log: [] };
+const curU = () => uOfG(TLN, MV.g) + MV.idleOff;
+function hermite(m, t) {
+  const D = m.D;
+  if (m.kind === 'brake') { const tt = Math.min(t, D); return [m.g0 + m.v0 * tt - m.v0 * tt * tt / (2 * D), m.v0 * (1 - tt / D)]; }
+  const k = Math.min(1, t / D), k2 = k * k, k3 = k2 * k;
+  return [(2 * k3 - 3 * k2 + 1) * m.g0 + (k3 - 2 * k2 + k) * D * m.v0 + (-2 * k3 + 3 * k2) * m.g1,
+    ((6 * k2 - 6 * k) * m.g0 + (3 * k2 - 4 * k + 1) * D * m.v0 + (-6 * k2 + 6 * k) * m.g1) / D];
 }
-addEventListener('scroll', () => { onScroll(); if (lenis && lenis.isScrolling !== 'smooth') poke(); }, { passive: true });   // native scrolls (touch momentum, scrollbar, keys) count as input
-// Lenis smooths wheel and trackpad input into one even glide, so a flick doesn't skip past a scene. It's driven from
-// tick() (no autoRaf) so the page still draws nothing while idle; any input wakes the loop. Touch keeps the phone's
-// own momentum (syncTouch off).
-const lenis = matchMedia('(prefers-reduced-motion: reduce)').matches ? null : new Lenis({ autoRaf: false, lerp: 0.075, wheelMultiplier: 0.85, touchMultiplier: 1 });
-// ------------------------------------------------------------------ settle: when a gesture ends inside a move, glide to a plateau
-// Soft and proximity-based. Once there's been no input for SNAP.wait ms it looks at where the gesture will come to rest
-// (the end of Lenis's glide). If that's inside a move, it settles on the plateau ahead (if it's within SNAP.ahead screens)
-// or, for a small overshoot, back on the one just left (within SNAP.behind): a glide still running is redirected there
-// (same lerp, one continuous motion); from a standstill (after touch momentum) it eases there. Mid-way through a long
-// move it leaves the page where it is. Any input cancels it at once.
-const SNAP = { wait: 180, ahead: 0.7, behind: 0.22, min: 0.012, inset: 0.06 };
-let snapping = false, settleT = 0, touching = false, gestureY = 0;
-function poke(wheel) {
-  if (snapping) { snapping = false; if (!wheel) lenis.reset(); }   // the user takes over (a wheel event already has: Lenis retargets)
-  if (!settleT) gestureY = (lenis ? lenis.animatedScroll : scrollY) / PX();   // where this gesture started
-  clearTimeout(settleT); settleT = setTimeout(settleScroll, SNAP.wait);
-}
-function settleScroll() {
-  settleT = 0;
-  if (!lenis || held || touching || snapping || document.hidden) return;
-  const gliding = lenis.isScrolling === 'smooth' && Math.abs(lenis.targetScroll - lenis.animatedScroll) > 2;
-  const y = lenis.animatedScroll / PX(), end = (gliding ? lenis.targetScroll : lenis.animatedScroll) / PX();
-  const t = snapTarget(end, gliding ? Math.sign(end - y) || dirIn : dirIn);
-  if (t === null || Math.abs(t - end) < SNAP.min) return;
-  snapping = true;
-  const done = () => { snapping = false; };
-  if (gliding) lenis.scrollTo(t * PX(), { lerp: lenis.options.lerp, onComplete: done });
-  else lenis.scrollTo(t * PX(), { duration: Math.min(1.1, 0.45 + 0.9 * Math.abs(t - y)), easing: (k) => 0.5 - 0.5 * Math.cos(Math.PI * k), onComplete: done });
-  invalidate();
-}
-function snapTarget(y, dir) {   // where a gesture that stopped at y (screens) should settle, or null to stay
-  let prev = null, next = null;
-  for (const r of REST_S) {
-    if (y >= r.a - 0.002 && y <= r.b + 0.002) return null;   // already on a plateau
-    if (r.b < y) prev = r; else if (r.a > y && !next) next = r;
-  }
-  const into = (r, side) => side > 0 ? r.a + Math.min(SNAP.inset, (r.b - r.a) * 0.3) : r.b - Math.min(SNAP.inset, (r.b - r.a) * 0.3);
-  const fwd = dir >= 0 ? next : prev; let back = dir >= 0 ? prev : next;
-  if (back && !(dir >= 0 ? gestureY < back.a : gestureY > back.b)) back = null;   // only undo an overshoot through a plateau, never a gesture that left one
-  const dF = fwd ? Math.abs((dir >= 0 ? fwd.a : fwd.b) - y) : Infinity, dB = back ? Math.abs((dir >= 0 ? back.b : back.a) - y) : Infinity;
-  if (dB <= SNAP.behind && dB < dF) return into(back, dir >= 0 ? -1 : 1);
-  if (dF <= SNAP.ahead) return into(fwd, dir >= 0 ? 1 : -1);
-  if (dB <= SNAP.behind) return into(back, dir >= 0 ? -1 : 1);
+function nextFrom(g, dir) {   // the first stop strictly beyond g that way
+  if (dir > 0) { const i = STOPS.findIndex((s) => s.g > g + 1e-3); return i < 0 ? null : i; }
+  for (let i = STOPS.length - 1; i >= 0; i--) if (STOPS[i].g < g - 1e-3) return i;
   return null;
 }
-if (lenis) {
-  lenis.on('scroll', onScroll);
-  addEventListener('wheel', () => { poke(true); invalidate(); }, { passive: true });
-  addEventListener('touchstart', () => { touching = true; poke(); invalidate(); }, { passive: true });
-  addEventListener('touchmove', invalidate, { passive: true });
-  for (const ev of ['touchend', 'touchcancel']) addEventListener(ev, () => { touching = false; poke(); }, { passive: true });
-  for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, () => { poke(); invalidate(); }, { passive: true });
+function posIndex() {   // where we are, as a fractional stop index
+  for (let k = 0; k < STOPS.length - 1; k++) if (MV.g <= STOPS[k + 1].g) return k + clamp((MV.g - STOPS[k].g) / (STOPS[k + 1].g - STOPS[k].g));
+  return STOPS.length - 1;
 }
+function leaveIdle() {   // fold a resting back-and-forth into g, so the move starts from what's on screen, at its speed
+  if (!MV.idleOff) return;
+  const s = STOPS[MV.at], [a, b, P] = s.idle, u = curU(), g = gOfU(TLN, u);
+  const du = (b - a) * Math.PI / P * Math.sin(2 * Math.PI * MV.idleT / P), dudg = (uOfG(TLN, g + 0.01) - uOfG(TLN, g - 0.01)) / 0.02;
+  MV.g = g; MV.v = dudg > 1e-6 ? du / dudg : 0; MV.idleOff = 0;
+}
+function goTo(i, D) {   // move to stop i from wherever we are (keeping the speed; braking first if it's going the other way)
+  leaveIdle();
+  const g1 = STOPS[i].g, dir = Math.sign(g1 - MV.g), dist = Math.abs(g1 - MV.g);
+  if (MV.v * dir < -0.05) MV.mot = { kind: 'brake', g0: MV.g, v0: MV.v, D: 0.28, t: 0, to: i, then: D };
+  else { D = D ?? Math.max(0.3, dist); const v0 = dir > 0 === MV.v > 0 ? dir * Math.min(Math.abs(MV.v), 3 * dist / D) : 0; MV.mot = { kind: 'step', g0: MV.g, v0, g1, D, t: 0, to: i }; }
+  setRail(i); invalidate();
+}
+function arrive(i) {
+  MV.g = STOPS[i].g; MV.v = 0; MV.mot = null; MV.at = i; MV.idleT = 0; MV.idleOff = 0;
+  MV.log.push({ id: STOPS[i].id, t: +performance.now().toFixed(0) }); if (MV.log.length > 200) MV.log.shift();
+  setRail(i); setHash(i);
+  if (MV.queued) { const d = MV.queued; MV.queued = 0; const j = nextFrom(MV.g, d); if (j != null) goTo(j); }
+}
+function advance(dt) {   // true while anything moves
+  const m = MV.mot;
+  if (m) {
+    m.t += dt; [MV.g, MV.v] = hermite(m, m.t);
+    if (m.t >= m.D) { if (m.kind === 'brake') { MV.v = 0; MV.mot = null; goTo(m.to, m.then); } else arrive(m.to); }
+    return true;
+  }
+  const s = STOPS[MV.at];
+  if (s && s.idle && !RM.matches && Math.abs(MV.g - s.g) < 1e-6) {   // a scene that keeps moving at rest
+    MV.idleT += dt; const [a, b, P] = s.idle; MV.idleOff = (b - a) * (0.5 - 0.5 * Math.cos(2 * Math.PI * MV.idleT / P)); return true;
+  }
+  return false;
+}
+// one gesture: one step. An open model on the showcase closes first.
+function step(dir) {
+  if (MV.busy) return;
+  held = false; hintDone();
+  if (SCX.open >= 0 && SCX.dir > 0) { scClose(); return; }
+  const m = MV.mot;
+  if (RM.matches) { const i = nextFrom(m ? STOPS[m.to].g : MV.g, dir); if (i != null) crossTo(i, 0.35); return; }
+  if (!m) { const i = nextFrom(MV.g, dir); if (i != null) goTo(i); return; }
+  const mdir = Math.sign(STOPS[m.to].g - MV.g) || Math.sign(MV.v);
+  if (dir === mdir) {   // the same way: finish this one fast, then play the next (at most one waiting)
+    if (MV.queued) return;
+    if (nextFrom(STOPS[m.to].g, dir) == null && m.kind !== 'brake') return;   // nothing after it: let it play
+    MV.queued = dir;
+    if (m.kind === 'step') { const rem = Math.abs(STOPS[m.to].g - MV.g), D = clamp(0.15 + 0.06 * rem, 0.15, 0.3), v0 = mdir * Math.min(Math.abs(MV.v), 3 * rem / D); MV.mot = { kind: 'skip', g0: MV.g, v0, g1: STOPS[m.to].g, D, t: 0, to: m.to }; }
+    return;
+  }
+  MV.queued = 0;   // the other way: reverse smoothly from here to the stop behind
+  const i = nextFrom(MV.g, dir); if (i != null) goTo(i);
+}
+// far jumps (the switch, the family shot, Home/End, a new hash) crossfade instead of playing every scene in between:
+// the page's HTML fades out (0.15 s), a snapshot of the frame fades over the new stop (0.6 s) and its HTML fades in
+function crossTo(i, D = 0.6) {
+  if (MV.busy) return;
+  MV.busy = true; MV.queued = 0;
+  const html = document.documentElement, out = D > 0.4 ? 150 : 80;
+  html.classList.remove('xfin'); html.classList.add('xfout');
+  setTimeout(() => {
+    const xf = $('xf');
+    render(uC); xf.width = canvas.width; xf.height = canvas.height; xf.getContext('2d').drawImage(canvas, 0, 0);
+    xf.style.transition = 'none'; xf.style.opacity = 1;
+    if (SCX.open >= 0) { SCX.open = -1; SCX.dir = 0; SCX.ok = 0; SCX.t = 0; }
+    MV.mot = null; held = false; arrive(i);
+    uC = uT = curU(); render(uC); lastU = uC;
+    html.classList.remove('xfout'); void html.offsetWidth; html.classList.add('xfin');
+    void xf.offsetWidth; xf.style.transition = `opacity ${D}s ease`; xf.style.opacity = 0;
+    setTimeout(() => { html.classList.remove('xfin'); xf.width = xf.height = 0; MV.busy = false; }, D * 1000 + 40);
+    invalidate();
+  }, out);
+}
+function jumpTo(i) {
+  if (i == null || i < 0 || MV.busy) return;
+  held = false; hintDone(); MV.queued = 0;
+  if (SCX.open >= 0) scClose();
+  if (!MV.mot && Math.abs(MV.g - STOPS[i].g) < 1e-6) return;
+  if (RM.matches || Math.abs(i - posIndex()) > 1.001) crossTo(i, RM.matches ? 0.35 : 0.6);
+  else goTo(i);
+}
+function jump(id) { jumpTo(STOPS.findIndex((s) => s.id === id)); }
+// each stop has a hash (#qbikes, #anima…); the URL follows the stop with replaceState, so Back leaves the page
+function stopOfHash(h) {
+  h = decodeURIComponent((h || '').replace(/^#/, '')); if (!h) return 0;
+  const d = STOP_DEFS.find((s) => s.hash === h || s.id === h); if (!d) return 0;
+  let best = 0; STOPS.forEach((s, i) => { if (s.u <= d.u + 1e-9) best = i; }); return best;   // a phones-only stop on a desktop: the one before it
+}
+function setHash(i) {
+  const h = STOPS[i].hash, url = location.pathname + location.search + (h ? '#' + h : '');
+  if (url !== location.pathname + location.search + location.hash) history.replaceState(null, '', url);
+}
+addEventListener('hashchange', () => jumpTo(stopOfHash(location.hash)));
+// the progress rail: one tick per stop
+let railAt = -1;
+function buildRail() { $('rail').innerHTML = STOPS.map(() => '<i></i>').join(''); railAt = -1; }
+function setRail(i) { const r = $('rail').children; if (i === railAt) return; r[railAt]?.classList.remove('on'); r[i]?.classList.add('on'); railAt = i; }
+// the "Scroll" hint: shown after a moment at the first stop, gone for good after the first step
+let hinted = false;
+function hintDone() { if (!hinted) { hinted = true; $('hint').classList.remove('on'); } }
+
+// ------------------------------------------------------------------ input: one gesture, one step
+// Wheel and trackpad: events closer than WHEEL_GAP ms apart are one gesture (so a flick's whole momentum tail is one),
+// unless the direction flips or a new flick rises out of a decaying tail. A gesture steps once it has moved 24 px;
+// a lone coarse notch (one or two events of 3 px or more) steps when it ends. Smaller drifts do nothing.
+const WHEEL_GAP = 160;
+const WH = { on: false, last: 0, dir: 0, acc: 0, n: 0, fired: false, peak: 0, rec: [], end: 0 };
+function wheelEnd() { clearTimeout(WH.end); WH.end = setTimeout(() => { if (WH.on && !WH.fired && WH.n <= 2 && WH.acc >= 3) step(WH.dir); WH.on = WH.fired; }, WHEEL_GAP); }   // a fired gesture stays open, so a tail that resumes after a stall is still the same one
+addEventListener('wheel', (e) => {
+  if (e.ctrlKey) return;   // pinch-zoom
+  e.preventDefault();
+  const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+  if (!dy || Math.abs(e.deltaX) > Math.abs(dy)) return;   // sideways
+  const a = Math.abs(dy), sg = Math.sign(dy), now = e.timeStamp, gap = now - WH.last;
+  if (WH.on && gap < WHEEL_GAP && sg !== WH.dir && a < 4) { WH.last = now; wheelEnd(); return; }   // jitter at the end of a tail
+  const avg = WH.rec.length ? WH.rec.reduce((x, y) => x + y) / WH.rec.length : 0;
+  const tail = WH.on && sg === WH.dir && gap < 450 && WH.fired && a < 0.6 * WH.peak && a <= 1.15 * (WH.rec.at(-1) || 0);   // a momentum tail that resumes after a stall
+  if (!tail && (!WH.on || gap >= WHEEL_GAP || sg !== WH.dir || (WH.rec.length >= 3 && avg < 0.45 * WH.peak && a >= Math.max(12, 3 * avg)))) Object.assign(WH, { on: true, dir: sg, acc: 0, n: 0, fired: false, peak: 0, rec: [] });
+  WH.last = now; WH.acc += a; WH.n++; WH.peak = Math.max(WH.peak, a); WH.rec.push(a); if (WH.rec.length > 3) WH.rec.shift();
+  if (!WH.fired && WH.acc >= 24) { WH.fired = true; step(sg); }
+  wheelEnd();
+}, { passive: false });
+// touch: a swipe steps once it has moved 44 px (or a quick flick of 20 px when it ends); taps still click
+let TS = null;
+addEventListener('touchstart', (e) => { const t = e.touches[0]; TS = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, t: e.timeStamp, fired: false } : null; }, { passive: true });
+addEventListener('touchmove', (e) => {
+  if (!TS || e.touches.length !== 1) return;
+  if (e.cancelable) e.preventDefault();   // no native scroll, rubber-band or pull-to-refresh
+  const t = e.touches[0], dx = t.clientX - TS.x, dy = TS.y - t.clientY;
+  if (!TS.fired && Math.abs(dy) >= 44 && Math.abs(dy) > 1.3 * Math.abs(dx)) { TS.fired = true; step(Math.sign(dy)); }
+}, { passive: false });
+addEventListener('touchend', (e) => {
+  if (!TS) return; const t = e.changedTouches[0], dx = t.clientX - TS.x, dy = TS.y - t.clientY, dt = e.timeStamp - TS.t;
+  if (!TS.fired && Math.abs(dy) >= 20 && Math.abs(dy) / Math.max(1, dt) > 0.3 && Math.abs(dy) > 1.3 * Math.abs(dx)) step(Math.sign(dy));
+  TS = null;
+}, { passive: true });
+addEventListener('touchcancel', () => { TS = null; }, { passive: true });
+// keys: ↓ PageDown Space forward, ↑ PageUp Shift+Space back, Home and End to the first and last stop, Esc closes a model
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { if (SCX.open >= 0) scClose(); return; }
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+  const t = e.target, tag = t && t.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+  let d = 0;
+  if (e.key === 'ArrowDown' || e.key === 'PageDown') d = 1;
+  else if (e.key === 'ArrowUp' || e.key === 'PageUp') d = -1;
+  else if (e.key === ' ') { if (tag === 'BUTTON' || tag === 'A') return; d = e.shiftKey ? -1 : 1; }   // Space on a button presses it
+  else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); if (!e.repeat) jumpTo(e.key === 'Home' ? 0 : STOPS.length - 1); return; }
+  else return;
+  e.preventDefault(); if (!e.repeat) step(d);
+});
+
 function resize() {
   W = innerWidth; H = innerHeight; renderer.setSize(W, H, false);
-  $('spacer').style.height = ((PACE.len + 1) * H) + 'px';
-  lenis?.resize?.();   // Lenis measured the page before the spacer had its height; without this a ?u= start is clamped
+  const nar = W / H < 1.2;
+  if (nar !== TLN.narrow) {   // phones have their own stops and stretches: keep the same stop (or the same u)
+    const s = STOPS[MV.at], id = !MV.mot && s && Math.abs(s.g - MV.g) < 1e-6 ? s.id : null, u = curU();
+    TLN = buildTimeline(nar); STOPS = TLN.stops; MV.mot = null; MV.v = 0; MV.queued = 0; MV.idleOff = 0;
+    const i = id ? STOPS.findIndex((x) => x.id === id) : -1;
+    if (i >= 0) { MV.g = STOPS[i].g; MV.at = i; } else { MV.g = gOfU(TLN, u); MV.at = Math.max(0, nextFrom(MV.g + 2e-3, -1) ?? 0); }
+    buildRail(); setRail(MV.at);
+  }
   if (feedRT) { const fw = Math.round(Math.min(800, W * 0.5)); feedRT.setSize(fw, Math.round(fw * H / W)); }
   for (const L of LABELS) { const st = L.stEl && L.stEl.innerHTML; if (L.stEl) L.stEl.innerHTML = ' · <i class="st"></i>unlocked'; L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; if (L.stEl) L.stEl.innerHTML = st; }
   for (const C of COPY) { const e = C.el, x0 = e.offsetLeft, y0 = e.offsetTop; C.rect = { x0: x0 - 8, y0: y0 - 8, x1: x0 + e.offsetWidth + 8, y1: y0 + e.offsetHeight + 8 }; }
   if (SHOWC) SHOWC.layout(W / H < 1.2);
-  lastU = -1; onScroll(); invalidate();
+  lastU = -1; invalidate();
 }
 addEventListener('resize', resize);
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && SCX.open >= 0) scClose(); });
 $('itClose').addEventListener('click', () => scClose());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; last = 0; } else invalidate(); });
-// jumps land a little way into the scene's first plateau, taking longer the further they go
-function jump(id) {
-  const r = REST_S.find((x) => x.id === id); if (!r) return;
-  const y = r.a + Math.min(SNAP.inset * 2, (r.b - r.a) * 0.3);
-  if (lenis) { clearTimeout(settleT); snapping = false; lenis.scrollTo(y * PX(), { duration: Math.min(2.6, 0.6 + 0.14 * Math.abs(y - lenis.animatedScroll / PX())), easing: (k) => 0.5 - 0.5 * Math.cos(Math.PI * k) }); invalidate(); } else scrollTo({ top: y * PX(), behavior: 'smooth' });
-}
 $('goHW').addEventListener('click', () => jump('wheel'));
 $('goSW').addEventListener('click', () => jump('melete'));
 // click a model in the family shot
@@ -1562,17 +1691,20 @@ canvas.addEventListener('mousemove', (e) => {
 });
 
 window.__story = {
-  ranges: RANGES, TL, T, Q0, QLEN, REST, REST_S, pace, paceInv, get paceLen() { return PACE.len; }, snapTarget,
+  ranges: RANGES, TL, T, Q0, QLEN, TIMING,
+  get stops() { return STOPS.map(({ id, hash, u, g, name }) => ({ id, hash, u: +u.toFixed(4), g: +g.toFixed(3), name })); },
+  state() { const s = STOPS[MV.at]; return { at: MV.at, id: s && s.id, n: STOPS.length, moving: !!MV.mot || MV.busy, rest: !MV.mot && !MV.busy && !!s && Math.abs(MV.g - s.g) < 1e-6, queued: MV.queued, g: +MV.g.toFixed(3), u: +uC.toFixed(4), open: SCX.open, arrivals: MV.log.length, log: MV.log.slice(-20) }; },
+  step: (d) => step(d), go: (id) => jumpTo(stopOfHash(id)), stopU: (id) => (STOP_DEFS.find((s) => s.id === id || s.hash === id) || {}).u,
   get s() { return uC; },
   at(id, p) {
     const r = RANGES[id] || RANGES.all; held = true;
-    uC = uT = r[0] + (r[1] - r[0]) * clamp(+p);
+    uC = uT = r[0] + (r[1] - r[0]) * clamp(+p); MV.mot = null; MV.v = 0; MV.idleOff = 0; MV.g = gOfU(TLN, uC);
     const st = quadState(clamp(qs(uC), 0, 1)); clock += 0.37;
     for (const q of props) q.spinA = (q.spinA || 0) + q.dir * 1.3 * st.rpm;
     cancelAnimationFrame(raf); raf = 0; render(uC); lastU = uC;
   },
-  atU(u) { held = true; uC = uT = u; clock += 0.37; cancelAnimationFrame(raf); raf = 0; render(uC); lastU = uC; },
-  release() { held = false; onScroll(); },
+  atU(u) { held = true; uC = uT = u; MV.mot = null; MV.v = 0; MV.idleOff = 0; MV.g = gOfU(TLN, u); clock += 0.37; cancelAnimationFrame(raf); raf = 0; render(uC); lastU = uC; },
+  release() { held = false; MV.at = Math.max(0, nextFrom(MV.g + 2e-3, -1) ?? 0); },
   perf() { const q = (a, p) => { const b = [...a].sort((x, y) => x - y); return +(b[Math.floor((b.length - 1) * p)] || 0).toFixed(2); }; return { frames: perf.cpu.length, cpuMedian: q(perf.cpu, 0.5), cpuP95: q(perf.cpu, 0.95), intervalMedian: q(perf.gap.filter((g) => g < 200), 0.5), intervalP95: q(perf.gap.filter((g) => g < 200), 0.95), heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1e6).toFixed(1) : null, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls }; },
   resetPerf() { perf.cpu.length = 0; perf.gap.length = 0; perf.last = 0; },
   render: () => render(uC),
@@ -1584,8 +1716,13 @@ try { await Promise.race([Promise.all([document.fonts.load('500 40px Geist'), do
 restyle(scene);   // the look's inline colours and environment strength, once every set is built
 history.scrollRestoration = 'manual';
 drawLCD(BASE_G.toFixed(1));
-resize();
-{ const q = +new URLSearchParams(location.search).get('u'); if (q > 0) { scrollTo(0, paceInv(q) * PX()); lenis?.scrollTo(paceInv(q) * PX(), { immediate: true }); } }   // ?u=14 starts at that page position (for recordings)
-uT = uC = clamp(pace(scrollY / PX()), 0, TOTAL); lastY = scrollY / PX();
-render(uC); lastU = uC;
+resize(); buildRail();
+{ // ?u=14 starts at that page position (for tools); otherwise a hash (#anima) starts at that stop
+  const q = +new URLSearchParams(location.search).get('u');
+  if (q > 0) { MV.g = gOfU(TLN, Math.min(q, TOTAL)); MV.at = Math.max(0, nextFrom(MV.g + 2e-3, -1) ?? 0); }
+  else { const i = stopOfHash(location.hash); MV.g = STOPS[i].g; MV.at = i; }
+}
+uT = uC = curU(); setRail(MV.at);
+render(uC); lastU = uC; invalidate();
+if (MV.at === 0 && !(+new URLSearchParams(location.search).get('u') > 0)) setTimeout(() => { if (!hinted && MV.at === 0 && !MV.mot) $('hint').classList.add('on'); }, 1600);
 document.body.dataset.ready = '1';
