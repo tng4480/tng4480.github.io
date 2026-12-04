@@ -77,13 +77,10 @@ const SCENES = [
 
 // ------------------------------------------------------------------ stops and timed transitions
 // The page doesn't scroll. It rests at a stop (a composed point: headline, facts and labels on screen, nothing important
-// changing); one gesture (a wheel notch, a trackpad flick with its momentum, a swipe, a key) plays a fixed-duration
-// animation of u to the next stop, or back to the previous one. Everything on the page is still a pure function of u.
+// changing); one gesture (a wheel notch, a trackpad flick with its momentum, a swipe, a key) plays the stretch of u to
+// the next stop, or back to the previous one. Everything on the page is still a pure function of u.
 // STOPS: { id, hash, u, name, narrow?: only on phones (portrait), idle?: [u0, u1, period s] (a slow back-and-forth of u
 //          while resting there, so the scene keeps moving) }.
-// TIMING: the seconds each stretch of u takes, in order: [u at the end of the stretch, seconds, seconds on phones?].
-// A transition between two stops takes the sum of the stretches between them, with an ease-in-out over the whole; the
-// stretches only shape the speed inside it (busy beats get more time, dead travel less). Stops must sit on stretch ends.
 const STOP_DEFS = [
   { id: 'hello', hash: '', u: 0, name: 'Hello' },
   { id: 'wheel', hash: 'sim-wheel', u: TL.wheelIn + 0.25, name: 'Sim wheel', idle: [TL.wheelIn + 0.25, TL.wheelRest[1] - 0.11, 6] },   // it keeps working through corners
@@ -96,7 +93,8 @@ const STOP_DEFS = [
   { id: 'follow', hash: 'quad-follows', u: Q0 + (T.follow + 0.06) * QLEN, name: 'Quad · follows' },
   { id: 'handover', hash: 'software', u: Q0 + (T.hand + 0.07) * QLEN, name: 'Software, not slopware' },   // the meter feed
   { id: 'melete', hash: 'melete', u: Q0 + (T.restB + 0.04) * QLEN, name: 'Melete' },
-  { id: 'anima', hash: 'anima', u: ST.note[1] - 0.01, name: 'Anima' },                            // the note written
+  { id: 'animaIn', hash: 'anima-tablet', u: ST.wipe[0] + 0.01, name: 'Anima' },                 // the feed on the tablet, Anima's headline and copy in
+  { id: 'anima', hash: 'anima', u: ST.note[1] - 0.01, name: 'Anima · note' },                     // the note written
   { id: 'agent', hash: 'anima-agent', u: ST.agent[0] + 0.35, name: 'Anima · agent' },             // codes in, agent row, request printed
   { id: 'ergoflow', hash: 'ergoflow', u: ST.r[0][1] + 0.15, name: 'Ergoflow' },                   // the first request routed
   { id: 'stamp', hash: 'ergoflow-demo-day', u: ST.stamp[1] + 0.05, name: 'Ergoflow · demo day' }, // 5th · CUE demo day
@@ -109,55 +107,22 @@ const STOP_DEFS = [
   { id: 'lap', hash: 'minibot-lap', u: NT.lap[1] + 0.05, name: 'CU Robotics · lap' },            // across the finish, the lamp green
   { id: 'contact', hash: 'contact', u: TOTAL, name: 'Contact' },
 ];
-const SU = Object.fromEntries(STOP_DEFS.map((d) => [d.id, d.u]));
-const TIMING = [
-  [SU.wheel, 1.6],                                                   // hello → wheel: the push-in; the family bike rolls out
-  [TL.hub, 1.05], [SU.qbikes, 1.15],                                 // wheel → QBikes: corners, the hard turn, badge, hub cut; pull back to the bike
-  [TL.key[0] - 0.03, 0.45], [TL.tap + 0.05, 1.1], [SU.unlocked, 1.05], // QBikes → unlocked: in low by the lock (brisk); key, tap, unlock (unhurried)
-  [TL.glide[0], 0.8], [SU.wing, 1.6],                                // → wing: ride away; the plane glides in and settles on its stands
-  [SU.wingPath, 2.0],                                                // → inside: the wing slices open, the hatch lifts, the path runs
-  // → quad (Tejas: the jump between the drones was 'sooo fast'): close up; prop out and lift-off; the plane climbs away and
-  // the chase camera swings round to the quad's set (take k 0.2–0.55, the part you lose if it's quick); settle on the quad
-  [TL.close[1], 0.8], [TL.take[0] + 0.2 * (TL.take[1] - TL.take[0]), 1.2], [TL.take[0] + 0.55 * (TL.take[1] - TL.take[0]), 2.3], [TL.take[1], 1.2], [SU.quad, 0.8],
-  [Q0 + T.spin * QLEN, 0.7], [SU.airborne, 1.7],                     // → 0.0 g: spin-up, lift-off
-  [SU.follow, 2.2],                                                  // → follows: climb, the feed card, the quad follows the cyclist
-  [Q0 + (T.hand - 0.012) * QLEN, 0.7], [Q0 + (T.hand + 0.05) * QLEN, 1.4], [SU.handover, 0.4],   // → Software: re-target, the feed glitches over to the meter; "Software, not slopware." gets about a second
-  [Q0 + (T.restB + 0.021) * QLEN, 1.85], [SU.melete, 0.15],          // → Melete: the feed card goes back out to the meter
-  [S0, 0.25], [ST.land[1], 0.75], [ST.wipe[1], 0.35], [ST.rec[1], 0.75], [SU.anima, 0.7],   // → Anima: crane, the card lands in the glass, wipe, the visit as sound, the note
-  [ST.codes[1], 1.3], [SU.agent, 0.9],                               // → agent: codes lift out of the note; the agent row prints a request
-  [ST.fly[1], 1.1], [SU.ergoflow, 1.3],                              // → Ergoflow: the request peels off and flies to the router; the first route
-  [ST.r[2][1], 1.7], [SU.stamp, 0.9],                                // → demo day: cards 2 and 3 routed, the calendar runs, the stamp comes down
-  [ST.print[1], 0.9], [SU.tldr, 1.5],                                // → tldr: the large model prints its answer; the page; highlighter sweeps
-  [ST.rsvp[0], 0.25], [SU.rsvp, 1.35],                               // → RSVP: about a second of it
-  [NT.find[0], 0.6], [SU.hb, 2.0],                                   // → huggingbox: dolly along the desk; find, download, run, fine-tune
-  [SU.show, 1.5],                                                    // → the showcase: crane to the display
-  [SU.prizes, 0.15, 1.2], [NT.show[1], 0.1, 0.25], [SU.robotics, 1.85],   // → (phones: up to the prizes) → CU Robotics: crane to the track; the board fills
-  [NT.lap[0], 0.1], [SU.lap, 1.7],                                   // → lap: the minibot runs its lap
-  [SU.contact, 2.0],                                                 // → contact: the camera eases back as the lights go off one by one
-];
-// The time axis g (seconds of animation from hello): knots (g, u) through the stretches, joined by a monotone C1 curve
-// (Fritsch–Carlson), so speed changes between stretches are smooth. Rebuilt for phones, whose stretches can differ.
+// PACE: how fast u plays, in seconds per unit of u. It's the site's original pacing, which Tejas called the best: plain
+// native scroll at the speed of the first real-speed recordings (videos/19-site-full*.mp4, a mouse wheel at about
+// 500 px/s). Measured in those videos between two hard cuts, the hub cut (u 1.98) and the feed's glitch (u 11.62):
+// 17.30 s on 1440×900 and 16.30 s on 390×844. Every stretch plays at this one constant speed; a move only eases in
+// and out over EASE seconds at its ends, like a hand starting and stopping a scroll (see the motion, further down).
+const PACE = { wide: 1.79, narrow: 1.69 };
+const EASE = 0.3;
+// The time axis g: seconds of animation from hello at that constant speed, so g = u × PACE.
 function buildTimeline(narrow) {
-  const xs = [0], ys = [0];
-  for (const [u, sec, secN] of TIMING) { xs.push(xs.at(-1) + (narrow && secN != null ? secN : sec)); ys.push(u); }
-  const n = xs.length, h = [], d = [], m = [];
-  for (let i = 0; i < n - 1; i++) { h.push(xs[i + 1] - xs[i]); d.push((ys[i + 1] - ys[i]) / h[i]); }
-  m[0] = d[0]; m[n - 1] = d[n - 2];
-  for (let i = 1; i < n - 1; i++) { const w1 = 2 * h[i] + h[i - 1], w2 = h[i] + 2 * h[i - 1]; m[i] = d[i - 1] * d[i] <= 0 ? 0 : (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]); }
-  const tl = { xs, ys, m, len: xs[n - 1], narrow };
-  tl.stops = STOP_DEFS.filter((s) => !s.narrow || narrow).map((s) => ({ ...s, g: xs[ys.findIndex((y) => Math.abs(y - s.u) < 1e-9)] }));
+  const rate = narrow ? PACE.narrow : PACE.wide;
+  const tl = { rate, len: TOTAL * rate, narrow };
+  tl.stops = STOP_DEFS.filter((s) => !s.narrow || narrow).map((s) => ({ ...s, g: s.u * rate }));
   return tl;
 }
-function uOfG(tl, x) {   // animation time g (s) → u
-  const { xs, ys, m, len } = tl;
-  if (x <= 0) return 0; if (x >= len) return ys.at(-1);
-  let i = 0, j = xs.length - 1; while (j - i > 1) { const k = (i + j) >> 1; if (xs[k] <= x) i = k; else j = k; }
-  const hh = xs[j] - xs[i], t = (x - xs[i]) / hh, t2 = t * t, t3 = t2 * t;
-  return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * hh * m[i] + (-2 * t3 + 3 * t2) * ys[j] + (t3 - t2) * hh * m[j];
-}
-function gOfU(tl, u) {   // u → g
-  let a = 0, b = tl.len; for (let k = 0; k < 44; k++) { const c = (a + b) / 2; if (uOfG(tl, c) < u) a = c; else b = c; } return (a + b) / 2;
-}
+const uOfG = (tl, g) => clamp(g, 0, tl.len) / tl.rate;   // animation time g (s) → u
+const gOfU = (tl, u) => u * tl.rate;                     // u → g
 
 // the backdrop over the scroll (palette and its logic in look.js). Each change happens while the camera travels between
 // sets; the one big jump, warm to cool, is a cut in the feed's glitch, at the moment the switch flips to Software.
@@ -1474,10 +1439,11 @@ function tick(now) {
 function invalidate() { if (!raf && !document.hidden) raf = requestAnimationFrame(tick); }
 
 // ------------------------------------------------------------------ stops: the motion between them
-// MV.g is the position on the animation-time axis (see buildTimeline), MV.v its speed. A move is a cubic Hermite from
-// (g, v) to a stop's g, ending at rest: from rest that's an ease-in-out over the stops' natural duration, so a step
-// back plays the same stretch in reverse at the same speed. Going the other way first brakes (about 0.28 s), so a
-// reversal is smooth. A gesture the same way during a move finishes it fast (0.15–0.3 s) and queues one more step.
+// MV.g is the position on the animation-time axis (see buildTimeline), MV.v its speed in g per second, so 1 is the
+// original scroll speed. A step cruises at exactly that speed and only eases in and out over EASE (0.3 s) at its ends,
+// so a move takes its stretch's length in g plus 0.3 s, and a step back plays the same stretch in reverse at the same
+// speed. Going the other way first brakes (about 0.28 s), so a reversal is smooth. A gesture the same way during a
+// move finishes it fast (0.15–0.3 s) and queues one more step.
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let TLN = buildTimeline(innerWidth / innerHeight < 1.2), STOPS = TLN.stops;
 const MV = { g: 0, v: 0, mot: null, queued: 0, at: 0, idleT: 0, idleOff: 0, busy: false, log: [] };
@@ -1488,6 +1454,28 @@ function hermite(m, t) {
   const k = Math.min(1, t / D), k2 = k * k, k3 = k2 * k;
   return [(2 * k3 - 3 * k2 + 1) * m.g0 + (k3 - 2 * k2 + k) * D * m.v0 + (-2 * k3 + 3 * k2) * m.g1,
     ((6 * k2 - 6 * k) * m.g0 + (3 * k2 - 4 * k + 1) * D * m.v0 + (-6 * k2 + 6 * k) * m.g1) / D];
+}
+// A cruise from g0 (at speed v0) to g1: a smooth ramp to the original speed (or less, on a very short stretch), constant
+// speed, and a smooth ramp to rest. Ramps are smoothstep in speed, EASE long from rest to full speed.
+function cruise(g0, v0, g1, to) {
+  const dir = Math.sign(g1 - g0), L = Math.abs(g1 - g0), a = Math.max(0, v0 * dir);
+  const parts = (vp) => { const t1 = EASE * Math.abs(vp - a), t3 = EASE * vp; return { vp, t1, t3, d1: t1 * (a + vp) / 2, d3: t3 * vp / 2 }; };
+  let p = parts(1);
+  if (p.d1 + p.d3 > L) {   // too short to reach full speed: the peak that just fits
+    if (parts(0).d1 > L) return { kind: 'step', g0, v0, g1, D: Math.max(0.2, 1.5 * L / Math.max(a, 1e-3)), t: 0, to };   // coming in too fast to stop smoothly in a cruise
+    let lo = 0, hi = 1; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2, q = parts(m); if (q.d1 + q.d3 > L) hi = m; else lo = m; }
+    p = parts(lo);
+  }
+  const tc = Math.max(0, L - p.d1 - p.d3) / p.vp || 0;
+  return { kind: 'cruise', g0, g1, dir, a, ...p, tc, D: p.t1 + tc + p.t3, t: 0, to };
+}
+function cruiseAt(m, t) {   // [g, v] at time t into a cruise
+  const S = (x) => x * x * (3 - 2 * x), I = (x) => x * x * x - x * x * x * x / 2;   // smoothstep and its integral
+  let d, v;
+  if (t < m.t1) { const x = t / m.t1; d = m.a * t + (m.vp - m.a) * m.t1 * I(x); v = m.a + (m.vp - m.a) * S(x); }
+  else if (t < m.t1 + m.tc) { d = m.d1 + m.vp * (t - m.t1); v = m.vp; }
+  else { const x = m.t3 > 0 ? Math.min(1, (t - m.t1 - m.tc) / m.t3) : 1; d = m.d1 + m.vp * m.tc + m.vp * m.t3 * (x - I(x)); v = m.vp * (1 - S(x)); }
+  return [m.g0 + m.dir * d, m.dir * v];
 }
 function nextFrom(g, dir) {   // the first stop strictly beyond g that way
   if (dir > 0) { const i = STOPS.findIndex((s) => s.g > g + 1e-3); return i < 0 ? null : i; }
@@ -1508,7 +1496,8 @@ function goTo(i, D) {   // move to stop i from wherever we are (keeping the spee
   leaveIdle();
   const g1 = STOPS[i].g, dir = Math.sign(g1 - MV.g), dist = Math.abs(g1 - MV.g);
   if (MV.v * dir < -0.05) MV.mot = { kind: 'brake', g0: MV.g, v0: MV.v, D: 0.28, t: 0, to: i, then: D };
-  else { D = D ?? Math.max(0.3, dist); const v0 = dir > 0 === MV.v > 0 ? dir * Math.min(Math.abs(MV.v), 3 * dist / D) : 0; MV.mot = { kind: 'step', g0: MV.g, v0, g1, D, t: 0, to: i }; }
+  else if (D != null) { const v0 = dir > 0 === MV.v > 0 ? dir * Math.min(Math.abs(MV.v), 3 * dist / D) : 0; MV.mot = { kind: 'step', g0: MV.g, v0, g1, D, t: 0, to: i }; }
+  else MV.mot = cruise(MV.g, MV.v, g1, i);
   setRail(i); invalidate();
 }
 function arrive(i) {
@@ -1520,7 +1509,7 @@ function arrive(i) {
 function advance(dt) {   // true while anything moves
   const m = MV.mot;
   if (m) {
-    m.t += dt; [MV.g, MV.v] = hermite(m, m.t);
+    m.t += dt; [MV.g, MV.v] = m.kind === 'cruise' ? cruiseAt(m, m.t) : hermite(m, m.t);
     if (m.t >= m.D) { if (m.kind === 'brake') { MV.v = 0; MV.mot = null; goTo(m.to, m.then); } else arrive(m.to); }
     return true;
   }
@@ -1543,7 +1532,7 @@ function step(dir) {
     if (MV.queued) return;
     if (nextFrom(STOPS[m.to].g, dir) == null && m.kind !== 'brake') return;   // nothing after it: let it play
     MV.queued = dir;
-    if (m.kind === 'step') { const rem = Math.abs(STOPS[m.to].g - MV.g), D = clamp(0.15 + 0.06 * rem, 0.15, 0.3), v0 = mdir * Math.min(Math.abs(MV.v), 3 * rem / D); MV.mot = { kind: 'skip', g0: MV.g, v0, g1: STOPS[m.to].g, D, t: 0, to: m.to }; }
+    if (m.kind === 'step' || m.kind === 'cruise') { const rem = Math.abs(STOPS[m.to].g - MV.g), D = clamp(0.15 + 0.06 * rem, 0.15, 0.3), v0 = mdir * Math.min(Math.abs(MV.v), 3 * rem / D); MV.mot = { kind: 'skip', g0: MV.g, v0, g1: STOPS[m.to].g, D, t: 0, to: m.to }; }
     return;
   }
   MV.queued = 0;   // the other way: reverse smoothly from here to the stop behind
@@ -1693,10 +1682,11 @@ canvas.addEventListener('mousemove', (e) => {
 });
 
 window.__story = {
-  ranges: RANGES, TL, T, Q0, QLEN, TIMING,
+  ranges: RANGES, TL, T, Q0, QLEN, PACE, EASE,
   get stops() { return STOPS.map(({ id, hash, u, g, name }) => ({ id, hash, u: +u.toFixed(4), g: +g.toFixed(3), name })); },
   state() { const s = STOPS[MV.at]; return { at: MV.at, id: s && s.id, n: STOPS.length, moving: !!MV.mot || MV.busy, rest: !MV.mot && !MV.busy && !!s && Math.abs(MV.g - s.g) < 1e-6, queued: MV.queued, g: +MV.g.toFixed(3), u: +uC.toFixed(4), open: SCX.open, arrivals: MV.log.length, log: MV.log.slice(-20) }; },
   step: (d) => step(d), go: (id) => jumpTo(stopOfHash(id)), stopU: (id) => (STOP_DEFS.find((s) => s.id === id || s.hash === id) || {}).u,
+  moves: () => STOPS.slice(1).map((s, i) => ({ from: STOPS[i].id, to: s.id, du: +(s.u - STOPS[i].u).toFixed(3), s: +cruise(STOPS[i].g, 0, s.g, i + 1).D.toFixed(2) })),   // each step's duration from rest
   get s() { return uC; },
   at(id, p) {
     const r = RANGES[id] || RANGES.all; held = true;
