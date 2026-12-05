@@ -388,6 +388,8 @@ function buildDesign() {
 }
 
 // ------------------------------------------------------------------ the items: copy, labels, camera and duration. Copy is placeholder; facts are from the repos (brief/small-projects.md).
+// TO ADD a project: copy an entry below (id, name, build, dur, title, facts, labels, optional gh) and give it a build function.
+// TO HIDE one: add `hide: true`. It drops off the display and the rest re-space themselves. Same for PRIZES in prizes.js.
 const GH = 'https://github.com/tng4480/';
 const PROJECTS = [
   { id: 'arm', name: 'Robot arm', build: buildArm, dur: 4.6,
@@ -402,7 +404,7 @@ const PROJECTS = [
     title: 'My notes, searchable by meaning.',
     facts: [['Server', 'A local MCP server over my lecture notes and PDFs. Search by meaning and by keyword; nothing leaves the laptop.'], ['Agent', 'Codex asks it, reads the passages it finds, and can write notes back.']],
     labels: [{ p: 'index', t: 'Notes and PDFs', s: '96 PDFs, 2,840 passages', dx: -60, dy: -70, side: 'l' }, { p: 'hit', t: 'Found', s: 'meaning + keywords', dx: 60, dy: -90, side: 'r', at: 0.5 }, { p: 'agent', t: 'MCP', s: 'the agent asks it', dx: 70, dy: 50, side: 'r' }] },
-  { id: 'jspace', name: 'J-space', build: buildJspace, dur: 4.2,
+  { id: 'jspace', name: 'J-space', build: buildJspace, dur: 4.2, hide: true,   // hidden for now (Tejas, 2026-12-05)
     title: 'Reading a model\'s J-space.',
     facts: [['Question', 'Can a Jacobian lens read the middle step of a model\'s thinking, and could you tune it there?'], ['Found', 'On Gemma it found the hidden step 6 times in 14, the usual logit lens 2. Steering didn\'t generalise.']],
     labels: [{ p: 'layers', t: 'Layers', s: 'an open-weight model', dx: -70, dy: -50, side: 'l' }, { p: 'lens', t: 'J-lens', s: 'reads the middle step · illustrative', dx: 60, dy: -60, side: 'r', at: 0.42 }] },
@@ -412,8 +414,9 @@ const PROJECTS = [
     labels: [{ p: 'fan', t: 'Directions', s: '15, one per blade', dx: -70, dy: -50, side: 'l' }, { p: 'pick', t: 'Picked', s: 'by an agent', dx: 70, dy: -60, side: 'r', at: 0.62 }] },
 ];
 // the showcase holds two groups: things I built (front, lower tier) and prizes (back, upper tier)
-export const ITEMS = [...PROJECTS.map((it) => ({ ...it, tier: 0 })), ...PRIZES.map((it) => ({ ...it, tier: 1 }))];
-export const TIERS = [{ name: 'Small projects', n: PROJECTS.length }, { name: 'Prizes', n: PRIZES.length }];
+const SHOWN = PROJECTS.filter((it) => !it.hide), SHOWN_PRIZES = PRIZES.filter((it) => !it.hide);
+export const ITEMS = [...SHOWN.map((it) => ({ ...it, tier: 0 })), ...SHOWN_PRIZES.map((it) => ({ ...it, tier: 1 }))];
+export const TIERS = [{ name: 'Small projects', n: SHOWN.length }, { name: 'Prizes', n: SHOWN_PRIZES.length }];
 
 // ------------------------------------------------------------------ the display: a stepped plinth, two tiers
 // Front, lower tier: white lacquer, black turntable pucks with a warm LED ring: the small projects. Back, upper tier,
