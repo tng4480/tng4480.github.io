@@ -109,7 +109,7 @@ svg#overlay{position:fixed;inset:0;width:100vw;height:100vh;z-index:4;pointer-ev
   background:rgba(18,18,18,.62);backdrop-filter:blur(8px);padding:16px 20px;border-radius:8px}
 .caption span{display:block;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:rgba(255,255,255,.6);margin-bottom:6px}
 
-.chart{position:fixed;z-index:7;background:var(--panelSolid);border-radius:10px;padding:12px 12px 10px;opacity:0;
+.chart{position:fixed;pointer-events:none;z-index:7;background:var(--panelSolid);border-radius:10px;padding:12px 12px 10px;opacity:0;
   box-shadow:0 1px 0 rgba(0,0,0,.04),0 22px 44px -20px rgba(40,30,20,.35),inset 0 0 0 1px rgba(0,0,0,.06)}
 .chart svg{display:block}
 .chart-key{display:flex;gap:16px;font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);margin-top:6px}
@@ -258,11 +258,15 @@ html[data-scene=hello] .switch button.on:before{display:none}
 #explore{font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:12px 0}
 #explore{justify-self:end}
 
-.famcap{background:#10100fe8;color:white;box-shadow:none;backdrop-filter:none;font-size:11px;padding:0;display:grid;place-items:center;width:23px;height:23px;transition:scale .25s}
-.famcap:before{content:'+';font:16px/1 Geist,sans-serif}
-.famcap span{position:absolute;bottom:120%;background:#111;color:white;padding:6px 11px;opacity:0;border-radius:20px;pointer-events:none}
-.famcap:is(:hover,:focus-visible,.hot) span{opacity:1}
-.famcap:is(:hover,:focus-visible,.hot){color:#111;background:white}
+.famcap{border:none;color:var(--ink);background:transparent;box-shadow:none;backdrop-filter:none;padding:0 7px;height:28px;display:flex;align-items:center;justify-content:center;gap:6px;font:500 clamp(10px,.88vw,14px) Geist,sans-serif;letter-spacing:-.025em;text-transform:none;transition:background .2s,color .2s}
+.famcap b{font-size:.85em;font-weight:500;opacity:.65}
+.famcap:is(:hover,:focus-visible,.hot){background:var(--ink);color:white}
+@media(max-width:960px),(max-height:575px){
+  .famcap{width:30px;height:30px;padding:0;font-size:12px}
+  .famcap b{opacity:1}
+  .famcap span{display:none;position:absolute;bottom:115%;background:var(--ink);color:white;padding:5px 10px;border-radius:20px}
+  .famcap:is(:hover,:focus-visible,.hot) span{display:block}
+}
 .copy:not(.hello){left:var(--edge);top:18vh;width:min(31vw,470px)}
 .copy:not(.item) h2{font-size:clamp(42px,5.45vw,106px);letter-spacing:-.075em;font-weight:600;line-height:1;margin-top:14px}
 #copyHb h2{font-size:5vw}
@@ -598,7 +602,6 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:2;opac
 @media(max-aspect-ratio:6/5){
   body:before{background:linear-gradient(180deg,var(--sweep),transparent 16%,transparent 55%,var(--sweep) 72%)}
 }
-#bridge{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:16}
 #incidence{display:flex;align-items:center;gap:14px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-top:12px}
 #pitch{width:min(15vw,210px);accent-color:#171514;cursor:ew-resize;touch-action:none}
 #degrees{font-variant-numeric:tabular-nums}
@@ -620,6 +623,4 @@ html.flying header #indexBtn{visibility:visible}
 .bursting #burstCount{display:block;font-size:clamp(16px,1.4vw,23px);padding-block:18px}
 .bursting #burstCount:after{content:"Simulated · 3 prompts repeated";display:block;text-transform:uppercase;font-size:10px;margin-top:6px}
 @media(max-width:1100px){#routeDemo{gap:8px;padding-inline:12px}#burst,#routeDemo{font-size:12px}}
-#spot{position:fixed;inset:0;pointer-events:none;z-index:2}
 @media(max-width:365px){#rev{display:flex;min-height:30px;margin-top:4px}}
-@media(prefers-reduced-motion:reduce){#spot,#bridge{display:none}}

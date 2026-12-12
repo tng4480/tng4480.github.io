@@ -4,7 +4,7 @@
 // Built lazily the first time the scroll comes near, so the hardware half doesn't pay for it.
 import { THREE, RoundedBoxGeometry, M, std, add, flatGeo, rrectPts, tube, blob, canvasTex, V, hash, clamp, lin, sm, mix, eio, eout, brushed, lathe } from './kit.js';
 
-export const DESK = { L: 330, D: 80, H: 74 };
+export const DESK = { L: 292, D: 80, H: 74 };
 const F = (w, s) => `${w} ${s}px Geist, system-ui, sans-serif`;
 const FM = (w, s) => `${w} ${s}px "Geist Mono", ui-monospace, monospace`;
 const INK = '#161616', INK2 = '#55534f', INK3 = '#8c8984', SIG = '#ff4a26';

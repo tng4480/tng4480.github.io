@@ -23,8 +23,8 @@ export function makeTitle(scene) {
     mesh.material.color.set(closing?'#ffdfb6':'#171411');
     const distance = closing ? 1830 : 1200;
     const span = 2 * distance * Math.tan(cam.fov * Math.PI/360);
-    const height = portrait ? Math.min(.21,cam.aspect*.30) : closing ? .24 : .305;
-    const centre = (portrait ? .142 : .14) + height/2 + .045*(1-alpha);
+    const height = portrait ? Math.min(.21,cam.aspect*.30) : closing ? .22 : .222;
+    const centre = (portrait ? .142 : .13) + height/2 + .045*(1-alpha);
     const p = V(0,1-centre*2,0).unproject(cam);
     mesh.position.copy(cam.position).lerp(p,distance / -cam.worldToLocal(p.clone()).z);
     mesh.quaternion.copy(cam.quaternion);

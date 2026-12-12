@@ -34,6 +34,7 @@ export function exhibition({scene,origin,clone,software,robotics,quad,meter,prop
   const bike=buildBike({rider:false});
   setBike(bike,{kick:1});
   const wheel=buildSimWheel();
+  wheel.traverse(o=>{if(o.material===M.plinth) o.material=stone;});
   batchDisplay(wheel.userData.rot);
   const plane=buildPlane();
   const drone=clone(quad);
@@ -45,6 +46,7 @@ export function exhibition({scene,origin,clone,software,robotics,quad,meter,prop
   });
   const voice=buildVoiceModel(scene.environment,true);
   const router=clone(software.router.g);
+  router.remove(router.children[software.router.g.children.indexOf(software.tray)]);
   const laptop=clone(software.laptop);
   const page=clone(software.page);
   laptop.traverse(o=>{ if(o.material?.map===software.laptop.userData.tex)o.position.z+=.11; });
@@ -53,15 +55,19 @@ export function exhibition({scene,origin,clone,software,robotics,quad,meter,prop
   for(const rigid of [gauge,voice.model,router,laptop]) batchDisplay(rigid);
   const bot=robotics.g;
   const botHome=bot.position.clone();
-  const monitor=place(laptop,2.9,.19,[-104,102],[-85,110],[101,23,77]);
-  const paper=place(page,2.3,-.26,[-20,128],[-25,193],[43,8,62]);
-  place(voice.model,1.7,-.12,[64,110],[56,121],[121,28,48]);
-  place(router,1.15,-.22,[157,-38],[147,-35],[146,55,84]);
-  place(gauge,1.5,-.28,[164,79],[160,93],[70,32,63]);
-  place(wheel,1.23,.22,[-180,38],[-155,31]);
-  place(bike,1.04,.14,[-227,-85],[-152,-133],[198,50,57]);
-  const air=place(plane,1.65,.66,[-151,-50],[-117,-22]);
-  const hover=place(drone,2.85,2.15,[189,-5],[110,-20]);
+  // Return to the opening order. Software runs across the front bench,
+  // with the aircraft above and the prize shelf in the centre.
+  place(gauge,1.28,.25,[-200,123],[-162,147],[82,28,66]);
+  place(voice.model,1.52,.09,[-100,123],[-80,147],[108,28,66]);
+  place(router,.84,0,[0,123],[0,147],[82,28,66]);
+  place(page,2.3,-.14,[82,123],[74,147],[72,28,66]);
+  page.rotation.x=.54;
+  page.position.y+=13;
+  place(laptop,2.86,-.18,[171,123],[150,147],[96,28,66]);
+  place(wheel,1.24,.18,[-271,-46],[-193,-46]);
+  place(bike,.96,.12,[-168,-92],[-113,-125],[174,53,57]);
+  const air=place(plane,1.25,.5,[5,-63],[-50,-34]);
+  const hover=place(drone,2.75,2.15,[151,-38],[122,-35]);
   const pool=add(new THREE.CylinderGeometry(1,1,.8,128),std('#191519',.81,.09,{envMapIntensity:.08}),hall);
   pool.position.y=-.38;
   hall.visible=false;
@@ -86,30 +92,29 @@ export function exhibition({scene,origin,clone,software,robotics,quad,meter,prop
     objects.forEach(({stand,wide,tall},i)=>{
       const [x,z]=portrait?tall:wide;
       const rise=sm(lin(amount,.09+.025*(i%4),.58+.035*(i%4)));
-      stand.scale.setScalar(Math.max(.0001,rise));
-      stand.position.set(x,0,z);
+      stand.scale.setScalar(portrait ? .77 : 1);
+      // The bench lifts out of the floor while the aircraft fly in from the wings.
+      const flying=stand===air || stand===hover;
+      stand.position.set(x+(flying ? Math.sign(x)*510*(1-rise) : 0),flying ? 0 : -(1-rise)*174,z);
       stand.visible=rise>0;
     });
-    monitor.rotation.y=.12;
-    paper.rotation.y=-.12;
-    const seconds=t+amount*3;
-    bike.userData.fw.spin.rotation.z=seconds*1.8;
+    const seconds=t*.65;
     wheel.userData.rot.rotation.z=Math.sin(seconds*1.4)*.34;
     lightWheel(wheel,.54+.42*Math.sin(seconds*3));
     setPlane(plane,{prop:1});
     plane.userData.prop.rotation.x=seconds*32;
-    air.position.y=k*((portrait?229:184)+8*Math.sin(seconds*.8));
-    air.position.x+=Math.sin(seconds*.46)*31;
-    air.rotation.x=.22+.18*Math.sin(seconds*.75);
+    air.position.y+=(portrait?209:141)+6*Math.sin(seconds*.8);
+    air.position.x+=Math.sin(seconds*.46)*14;
+    air.rotation.x=.12+.08*Math.sin(seconds*.75);
     air.rotation.z=.11;
-    hover.position.y=k*((portrait?209:175)+8*Math.sin(seconds*1.3));
-    hover.position.x+=17*Math.cos(seconds*.78);
+    hover.position.y+=(portrait?191:148)+6*Math.sin(seconds*1.3);
+    hover.position.x+=10*Math.cos(seconds*.78);
     hover.rotation.z=.12*Math.cos(seconds*.78);
     rotors.forEach(o=>o.spin.rotation.y=seconds*27*o.dir);
     voice.trace(seconds);
     bot.visible=k>.01;
-    bot.scale.setScalar(Math.max(.001,k*(portrait ? .77 : .92)));
-    bot.position.copy(origin).add(V(portrait?99:263,0,portrait?205:52));
+    bot.scale.setScalar(portrait ? .66 : .92);
+    bot.position.copy(origin).add(V(portrait?146:226,-(1-k)*160,portrait?-7:-34));
     bot.rotation.y=-.2;
     robotics.set(1,(seconds/10)%1);
   };

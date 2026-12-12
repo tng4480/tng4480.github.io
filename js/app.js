@@ -1,4 +1,3 @@
-import { bridgeText } from './bridges.js';
 import { makeFlight, passShadow } from './flight.js';
 import { exhibition } from './finale.js';
 import { createTour } from './tour.js';
@@ -9,7 +8,7 @@ import { createAnima } from './anima.js';
 // except prop spin, hover drift and sensor grain, which run on a clock while they're on screen.
 import { batchDisplay, THREE, M, std, add, blob, V, clamp, lin, sm, smr, eio, ein, eout, mix, band, hash, $, canvasTex, RoundedBoxGeometry, flatGeo, rrectPts } from './kit.js';
 import { makeFlow, makeTitle, navigation, lightWheel } from './exhibition.js';
-import { buildSimWheel, WHEEL_H } from './simwheel.js';
+import { buildSimWheel } from './simwheel.js';
 import { buildBike, setBike, BIKE, RW } from './bike.js';
 import { buildPhone, drawPhone } from './phone.js';
 import { buildPlane, setPlane, SPAN, CUT_Z } from './plane.js';
@@ -124,7 +123,7 @@ const STOP_DEFS = [
 // 17.30 s on 1440×900 and 16.30 s on 390×844. Every stretch plays at this one constant speed; a move only eases in
 // and out over EASE seconds at its ends, like a hand starting and stopping a scroll (see the motion, further down).
 const PACE = { wide: 1.79, narrow: 1.69 };
-const EASE = 0.3;
+const EASE = 0.52;
 // The time axis g: seconds of animation from hello at that constant speed, so g = u × PACE.
 function buildTimeline(narrow) {
   const rate = narrow ? PACE.narrow : PACE.wide;
@@ -141,7 +140,7 @@ const HAND_U = Q0 + T.hand * QLEN;
 setSweep([
   [0, PAL.coral], [TL.helloOut + 0.03, PAL.coral],               // hello
   [TL.wheelIn, PAL.marigold], [TL.ride0, PAL.marigold],
-  [TL.wingRest, '#ffcf80'], [TL.orbit[0], '#ffcf80'], [TL.take[0], '#86caff'], [TL.air, '#86caff'],
+  [TL.wingRest, '#ffcf80'], [TL.orbit[0], '#ffcf80'],
   [Q0 - 0.3, PAL.lime], [HAND_U, PAL.lime],                       // quad (the chase turns it)
   [HAND_U, PAL.teal], [ST.match[0], PAL.teal],               // Melete: cut while the feed glitches from the quad to the meter camera
   [ST.match[1], PAL.sky], [ST.print[0] + 0.15, PAL.sky],            // Anima and Ergoflow: the crane turns it
@@ -286,9 +285,9 @@ const STAND_H = 11;
   stands.position.copy(WG.w(V(0, 0, 0))); stands.rotation.y = WG.yaw;
 }
 const PLANE_REST = V(0, STAND_H + 3.4, 0);
-// sim wheel (real) at the front of the family
+// The first display is also the live wheel in the next shot.
 const wheelSet = buildSimWheel(); scene.add(wheelSet);
-const WHEEL_L = V(-4, 0, 30);
+const WHEEL_L = V(-174, 0, -48);
 wheelSet.position.copy(FAM.w(WHEEL_L)); wheelSet.rotation.y = FAM.yaw;   // faces the hello camera
 // family clones (hello). Geometry and materials are shared with the real sets, so they cost almost nothing.
 function cloneStatic(o) {
@@ -298,11 +297,6 @@ function cloneStatic(o) {
 const fam = new THREE.Group(); scene.add(fam);
 const famBike = buildBike({ rider: false }); setBike(famBike, { kick: 1, lean: -0.07, wheelA: 0.4 });
 const famItems = [];
-const FAM_ROLL = 170;   // cm the family's bike rolls back during the push-in to the wheel
-function famPut(obj, local, yaw, id, label, y = 0) {
-  obj.position.copy(FAM.w(local)).setY(y); obj.rotation.y = FAM.yaw + yaw; fam.add(obj); famItems.push({ obj, id, label }); return obj;
-}
-// ------------------------------------------------------------------ cameras
 const cam = new THREE.PerspectiveCamera(16, 16 / 10, 2, 9000);
 const feedCam = new THREE.PerspectiveCamera(70, 16 / 10, 0.6, 6000);
 let feedRT = null;   // streamed: created when the quad chapter comes near, released when far
@@ -316,11 +310,11 @@ const post = new THREE.ShaderMaterial({
     vec3 srgb(vec3 c){ return mix(c*12.92, 1.055*pow(c, vec3(1.0/2.4))-0.055, step(0.0031308, c)); }
     void main(){
       vec2 uv = vUv;
-      if (glitch > 0.0) { float b = floor(uv.y * 22.0); float on = step(0.55, h(vec2(b, floor(time * 24.0)))); uv.x += (h(vec2(b, 3.0 + floor(time * 30.0))) - 0.5) * 0.16 * glitch * on; }
+      if (glitch > 0.0) { float b = floor(uv.y * 22.0); float on = step(0.55, h(vec2(b, floor(time * 24.0)))); uv.x += (h(vec2(b, 3.0 + floor(time * 30.0))) - 0.5) * 0.035 * glitch * on; }
       vec2 c = uv - 0.5; float r2 = dot(c, c);
       vec2 su = 0.5 + c * (1.0 + kd * r2) / (1.0 + kd * 0.5);
       if (mode > 0.5) { vec2 px = vec2(320.0, 200.0); su = (floor(su * px) + 0.5) / px; }
-      float ca = mix(0.0018, 0.0035, mode) * (1.0 + 8.0 * glitch);
+      float ca = mix(0.0018, 0.0035, mode) * (1.0 + 2.0 * glitch);
       vec3 col = vec3(texture2D(tex, su + c * ca).r, texture2D(tex, su).g, texture2D(tex, su - c * ca).b);
       col *= expo * 0.95; col = aces(col);
       if (mode > 0.5) { col = mix(col, col * vec3(1.04, 1.02, 0.86), 0.9); col = (col - 0.5) * 1.12 + 0.5; col = max(col, 0.0); col += vec3(0.085, 0.08, 0.07) * pow(1.0 - min(col, 1.0), vec3(4.0)); }
@@ -390,16 +384,16 @@ function riderAt(u) {
 
 // ------------------------------------------------------------------ hello: the family shot
 let shadowPass, flight, flow, title, testTime = 2, steer = 0, aim = 0, spin = 0;
-const HELLO_CAM = pose(FAM.w(V(-30, 296, 973)), FAM.w(V(-26, 65, -20)), 16, 0);
+const HELLO_CAM = pose(FAM.w(V(0, 308, 1010)), FAM.w(V(0, 82, 0)), 16, 0);
 // ------------------------------------------------------------------ sim wheel
 const wheelSplit = u=>smr(lin(u,1.32,1.51))*(1-smr(lin(u,1.51,1.72)));
-const lockSplit = u=>smr(lin(u,4.06,4.16))*(1-smr(lin(u,4.16,4.32)));
+const lockSplit = u=>smr(lin(u,4.06,4.16))*(1-smr(lin(u,4.16,4.34)));
 const WHEEL_CENTRE = () => wheelSet.userData.rot.localToWorld(V(0, 0.6, 1.5));
 const WHEEL_N = () => V(0, 0, 1).applyQuaternion(wheelSet.userData.rot.getWorldQuaternion(new THREE.Quaternion()));
 function wheelAngle(u) {
-  // a few corners, then a long turn that keeps going into the bike's wheel
+  // Keep the steering angle modest as the camera settles on the hub.
   const k = lin(u, TL.wheelIn - 0.2, TL.hub);
-  return -0.9 * Math.sin(k * Math.PI * 2.2) * sm(lin(k, 0, 0.3)) + 5.5 * ein(lin(u, TL.wheelRest[1] - 0.1, TL.hub));
+  return -0.51 * Math.sin(k * Math.PI * 2.2) * sm(lin(k, 0, 0.3)) + 1.25 * sm(lin(u, 1.68, TL.hub));
 }
 // ------------------------------------------------------------------ QBikes poses (bike-local)
 const QB_REST = pose(QB.w(QB_CAM_L), QB.w(V(-18, 79, 22)), 24, 0.2);
@@ -484,14 +478,15 @@ function wingCam(u) {
   if (u > TL.air) p.tgt.copy(QUAD_REST().tgt);   // after the take-off stop the aim goes from the plane to the quad's set, nowhere else
   if (w > 0) p.tgt.lerp(planeState(u).pos, w);
   const flightK=band(u,TL.take[0],TL.air,TL.air+.21,Q0-.22);
-  p.pos.lerp(p.tgt,.43*flightK);
+  p.pos.lerp(p.tgt,.26*flightK);
   p.off=mix(p.off,.09,flightK);
-  p.roll=flightK*(-.13+.035*Math.sin(clock*.7));
+  p.roll=flightK*(-.055+.016*Math.sin(clock*.7));
   return p;
 }
 
 // ------------------------------------------------------------------ the 18-motion chapter (quad → handover → Melete), in its own s
 const BASE_G = 249.3;
+const landingSpin=u=>band(u,TL.air-.34,TL.air-.18,Q0-.46,Q0-.33);
 function followPose(s) {
   const w = riderAt(Q0 + s * QLEN), k = lin(s, T.follow, T.retarget + 0.03);
   const th = mix(-0.42, 0.5, sm(k)), dth = 0.92 * 6 * k * (1 - k);
@@ -609,9 +604,9 @@ function ensureSW() {
   SW.root.visible=false;
   if(uC<NT.toRob[0]) preload(()=>renderer.compileAsync(SW.root,cam,scene));
 }
-const AT_LAP = V(286, 74, 4);
+const AT_LAP = V(264, DESK.H, 4);
 // ------------------------------------------------------------------ after the desk: the showcase, CU Robotics, and the light table (built lazily)
-const ROB_O = V(360, 0, -540), SHOW_O = V(760, 0, -520);   // the desk, then CU Robotics, then the showcase: close enough that each crane keeps the next set in view
+const ROB_O = V(18, 0, -458), SHOW_O = V(234, 0, -458);   // the desk, then CU Robotics, then the showcase: close enough that each crane keeps the next set in view
 const so = (v) => SHOW_O.clone().add(v), ro = (v) => ROB_O.clone().add(v);
 let SHOWC = null, SOC = null, morePending = false;
 function prepareFinale(){
@@ -891,7 +886,9 @@ function swCam(u, st) {
   if (u < ST.end[0]) {
     // stamp → page: the camera rises up and back over the desk, then settles above the page
     const D = D_TOP(), ctrl = V(mix(ES.pos.x, D.pos.x, 0.5), Math.max(ES.pos.y, D.pos.y) + (nar ? 30 : 55), nar ? Math.min(ES.pos.z, D.pos.z) : Math.max(ES.pos.z, D.pos.z));
-    const p = swing(ES, D, lin(u, ST.print[0] + 0.05, ST.sink[0] + 0.1), ctrl);
+    const pan=lin(u,ST.print[0]+.05,ST.sink[0]+.1);
+    const p = swing(ES,D,pan,ctrl,.04);
+    p.fov+=Math.sin(Math.PI*pan)*(nar?12:7);
     const push = sm(lin(u, ST.sink[0], ST.end[0]));
     p.pos.lerp(p.tgt, 0.16 * push);
     return p;
@@ -911,12 +908,12 @@ const ROB_D = pose(ro(V(84, ROB.TH + 238, 396)), ro(V(13, ROB.TH + 20, -9)), 20,
 const endPose = nar => {
   const target=so(V(0,nar?110:111,0));
   const distance=nar ? 1120 : 1300;
-  const span=nar ? 540 : Math.max(430,775*H/W);
+  const span=nar ? 550 : Math.max(436,775*H/W);
   const fov=360/Math.PI*Math.atan(span/(2*distance*(nar?Math.min(3.2*W/H,1.6)*.9:1)));
   return pose(target.clone().add(V(0,distance*.24,distance*.971)),target,fov,0);
 };
 // a crane between two sets: up and back, then down onto the next
-const crane = (a, b, t, lift = 120, back = 160) => swing(a, b, t, V((a.pos.x + b.pos.x) / 2, Math.max(a.pos.y, b.pos.y) + lift, Math.max(a.pos.z, b.pos.z) + back), 0.5);   // the aim turns to the next set early, so it's in view for most of the move
+const crane = (a, b, t, lift = 120, back = 160) => swing(a, b, t, V((a.pos.x + b.pos.x) / 2, Math.max(a.pos.y, b.pos.y) + lift, Math.max(a.pos.z, b.pos.z) + back), 0.12);   // keep the aim close to the travelling camera
 function openPose(i, nar) {
   const sl = SHOWC.slots[i]; sl.g.updateMatrixWorld(true);
   const c = ITEMS[i].cam || {}, P = (v) => sl.g.localToWorld(v.clone());
@@ -925,13 +922,22 @@ function openPose(i, nar) {
 function moreCam(u, nar) {
   const d = D_TOP(); d.pos.lerp(d.tgt, 0.16);
   const hb = lerpPose(nar ? HB_N : HB_D, nar ? HB_NN : HB_NEAR, smr(lin(u, NT.run[0] - 0.1, NT.run[0] + 0.3)));
-  if (u < NT.toRob[0]) return lerpPose(d, hb, smr(lin(u, NT.hbMove[0], NT.hbMove[1])), 30);
+  if (u < NT.toRob[0]) {
+    // Pass the calendar between the marked page and the laptop.
+    const t=sm(lin(u,NT.hbMove[0]-.04,NT.hbMove[1]+.12));
+    const p=lerpPose(d,hb,t);
+    const arc=Math.sin(t*Math.PI);
+    p.pos.y+=arc*(nar?92:82);
+    p.pos.z+=arc*36;
+    p.fov+=arc*(nar?8:6);
+    return p;
+  }
   const RR0 = nar ? ROB_N : ROB_D, push = sm(lin(u, NT.lap[0] - 0.1, NT.lap[1]));
   const RR = pose(RR0.pos.clone().lerp(RR0.tgt, 0.08 * push), RR0.tgt, RR0.fov, RR0.off);
-  if (u < NT.toShow[0]) return u < NT.toRob[1] ? crane(hb, RR, lin(u, NT.toRob[0], NT.toRob[1]), 160, 260) : RR;
+  if (u < NT.toShow[0]) return u < NT.toRob[1] ? crane(hb, RR, lin(u, NT.toRob[0], NT.toRob[1]), 47, 62) : RR;
   const SR0 = nar ? lerpPose(SHOW_N0, SHOW_N1, tierK(u)) : SHOW_D, drift = lin(u, NT.show[0], NT.show[1]) - 0.5;
   const SR = pose(SR0.pos.clone().add(V(14 * drift, 0, -10 * drift)), SR0.tgt, SR0.fov, SR0.off);
-  let p = u < NT.toShow[1] ? crane(RR, SR, lin(u, NT.toShow[0], NT.toShow[1]), 60, 120) : u < NT.toContact[0] ? SR : lerpPose(SR, endPose(nar), smr(lin(u, NT.toContact[0], NT.toContact[1] + 0.25)));
+  let p = u < NT.toShow[1] ? crane(RR, SR, lin(u, NT.toShow[0], NT.toShow[1]), 35, 50) : u < NT.toContact[0] ? SR : lerpPose(SR, endPose(nar), smr(lin(u, NT.toContact[0], NT.toContact[1] + 0.25)));
   if (SCX.open >= 0 && SHOWC) p = lerpPose(p, openPose(SCX.open, nar), eio(SCX.ok), 34);   // arcs up over the neighbouring cloches as it moves in
   return p;
 }
@@ -957,34 +963,45 @@ function baseCamera(u, st) {
   // hello → push in on the sim wheel
   const wc = WHEEL_CENTRE(), wn = WHEEL_N();
   const portrait = W/H < 1.2;
-  const WHEEL_REST = pose(wc.clone().addScaledVector(wn, portrait ? 96 : 150).add(V(0, 15, 0)).addScaledVector(FAM.f, -36), wc.clone(), 16, portrait ? .12 : .19);
+  const WHEEL_REST = pose(wc.clone().addScaledVector(wn, portrait ? 96 : 150).add(V(0, 15, 0)).addScaledVector(FAM.f, -12), wc.clone(), 16, portrait ? .12 : .19);
   if (u < TL.wheelRest[0]) {
-    // Open on the whole exhibition. The higher portrait angle separates
-    // the back row from the plinths while keeping the exhibits in view.
-    const hero = portrait
-      ? pose(FAM.w(V(440,620,692)),FAM.w(V(-24,42,-12)),16*Math.max(1,.5*H/W,W/H*1.3),0)
-      : {...HELLO_CAM, fov:16.6*Math.max(1,1.57*H/W)};
-    return lerpPose(hero, WHEEL_REST, smr(lin(u, .08, TL.wheelRest[0])));
+    // Frame the same two tiers on every device. Interpolate distance
+    // logarithmically so the wheel grows evenly throughout the approach.
+    const hero=portrait
+      ? pose(FAM.w(V(0,630,875)),FAM.w(V(0,72,0)),16*Math.max(1,.51*H/W,W/H*1.38),0)
+      : {...HELLO_CAM, fov:16.6*Math.max(1,1.55*H/W)};
+    const k=sm(lin(u,.03,TL.wheelRest[0]));
+    const start=hero.pos.clone().sub(hero.tgt), end=WHEEL_REST.pos.clone().sub(wc);
+    const distance=start.length()*(end.length()/start.length())**k;
+    const axis=start.normalize().lerp(end.normalize(),k).normalize();
+    const target=hero.tgt.clone().lerp(wc,1-(1-k)**2.5);
+    return pose(target.clone().addScaledVector(axis,distance),target,mix(hero.fov,16,k),WHEEL_REST.off*k);
   }
   if (u < TL.hub) {
     const k = lin(u, 1.72, TL.hub);
     if (k <= 0) { const b = lin(u, TL.wheelRest[0], TL.wheelRest[1]); const p = WHEEL_REST; return pose(p.pos.clone().addScaledVector(FAM.f, 6 * b).add(V(0, -6 * b, 0)), p.tgt, 16, p.off); }
-    const HUB_D = 30;   // the cut happens with the badge at about 3/4 of the screen height, so no frame goes black
+    const HUB_D = 36;
     const end = pose(wc.clone().addScaledVector(wn, HUB_D), wc.clone(), 16, 0);
     const start = pose(WHEEL_REST.pos.clone().addScaledVector(FAM.f, 6).add(V(0, -6, 0)), WHEEL_REST.tgt, 16, WHEEL_REST.off);
-    // approach along the wheel's axis, speeding up
-    const e = 0.75 * ein(k) + 0.25 * sm(k);
+    // Settle on the badge before matching its diameter to the bicycle axle.
+    const e = sm(k);
     const p = lerpPose(start, end, e);
-    p.pos = wc.clone().addScaledVector(wn, mix(start.pos.distanceTo(wc), HUB_D, e)).lerp(start.pos, Math.pow(1 - e, 2) * (1 - e));
+    const arm=start.pos.clone().sub(wc), distance=arm.length();
+    arm.normalize().lerp(wn,e).normalize();
+    p.pos=wc.clone().addScaledVector(arm,distance*(HUB_D/distance)**e);
     return p;
   }
   // out of the bike's front hub → QBikes rest
   if (u < TL.qbRest + 0.05) {
     const k = lin(u, TL.hub, TL.qbRest);
     const hubFace = QB.w(V(BIKE.AX_F.x, BIKE.AX_F.y, 7.4));
-    const back = smr(lin(k, 0, 0.5));
-    const near = pose(hubFace.clone().addScaledVector(QB.r, mix(26, 175, 0.75 * eout(lin(k, 0, 0.5)) + 0.25 * back)), hubFace.clone().addScaledVector(QB.r, -7.4), 16, 0);
-    return lerpPose(near, QB_REST, smr(lin(k, 0.38, 1)), 30);
+    const back=sm(k);
+    const target=hubFace.clone().lerp(QB_REST.tgt,back*back);
+    const arm=QB_REST.pos.clone().sub(QB_REST.tgt);
+    const start=26;
+    const distance=start*(arm.length()/start)**back;
+    const axis=QB.r.clone().lerp(arm.normalize(),back).normalize();
+    return pose(target.clone().addScaledVector(axis,distance),target,mix(16,QB_REST.fov,back),QB_REST.off*back);
   }
   // QBikes: lean in to the lock as it opens, then follow the rider away; the plane comes in over the road
   if (u < TL.wingRest + 0.25) {
@@ -1117,7 +1134,7 @@ function prepareTour() {
   preload(()=>drawAnima.preload(renderer));
 }
 const COPY = [
-  { el: $('copyHello'), b: [-1, -1, 0.12, TL.helloOut + 0.05], y: -24 },
+  { el: $('copyHello'), b: [-1, -1, 0.04, .32], y: -24 },
   { el: $('copyWheel'), b: [TL.wheelIn - 0.05, TL.wheelIn + 0.12, TL.wheelRest[1] + 0.05, TL.wheelRest[1] + 0.2], y: 24 },
   { el: $('copyQB'), b: [TL.qbRest - 0.12, TL.qbRest + 0.08, TL.ride0 + 0.15, TL.ride0 + 0.4], y: 24 },
   { el: $('copyWing'), b: [TL.wingRest + 0.04, TL.wingRest + 0.22, TL.take[0], TL.air-.12], y: 24 },
@@ -1172,28 +1189,10 @@ function setVis(u) {
   const near = (a, b) => u > a && u < b;
   fam.visible = near(-1, TL.wheelRest[0] + 0.1);
   const { base, rot } = wheelSet.userData;
-  const onStand = W/H >= 1.2 || u < .84 || u >= TL.hub;
-  for (const ob of wheelSet.children) if (ob !== base) ob.visible = onStand;
-  for (const ob of base.children) if (ob !== rot) ob.visible = onStand;
-  // the family's bike rolls back out of the push-in (kickstand up, wheels turning), so it leaves the frame by the left
-  // edge before the wheel's copy comes in, instead of standing over it and vanishing
-  if (fam.visible) {
-    // Clear the sightline to the wheel before the camera reaches the stand.
-    const spread=smr(lin(u,.25,.75));
-    for (const item of famItems) if(item.wide){
-      const [x,z,yaw,anchorX=0]=W/H<1.2 ? item.tall : item.wide;
-      item.obj.position.copy(FAM.w(V(x+Math.sign(x)*spread*175,0,z)));
-      item.obj.visible=spread<1;
-      item.obj.rotation.y=FAM.yaw+yaw;
-      item.cap.x=anchorX;
-    }
-    const r = FAM_ROLL * eio(lin(u, 0.4, 0.9)), kick = 1 - sm(lin(u, 0.36, 0.44));
-    if (r !== famBike.userData.roll || kick !== famBike.userData.kickK) {
-      famBike.userData.roll = r; famBike.userData.kickK = kick;
-      famBike.position.copy(FAM.w(V(-112, 0, -95))).addScaledVector(V(Math.cos(famBike.rotation.y), 0, -Math.sin(famBike.rotation.y)), -r).setY(0);
-      setBike(famBike, { kick, lean: -0.07 * kick, wheelA: 0.4 - r / RW });
-    }
-  }
+  // Release the wheel from the mount before the close-up on small screens.
+  const release=W/H<1.2 ? sm(lin(u,.68,1.06)) : 0;
+  wheelSet.position.y=-release*100;
+  rot.position.set(0,100*release*Math.cos(base.rotation.x),-100*release*Math.sin(base.rotation.x));
   wheelSet.visible = near(-1, TL.hub + 0.001);
   bike.visible = near(TL.hub - 0.001, Q0 + 0.73 * QLEN);
   phones.visible = near(TL.hub - 0.001, TL.wingRest + 0.3);
@@ -1204,7 +1203,7 @@ function setVis(u) {
   // Build later sets during a reading pause, with a synchronous fallback for jumps.
   if (!SW && !swPending && !MV.mot && u >= TL.wingRest) { swPending = true; (window.requestIdleCallback || setTimeout)(() => { ensureSW(); lastU = -1; invalidate(); }); }
   if (!SW && u > S0 - 0.6) ensureSW();
-  if (SW) SW.root.visible = u >= ST.lift[0] && u < NT.toRob[1] - 0.1;
+  if (SW) SW.root.visible = u >= ST.lift[0] && u < NT.toRob[1] + .1;
   if (!SHOWC && !morePending && !MV.mot && u >= ST.note[0]) { morePending = true; (window.requestIdleCallback || setTimeout)(() => { ensureMore(); lastU = -1; invalidate(); }); }
   if (!SHOWC && u > X0 - 0.4) ensureMore();
   if (SHOWC) {
@@ -1235,11 +1234,6 @@ function render(u) {
   applySweep(u, { scene, cycM, roadM, hemi, deskM: SW && SW.deskM }, LT.room);
   key.intensity = LK.key[1] * LT.key; rim.intensity = LK.rim[1] * LT.rim; poolL.intensity = LK.pool[1] * LT.pool; hemi.intensity = LK.hemi[1] * (1 - 0.82 * LT.room);
   cycM.envMapIntensity = LK.cycEnv * (1 - 0.9 * LT.room);
-  const spotlight=band(u,.02,.44,.65,1.05);
-  key.intensity*=1-.88*spotlight;
-  hemi.intensity*=1-.8*spotlight;
-  poolL.angle=mix(.42,.18,spotlight);
-  poolL.intensity+=spotlight*5;
   if (SOC) for (const [m, e] of SOC.envMats) m.envMapIntensity = e * (1 - 0.68 * LT.room);
   if (SHOWC) for (const [m, e] of SHOWC.envMats) m.envMapIntensity = e * (1 - 0.68 * LT.room);
   document.documentElement.classList.toggle('dark', LT.room > 0.5);
@@ -1296,7 +1290,7 @@ function render(u) {
   quad.position.y += hov * (0.35 * Math.sin(clock * 2.3) + 0.2 * Math.sin(clock * 3.7)) * sm(lin(s, T.lift, T.lift + 0.03));
   quad.rotation.order = 'YXZ'; quad.rotation.set(-st.pitch + hov * 0.008 * Math.sin(clock * 1.9), st.yaw, st.roll + hov * steer * .21 + hov * 0.01 * Math.sin(clock * 1.3));
   if (st.rpm < 1.2 && !st.air && st.rpm > 0) quadBody.position.set((hash(Math.floor(clock * 60)) - 0.5) * 0.02 * st.rpm, 0, 0); else quadBody.position.set(0, 0, 0);
-  const blur = sm(lin(st.rpm, 0.3, 0.85));
+  const blur = Math.max(sm(lin(st.rpm,.3,.85)),landingSpin(u));
   for (const p of props) p.spin.rotation.y = p.spinA || 0;
   bladeMat.opacity = mix(0.92, 0.1, blur); discMat.opacity = 0.42 * blur; bladeMat.depthWrite = blur < 0.5;
   quad.visible = scaleG.visible && s < T.follow + 0.002;
@@ -1304,7 +1298,7 @@ function render(u) {
   quadBlob.position.set(st.pos.x, S_TOP + 0.02, st.pos.z);
   if (Math.abs(st.pos.x) > 11 || Math.abs(st.pos.z + 1.6) > 7.5) quadBlob.position.y = 0.05;
   const bs = 26 + hq * 0.9; quadBlob.scale.set(bs / 26, bs / 26, 1); quadBlob.material.opacity = 0.85 * Math.exp(-hq / 22) * (quad.visible ? 1 : 0);
-  const g = readingAt(clamp(s, 0, 1), st);
+  const g = readingAt(clamp(s, 0, 1), st) * sm(lin(u,Q0-.4,Q0-.32));
   if (scaleG.visible) { drawLCD(g.toFixed(1)); $('gNum').textContent = g.toFixed(1); $('gBar').style.width = (g / 300 * 100).toFixed(2) + '%'; }
   const val = trueReading(s), dv = drumValues(val).out;
   drums.forEach((d, i) => { d.rotation.x = Math.PI * 2 * (dv[i] % 10 + 0.5) / 10; });
@@ -1329,7 +1323,7 @@ function render(u) {
   const fovN = narrow ? 2 * Math.atan(Math.tan(mc.fov * Math.PI / 360) * Math.min(3.2, 1.6 / asp) * 0.9) * 180 / Math.PI : mc.fov;
   cam.fov = fovN; cam.aspect = asp; cam.position.copy(mc.pos); cam.up.set(0, 1, 0); cam.lookAt(mc.tgt); if (mc.roll) cam.rotateZ(mc.roll);
   if (narrow) {
-    const oy = clamp(mc.off / 0.12) * mix(0.09, 0.15, lin(u, 0.2, 1)) * H, ox = 0.22 * W * band(u, Q0 - 0.45, Q0 - 0.1, Q0 + T.cardA * QLEN, Q0 + T.cardB * QLEN) + 0.22 * W * sm(lin(s, T.outB - 0.03, T.restB));
+    const oy = clamp(mc.off / 0.12) * mix(0.09, 0.15, lin(u, 0.2, 1)) * H, ox = 0.22 * W * band(u, Q0 - 0.45, Q0 - 0.1, Q0 + T.cardA * QLEN, Q0 + T.cardB * QLEN) + 0.22 * W * sm(lin(s, T.outB - 0.03, T.restB)) * (1-push);
     if (oy > 0.5 || Math.abs(ox) > 0.5) cam.setViewOffset(W, H, ox, oy, W, H); else cam.clearViewOffset();
   }
   else if (mc.off) cam.setViewOffset(W, H, -mc.off * W, 0, W, H); else cam.clearViewOffset();
@@ -1352,7 +1346,7 @@ function render(u) {
   const time=RM.matches?0:clock;
   flight(cam,u,TL.air,Q0,lin(s,T.spin,T.orbitB),time,narrow);
   const airborne=band(u,TL.take[0],TL.air-.1,TL.air+.32,Q0-.25);
-  document.documentElement.style.setProperty('--chrome',1-airborne-band(match,.06,.22,.78,.94));
+  document.documentElement.style.setProperty('--chrome',1-airborne-band(match,.06,.22,.78,.94)-band(u,1.74,1.9,2.13,2.43));
   document.documentElement.classList.toggle('flying',airborne>.95);
   document.documentElement.style.setProperty('--macro',lockSplit(u));
   if(title) title(cam,narrow,closing ? sm(lin(closing,.62,1)) : 1-sm(lin(u,0,.35)),closing>0);
@@ -1369,16 +1363,6 @@ function render(u) {
   key.target.updateMatrixWorld(); key.updateMatrixWorld();
   rim.position.copy(focus).add(V(...LK.rimOff).applyAxisAngle(UPV, camAz - 0.56)); rim.target.position.copy(focus); rim.target.updateMatrixWorld();
   poolL.position.copy(focus).add(V(...LK.poolOff).applyAxisAngle(UPV, camAz - 0.56)); poolL.target.position.copy(focus); poolL.target.updateMatrixWorld();
-  $('spot').hidden=spotlight<=0;
-  if(spotlight>0){
-    const centre=WHEEL_CENTRE();
-    const [sx,sy]=project(centre);
-    $('spot').style.background='radial-gradient(circle at '+sx+'px '+sy+'px, transparent '+mix(6,27,sm(lin(u,.4,.96)))+'vh, #100706cb 58vh)';
-    $('spot').style.opacity=spotlight;
-    poolL.target.position.lerp(centre,spotlight);
-    poolL.position.lerp(centre.add(V(0,260,-100)),spotlight);
-    poolL.target.updateMatrixWorld();
-  }
   const studio = match<.5 || (u>=ST.lift[0] && voice<1);
   if(studio) {
     for(const child of scene.children) if(child.visible) child.updateMatrixWorld();
@@ -1486,11 +1470,6 @@ function render(u) {
   drawAnima(renderer,voice,progress,clock,narrow,RM.matches,scene.background,u>=ST.lift[0]-.1 && u<ST.r[0][0],match);
   drawHandoff(u);
 
-  const textTransfer=lin(u,NT.hbMove[0]-.1,NT.hbMove[1]+.18);
-  const display=SW?.laptop.userData;
-  const screen=textTransfer>0 && textTransfer<1 && display
-    ? project(display.lid.localToWorld(display.screenAt(.43,.28))) : [0,0];
-  bridgeText(textTransfer,screen);
   // ---------------- labels pinned to parts. Each label keeps inside the screen and clear of the copy: if its
   // preferred side would clip or collide, it mirrors (left ↔ right, then up ↔ down), and as a last resort is clamped in.
   let lsvg = '';
@@ -1544,7 +1523,7 @@ function render(u) {
   famItems.forEach((f, i) => {
     const el = famEls[i]; if (!el) return;
     el.hidden = famA < .01; el.disabled = famA < .5; if (famA < 0.01) { el.style.opacity = 0; el.style.pointerEvents = 'none'; return; }
-    const [x, y] = project(f.capObj.localToWorld(f.cap.clone()));
+    const [x, y] = project(f.obj.localToWorld(f.cap.clone()));
     el.style.opacity = famA; el.style.pointerEvents = famA > 0.5 ? 'auto' : 'none'; el.style.left = x + 'px'; el.style.top = y + 'px';
   });
   if (lockSplit(u)<.02 && phones.visible && u > TL.key[0] - 0.05 && u < TL.open[1] + 0.25) {
@@ -1621,7 +1600,9 @@ function render(u) {
   document.documentElement.classList.toggle('caseOpen', SCX.ok>.4);
   fade($('slop'), band(s, T.hand - 0.01, T.hand + 0.005, T.hand + 0.04, T.hand + 0.06), 10);
   const cB = sm(lin(s, T.outB - 0.02, T.restB));
-  const chart = $('chart'); chart.style.opacity = cB * (1 - feedOut);
+  const chart = $('chart'), chartAlpha=cB*(1-feedOut);
+  chart.hidden=chartAlpha===0;
+  chart.style.opacity=chartAlpha;
   Object.assign(chart.style, { left: (card.x - 8) + 'px', top: (card.y + card.h + 30 + 14) + 'px', width: (card.w + 16) + 'px' });
   // tldr: about a second of RSVP over the page, one word at a time, key phrases in bold
   const reading = replay?.id==='read';
@@ -1682,13 +1663,10 @@ function render(u) {
   const qc = new THREE.Group(); { const sc = cloneStatic(scaleG), qd = cloneStatic(quad); qd.position.copy(P0); qd.rotation.y = YAW0 + 0.5; qc.add(sc, qd); }
   const mc = cloneStatic(meter); mc.position.set(0, 0, 0); mc.rotation.set(0, 0, 0);
   const pc = new THREE.Group(); { const p = cloneStatic(plane), s = cloneStatic(stands); p.position.copy(PLANE_REST); p.rotation.set(0, 0, 0); s.position.set(0, 0, 0); s.rotation.set(0, 0, 0); pc.add(p, s); }
-  const riser = (w, h, d) => { const g = new THREE.Group(); add(new RoundedBoxGeometry(w, h, d, 3, 1.2), M.plinth, g).position.y = h / 2; blob(w * 1.6, d * 1.7, g, 0.06, 0.8).raycast=()=>{}; g.userData.dims = [w, h, d]; return g; };
-  // each tag sits on its own model: on the front face of its riser (a plaque), or on the bike's frame
-  const onRiser = (r) => ({ capObj: r, cap: V(0, r.userData.dims[1] * 0.5, r.userData.dims[2] / 2 + 0.6) });
-  const tagOn = (o) => Object.assign(famItems[famItems.length - 1], o);
-  // bike at the back left, wing at the back right, the wheel in front, small things on risers
-  famPut(famBike, V(-112, 0, -95), 0.12, 'qbikes', 'QBikes'); tagOn({ capObj: famBike, cap: V(6, 46, 0) });
-  // Give the software projects their own working objects in the opening collection.
+  mc.traverse(o=>{if(o.material===M.usb)o.visible=false;});
+  const riser = (w, h, d) => { const g = new THREE.Group(); add(new RoundedBoxGeometry(w, h, d, 3, 1.2), M.plinth, g).position.y = h / 2; blob(w * 1.6, d * 1.7, g, 0.06, 0.8).raycast=()=>{}; return g; };
+  // Hardware occupies the raised rear bench. Software follows on the
+  // lower front bench, in the same order as the tour and project index.
   const voice=buildVoiceModel(scene.environment,true);
   voice.trace(2.8);
   const laptop=buildLaptop();
@@ -1698,24 +1676,36 @@ function render(u) {
   drawPage(page,1);setPageChips(page,1);
   page.rotation.x=.54;
   galleryRouter.indicate(0);
-  function exhibit(obj,id,label,scale,dims,wide,tall) {
-    const stand=riser(...dims);
+  function exhibit(obj,id,label,x,z,width,height,depth,scale,yaw=0) {
+    const stand=riser(width,height,depth);
     obj.scale.setScalar(scale);
-    obj.position.set(0,dims[1]+(obj===page?8:0),0);
+    obj.position.set(0,height+(obj===page?9:0),0);
+    obj.rotation.y=yaw;
     stand.add(batchDisplay(obj));
-    famPut(stand,V(),0,id,label);
-    tagOn({...onRiser(stand),wide,tall});
+    stand.position.copy(FAM.w(V(x,0,z)));
+    stand.rotation.y=FAM.yaw;
+    fam.add(stand);
+    famItems.push({obj:stand,id,label,cap:V(0,height-13,depth/2)});
   }
-  exhibit(pc,'wing','Fixed wing',1,[60,22,60],[134,-150,.1,-13],[118,-70,.75]);
-  exhibit(qc,'quad','Quad',1,[38,40,32],[63,40,.3],[70,40,.3]);
-  exhibit(mc,'melete','Melete',1,[38,14,30],[-107,52,-.35],[-68,48,.12]);
-  exhibit(voice.model,'animaIn','Anima',1.12,[72,38,32],[-190,60,.28],[-160,27,.42]);
-  exhibit(cloneStatic(galleryRouter.g),'ergoflow','Ergoflow',.76,[62,48,36],[54,-125,-.18],[20,-135,.28]);
-  exhibit(laptop,'hb','huggingbox',1.65,[56,24,41],[130,55,-.3],[22,111,.24]);
-  exhibit(page,'tldr','tldr',1.55,[32,18,34],[-56,68,.23],[-56,119,.56]);
-  famItems.push({ obj: wheelSet, id: 'wheel', label: 'Sim wheel', capObj: wheelSet, cap: V(0, 44, 6.6) });
+  famItems.push({obj:wheelSet,id:'wheel',label:'Sim wheel',cap:V(0,59,6)});
+  exhibit(famBike,'qbikes','QBikes',-78,-70,138,72,56,.65,.12);
+  exhibit(pc,'wing','Fixed wing',54,-70,118,72,56,.92,.68);
+  exhibit(qc,'quad','Quad',158,-70,78,72,56,1.8,-.24);
+  exhibit(mc,'melete','Melete',-152,65,72,26,52,1.07,.28);
+  exhibit(voice.model,'animaIn','Anima',-76,65,72,26,52,1.1,.08);
+  exhibit(cloneStatic(galleryRouter.g),'ergoflow','Ergoflow',0,65,72,26,52,.66);
+  exhibit(page,'tldr','tldr',76,65,72,26,52,1.8,-.18);
+  exhibit(laptop,'hb','huggingbox',152,65,72,26,52,1.78,-.24);
   const box = $('fam');
-  famItems.forEach((f) => { const b = document.createElement('button'); b.className = 'famcap mono'; b.innerHTML = '<span>'+f.label+'</span>'; b.addEventListener('click', () => jump(f.id)); box.appendChild(b); famEls.push(b); });
+  famItems.forEach((f,i)=>{
+    const b=document.createElement('button');
+    b.className='famcap';
+    b.setAttribute('aria-label',f.label);
+    b.innerHTML='<b class="mono">0'+(i+1)+'</b><span>'+f.label+'</span>';
+    b.addEventListener('click',()=>jump(f.id));
+    box.appendChild(b);
+    famEls.push(b);
+  });
 }
 
 // ------------------------------------------------------------------ loop: render on change, animate only while things move
@@ -1749,7 +1739,7 @@ function tick(now) {
   if (moving || anim || warming || uC !== lastU) {
     if (moving || warming || scBusy || now - lastDraw >= 15 || uC !== lastU) {
       clock += anim && !tour.paused ? Math.min(.06, (now-lastDraw)/1000)*tour.rate : 0;
-      const st = quadState(clamp(qs(uC), 0, 1)), w = 30 * st.rpm;
+      const st = quadState(clamp(qs(uC), 0, 1)), w = 30 * Math.max(st.rpm,landingSpin(uC));
       for (const p of props) p.spinA = (p.spinA || 0) + p.dir * w * Math.min(0.05, (now - lastDraw) / 1000 || dt);
       const t0 = performance.now(); render(uC); perf.cpu.push(performance.now() - t0); if (perf.last) perf.gap.push(now - perf.last); perf.last = now; if (perf.cpu.length > 4000) { perf.cpu.shift(); perf.gap.shift(); }
       lastU = uC; lastDraw = now;
@@ -1764,10 +1754,10 @@ function invalidate() { if (!raf && !document.hidden) raf = requestAnimationFram
 
 // ------------------------------------------------------------------ stops: the motion between them
 // MV.g is the position on the animation-time axis (see buildTimeline), MV.v its speed in g per second, so 1 is the
-// original scroll speed. A step cruises at exactly that speed and only eases in and out over EASE (0.3 s) at its ends,
-// so a move takes its stretch's length in g plus 0.3 s, and a step back plays the same stretch in reverse at the same
+// original scroll speed. A step cruises at exactly that speed and only eases in and out over EASE at its ends,
+// so a move takes its stretch's length in g plus EASE, and a step back plays the same stretch in reverse at the same
 // speed. Going the other way first brakes (about 0.28 s), so a reversal is smooth. A gesture the same way during a
-// move finishes it fast (0.15–0.3 s) and queues one more step.
+// move queues one more step without changing the current velocity.
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let TLN = buildTimeline(innerWidth / innerHeight < 1.2), STOPS = TLN.stops;
 const MV = { g: 0, v: 0, mot: null, queued: 0, at: 0, idleT: 0, idleOff: 0, busy: false, log: [] };
@@ -1816,19 +1806,21 @@ function leaveIdle() {   // fold a resting back-and-forth into g, so the move st
   const du = (b - a) * Math.PI / P * Math.sin(2 * Math.PI * MV.idleT / P), dudg = (uOfG(TLN, g + 0.01) - uOfG(TLN, g - 0.01)) / 0.02;
   MV.g = g; MV.v = dudg > 1e-6 ? du / dudg : 0; MV.idleOff = 0;
 }
+const cameraMoves=[
+  ['hello','wheel',3.1], ['wheel','wheelInside',1.65], ['wheelInside','qbikes',4.4],
+  ['unlocked','lockInside',1.6], ['lockInside','wing',4.9], ['wingPath','wingAir',3.65],
+  ['wingAir','quad',3.65], ['quad','airborne',3.5], ['melete','animaIn',3.65],
+  ['explain','stamp',1.8], ['tldr','rsvp',3.9], ['rsvp','hb',4.8],
+  ['hb','robotics',2.95], ['lap','show',2.55], ['show','prizes',1.9]
+];
 function goTo(i, D) {   // move to stop i from wherever we are (keeping the speed; braking first if it's going the other way)
   leaveIdle();
-  if(D==null && (STOPS[i].id==='wheelInside'||STOPS[MV.at].id==='wheelInside')) D=STOPS[i].id==='qbikes'||STOPS[MV.at].id==='qbikes'?3.25:1.6;
-  if(D==null && (STOPS[i].id==='lockInside'||STOPS[MV.at].id==='lockInside')) D=STOPS[i].id==='wing'||STOPS[MV.at].id==='wing'?4.35:1.6;
-  if (D==null && ((STOPS[MV.at].id==='melete' && STOPS[i].id==='animaIn') ||
-      (STOPS[MV.at].id==='animaIn' && STOPS[i].id==='melete'))) D=3.65;
-  if(D==null && STOPS[MV.at].id==='rsvp' && STOPS[i].id==='hb') D=4.8;
-  if (D==null && STOPS[MV.at].id==='wingAir' && STOPS[i].id==='quad') D=3.25;
-  if (D==null && STOPS[MV.at].id==='quad' && STOPS[i].id==='airborne') D=3.5;
-  if (D==null && STOPS[i].id==='rsvp' && STOPS[MV.at].id==='tldr') D=3.9;
-  // Give the short move onto the desk calendar time to settle in either direction.
-  if (D == null && !MV.mot && ['explain','stamp'].includes(STOPS[i].id) &&
-      ['explain','stamp'].includes(STOPS[MV.at].id)) D=1.65;
+  // Each pair uses the same timing going forwards and backwards.
+  if(D==null){
+    const from=STOPS[MV.at].id, to=STOPS[i].id;
+    const move=cameraMoves.find(([a,b])=>(from===a && to===b) || (from===b && to===a));
+    if(move) D=move[2];
+  }
   const g1 = STOPS[i].g, dir = Math.sign(g1 - MV.g), dist = Math.abs(g1 - MV.g);
   if (MV.v * dir < -0.05) MV.mot = { kind: 'brake', g0: MV.g, v0: MV.v, D: 0.28, t: 0, to: i, then: D };
   else if (D != null) { const v0 = dir > 0 === MV.v > 0 ? dir * Math.min(Math.abs(MV.v), 3 * dist / D) : 0; MV.mot = { kind: 'step', g0: MV.g, v0, g1, D, t: 0, to: i }; }
@@ -1874,11 +1866,8 @@ function step(dir) {
   if (RM.matches) { const i = nextFrom(m ? STOPS[m.to].g : MV.g, dir); if (i != null) crossTo(i, 0.35); return; }
   if (!m) { const i = nextFrom(MV.g, dir); if (i != null) goTo(i); return; }
   const mdir = Math.sign(STOPS[m.to].g - MV.g) || Math.sign(MV.v);
-  if (dir === mdir) {   // the same way: finish this one fast, then play the next (at most one waiting)
-    if (MV.queued) return;
-    if (nextFrom(STOPS[m.to].g, dir) == null && m.kind !== 'brake') return;   // nothing after it: let it play
-    MV.queued = dir;
-    if (m.kind === 'step' || m.kind === 'cruise') { const rem = Math.abs(STOPS[m.to].g - MV.g), D = clamp(0.15 + 0.06 * rem, 0.15, 0.3), v0 = mdir * Math.min(Math.abs(MV.v), 3 * rem / D); MV.mot = { kind: 'skip', g0: MV.g, v0, g1: STOPS[m.to].g, D, t: 0, to: m.to }; }
+  if (dir === mdir) {
+    if (nextFrom(STOPS[m.to].g,dir)!=null) MV.queued=dir;
     return;
   }
   MV.queued = 0;   // the other way: reverse smoothly from here to the stop behind
@@ -2112,7 +2101,7 @@ restyle(scene);   // the look's inline colours and environment strength, once ev
 history.scrollRestoration = 'manual';
 drawLCD(BASE_G.toFixed(1));
 shadowPass=passShadow(scene);
-flight=makeFlight(scene,quad,props,cloneStatic);
+flight=makeFlight(scene,quad,quadBlob);
 flow = makeFlow(plane);
 title = makeTitle(scene);
 navigation(SCENES,id=>jump(id==='anima'?'animaIn':id));

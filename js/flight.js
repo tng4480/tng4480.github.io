@@ -1,14 +1,7 @@
 import {THREE,V,canvasTex,sm,lin,mix,hash,band} from './kit.js';
 
-// A close pass by the second aircraft before cutting back to the weigh-in.
-// Position the pass in camera space so the near miss also works in portrait.
-export function makeFlight(scene,quad,props,clone) {
-  const flyby=clone(quad);
-  const rotors=props.map(({spin,dir})=>{
-    const path=[];
-    for(let p=spin;p!==quad;p=p.parent) path.unshift(p.parent.children.indexOf(p));
-    return {spin:path.reduce((o,i)=>o.children[i],flyby),dir};
-  });
+// The same quad enters alongside the wing and descends to the scale.
+export function makeFlight(scene,quad,shadow) {
   const haze=canvasTex(512,256,(g,w,h)=>{
     for(let i=0;i<95;i++){
       const x=.1+.8*hash(i+3), y=.56+(hash(i*13)-.5)*.35*Math.sin(x*Math.PI);
@@ -29,7 +22,7 @@ export function makeFlight(scene,quad,props,clone) {
   wake.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   wake.frustumCulled=false;
   const fragment=new THREE.Object3D();
-  scene.add(wake,flyby);
+  scene.add(wake);
   const draw=(cam,u,air,quadStart,spinUp,seconds,portrait)=>{
     const sky=band(u,air-.51,air-.14,air+.33,quadStart-.38);
     clouds.forEach((cloud,i)=>{
@@ -43,16 +36,20 @@ export function makeFlight(scene,quad,props,clone) {
       cloud.scale.set(width*.54,width*.2,1);
       cloud.material.opacity=sky*.67*sm(lin(.5-Math.abs(x),0,.16));
     });
-    const pass=lin(u,air-.23,air+.46);
-    flyby.visible=pass>0 && pass<1;
-    if(flyby.visible){
-      const z=mix(365,52,pass*pass);
-      const width=2*z*Math.tan(cam.fov*Math.PI/360)*cam.aspect;
-      const x=mix(-.59,1.45,pass*pass);
-      const y=((portrait?-.065:-.12)+.43*pass)*width/cam.aspect;
-      flyby.position.copy(cam.localToWorld(V(x*width,y,-z)));
-      flyby.quaternion.copy(cam.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.52,Math.PI+.45,-.28,'YXZ')));
-      rotors.forEach(o=>o.spin.rotation.y=(seconds*35+pass*18)*o.dir);
+    const arrival=air-.34, landing=quadStart-.39;
+    if(u>arrival && u<landing) {
+      const pass=sm(lin(u,arrival,air+.5));
+      const settle=sm(lin(u,landing-.135,landing));
+      const z=mix(420,portrait?158:190,pass);
+      const height=2*z*Math.tan(cam.fov*Math.PI/360);
+      const x=mix(-.73,portrait ? .01 : .055,pass);
+      const y=mix(-.16,.05,pass)+.055*Math.sin(pass*Math.PI);
+      const flying=cam.localToWorld(V(x*height*cam.aspect,y*height,-z));
+      const attitude=cam.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(.48,Math.PI+.36,-.18+.18*pass,'YXZ')));
+      quad.position.lerp(flying,1-settle);
+      quad.quaternion.slerp(attitude,1-sm(lin(u,air+.37,landing)));
+      shadow.material.opacity*=settle;
     }
     // Light scraps move outwards under the propellers, then fall to the floor.
     wake.visible=spinUp>0 && spinUp<1;
