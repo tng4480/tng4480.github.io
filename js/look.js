@@ -54,7 +54,7 @@ export const LK = {
   sweep: PAL.coral, cycRough: 0.92, cycEnv: 0.25, cycGain: 0.8, roadGain: 0.72, shadowSpan: 1.6,
   lines: '#ffffff',
   hemi: ['#ffffff', 0.55],                   // its ground colour follows the sweep (the floor's colour bounces up)
-  key: ['#ffffff', 2.55], shadowRadius: 4.2, shadowSamples: 12,
+  key: ['#ffffff', 2.55], shadowRadius: 2.1, shadowSamples: 6,
   rim: ['#ffffff', 1.65], rimOff: [220, 140, -220],
   pool: ['#ffffff', 1.05, 0.42, 1], poolOff: [-60, 330, 70],
   env: { bg: [0.42, 0.42, 0.42], floor: [0.7, 0.7, 0.7], soft: [9, 5, 2, 3, 1.6], tint: [1, 1, 1] },

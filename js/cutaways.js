@@ -1,4 +1,4 @@
-import {THREE, M, V, RoundedBoxGeometry, add, std, canvasTex, tube, sm, lin} from './kit.js';
+import {batchDisplay, THREE, M, V, RoundedBoxGeometry, add, std, canvasTex, tube, sm, lin} from './kit.js';
 
 // Illustrative component layouts, in the models' local centimetres.
 function circuit(w,h) {
@@ -31,7 +31,7 @@ function circuit(w,h) {
     socket.rotation.x=Math.PI/2; socket.position.set((i%2?1:-1)*.39*w,(i<2?1:-1)*.41*h,.16);
   }
   for(let i=0;i<6;i++)add(new THREE.BoxGeometry(w*.057,h*.063,.17),i%2?M.alu:M.chip,board).position.set((i-2.5)*w*.09,-.31*h,.2);
-  return board;
+  return batchDisplay(board);
 }
 
 export function wheelLayers(rot,plate,backing) {
@@ -41,7 +41,7 @@ export function wheelLayers(rot,plate,backing) {
     (part===plate || part.geometry?.type==='CapsuleGeometry'?front:controls).add(part);
   }
   const board=circuit(13.4,16.5);
-  rot.add(front,controls,board);
+  rot.add(batchDisplay(front),batchDisplay(controls),board);
   const harness=new THREE.Group();board.add(harness);
   for(let i=0;i<4;i++){
     const x=-2.4+i*.39;

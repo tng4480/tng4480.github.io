@@ -23,14 +23,14 @@ export function makeFlight(scene,quad,props,clone) {
     scene.add(cloud);
     return cloud;
   });
-  const wake = new THREE.Group();
   const dust = new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,depthWrite:false,side:THREE.DoubleSide});
-  for(let i=0;i<84;i++){
-    const fragment=new THREE.Mesh(new THREE.PlaneGeometry(.16+.29*hash(i),.12+.15*hash(i+29)),dust);
-    wake.add(fragment);
-  }
+  dust.forceSinglePass=true;
+  const wake=new THREE.InstancedMesh(new THREE.PlaneGeometry(),dust,84);
+  wake.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  wake.frustumCulled=false;
+  const fragment=new THREE.Object3D();
   scene.add(wake,flyby);
-  return (cam,u,air,quadStart,spinUp,seconds,portrait)=>{
+  const draw=(cam,u,air,quadStart,spinUp,seconds,portrait)=>{
     const sky=band(u,air-.51,air-.14,air+.33,quadStart-.38);
     clouds.forEach((cloud,i)=>{
       cloud.visible=sky>.001;
@@ -58,12 +58,18 @@ export function makeFlight(scene,quad,props,clone) {
     wake.visible=spinUp>0 && spinUp<1;
     if(!wake.visible)return;
     dust.opacity=band(spinUp,0,.18,.72,1);
-    wake.children.forEach((o,i)=>{
+    for(let i=0;i<wake.count;i++){
       const t=lin(spinUp,hash(i+24)*.29,1), angle=i*2.4, radius=9+(13+hash(i*5)*28)*t;
-      o.position.set(Math.cos(angle)*radius,.2+Math.max(0,1-t*3)*5+Math.sin(t*Math.PI)*(4+hash(i+8)*11),Math.sin(angle)*radius);
-      o.rotation.set(t*11+i,angle,t*19);
-    });
+      fragment.position.set(Math.cos(angle)*radius,.2+Math.max(0,1-t*3)*5+Math.sin(t*Math.PI)*(4+hash(i+8)*11),Math.sin(angle)*radius);
+      fragment.rotation.set(t*11+i,angle,t*19);
+      fragment.scale.set(.16+.29*hash(i),.12+.15*hash(i+29),1);
+      fragment.updateMatrix();
+      wake.setMatrixAt(i,fragment.matrix);
+    }
+    wake.instanceMatrix.needsUpdate=true;
   };
+  draw.wake=wake;
+  return draw;
 }
 
 // A soft projected silhouette on the road precedes the airframe entering

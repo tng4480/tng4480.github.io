@@ -31,7 +31,7 @@ export function createAnima(environment) {
       (portrait ? .51 : .83)-event.clientY/innerHeight*2);
   });
   $('gl').addEventListener('pointerleave',()=>pointer.set(0,0));
-  return (renderer, alpha, progress, time, portrait, reduced, sweep, handingOff, match)=>{
+  const draw=(renderer, alpha, progress, time, portrait, reduced, sweep, handingOff, match)=>{
     demo.hidden=alpha===0 && !handingOff;
     if (handingOff && !alpha) demo.style.opacity=0;
     const arriving=match>=.5 && match<1;
@@ -76,4 +76,10 @@ export function createAnima(environment) {
     }
 
   };
+  draw.preload=async renderer=>{
+    await renderer.compileAsync(scene,camera);
+    model ??= buildVoiceModel(environment);
+    await model.preload(renderer);
+  };
+  return draw;
 }

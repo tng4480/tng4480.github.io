@@ -2,19 +2,20 @@ import { bridgeText } from './bridges.js';
 import { makeFlight, passShadow } from './flight.js';
 import { exhibition } from './finale.js';
 import { createTour } from './tour.js';
+import { buildVoiceModel } from './voice-model.js';
 import { createAnima } from './anima.js';
 // 19-site · hello → Hardware → Software → huggingbox → the showcase (small projects and prizes) → CU Robotics → contact. One studio, one scroll.
 // The page position u is measured in screens (1 = one viewport of scrolling). Everything is a pure function of u,
 // except prop spin, hover drift and sensor grain, which run on a clock while they're on screen.
-import { THREE, M, std, add, blob, V, clamp, lin, sm, smr, eio, ein, eout, mix, band, hash, $, canvasTex, RoundedBoxGeometry, flatGeo, rrectPts } from './kit.js';
-import { makeFlow, makeTitle, navigation, clickSound, lightWheel } from './exhibition.js';
+import { batchDisplay, THREE, M, std, add, blob, V, clamp, lin, sm, smr, eio, ein, eout, mix, band, hash, $, canvasTex, RoundedBoxGeometry, flatGeo, rrectPts } from './kit.js';
+import { makeFlow, makeTitle, navigation, lightWheel } from './exhibition.js';
 import { buildSimWheel, WHEEL_H } from './simwheel.js';
 import { buildBike, setBike, BIKE, RW } from './bike.js';
 import { buildPhone, drawPhone } from './phone.js';
 import { buildPlane, setPlane, SPAN, CUT_Z } from './plane.js';
 import { scaleG, S_H, S_TOP, drawLCD, quad, quadBody, props, bladeMat, discMat } from './quad.js';
 import { meter, drums, IDX, E_LOCAL, MW, MH, MD, PLH } from './meter.js';
-import { buildSoftware, setCalendar, drawPage, setPageChips, DESK, TAB, AT, RB, BLOCKS, PRINTER, REQUESTS, routePts, HOP, CZ, TRAY_SLOT, CARD, PG, RSVP_WORDS, CAL, STAMP_AT } from './desk.js';
+import { buildRouter, buildPage, buildSoftware, setCalendar, drawPage, setPageChips, DESK, TAB, AT, RB, BLOCKS, PRINTER, REQUESTS, routePts, HOP, CZ, TRAY_SLOT, CARD, PG, RSVP_WORDS, CAL, STAMP_AT } from './desk.js';
 import { LK, PAL, restyle, applySweep, setSweep, invalidateSweep } from './look.js';
 import { buildLaptop, drawHB, LAP } from './laptop.js';
 import { buildShowcase, ITEMS, TIERS, SHOW } from './showcase.js';
@@ -152,7 +153,7 @@ setSweep([
 // ------------------------------------------------------------------ renderer + studio
 const canvas = $('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = LK.tone;
 renderer.toneMappingExposure = LK.exposure;
@@ -164,6 +165,8 @@ renderer.autoClear = false;
 const SWEEP = new THREE.Color(LK.sweep);
 const scene = new THREE.Scene();
 scene.background = SWEEP.clone();
+// Update only the sets used by the current shot, once for both cameras.
+scene.matrixWorldAutoUpdate = false;
 scene.fog = new THREE.Fog(SWEEP.clone(), LK.fog[0], LK.fog[1]);
 {
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -174,6 +177,7 @@ scene.fog = new THREE.Fog(SWEEP.clone(), LK.fog[0], LK.fog[1]);
   const [s1, s2, s3, s4, s5] = E.soft; soft(36, 24, -30, 38, 22, s1); soft(9, 44, 46, 14, -18, s2); soft(70, 14, 0, 50, -6, s3); soft(50, 18, 10, 22, -48, s4); soft(30, 12, 30, 6, 40, s5);
   scene.environment = pmrem.fromScene(env, 0.015).texture; pmrem.dispose();
 }
+let floorMesh;
 const cycM = new THREE.MeshStandardMaterial({ color: LK.sweep, roughness: LK.cycRough, envMapIntensity: LK.cycEnv });
 { // cyclorama: a long floor sweeping up into the back wall
   const prof = []; const R = 420, zf = 9000, zw = -1300;
@@ -185,11 +189,11 @@ const cycM = new THREE.MeshStandardMaterial({ color: LK.sweep, roughness: LK.cyc
   // wound facing up, so the floor is lit and takes the key's shadows
   for (let i = 0; i < prof.length - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, cycM); m.receiveShadow = true; scene.add(m);
+  floorMesh = new THREE.Mesh(g, cycM); floorMesh.receiveShadow = true; scene.add(floorMesh);
 }
 const hemi = new THREE.HemisphereLight(LK.hemi[0], LK.sweep, LK.hemi[1]); scene.add(hemi);
 const key = new THREE.DirectionalLight(...LK.key);
-key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
 key.shadow.radius = LK.shadowRadius; key.shadow.blurSamples = LK.shadowSamples; key.shadow.bias = -0.0006;
 key.shadow.camera.near = 10; key.shadow.camera.far = 1400;
 scene.add(key, key.target);
@@ -241,6 +245,10 @@ let roadM = null, roadSet, finale;
 
 // ------------------------------------------------------------------ sets
 // quad + scale
+// The four rotating propellers stay separate from the rigid airframe.
+for(const {spin} of props) spin.visible=false;
+batchDisplay(quadBody);
+for(const {spin} of props) spin.visible=true;
 scene.add(scaleG, quad);
 const quadBlob = blob(26, 26, scene, S_TOP + 0.02);
 // meter by the roadside
@@ -382,7 +390,7 @@ function riderAt(u) {
 
 // ------------------------------------------------------------------ hello: the family shot
 let shadowPass, flight, flow, title, testTime = 2, steer = 0, aim = 0, spin = 0;
-const HELLO_CAM = pose(FAM.w(V(-30, 296, 973)), FAM.w(V(-26, 72, -20)), 16, 0);
+const HELLO_CAM = pose(FAM.w(V(-30, 296, 973)), FAM.w(V(-26, 65, -20)), 16, 0);
 // ------------------------------------------------------------------ sim wheel
 const wheelSplit = u=>smr(lin(u,1.32,1.51))*(1-smr(lin(u,1.51,1.72)));
 const lockSplit = u=>smr(lin(u,4.06,4.16))*(1-smr(lin(u,4.16,4.32)));
@@ -540,7 +548,6 @@ function chapterCam(s, st) {
 const FEED_FOV_Q = 72, FEED_FOV_E = 52;
 function feedState(s, st) {
   const f = { pos: V(), look: V(), fov: FEED_FOV_Q, mode: 0, glitch: 0, expo: 1, roll: 0 };
-  quad.updateMatrixWorld(true);
   const mount = quad.userData.camMount;
   const mp = mount.getWorldPosition(V()), md = V(0, 0, -1).applyQuaternion(mount.getWorldQuaternion(new THREE.Quaternion()));
   if (s < T.follow) {
@@ -589,23 +596,71 @@ function rawRead(s, k) {
 const fmtRead = (arr) => arr.slice(0, 5).map((c) => (c.bad ? `<span class="bad">${c.ch}</span>` : c.ch)).join('') + '.' + arr.slice(5).map((c) => (c.bad ? `<span class="bad">${c.ch}</span>` : c.ch)).join('');
 
 // ------------------------------------------------------------------ software: Anima → Ergoflow → tldr on one desk (built lazily, desk-local coordinates)
+const galleryRouter = buildRouter();
 let SW = null, swPending = false;
 const NOOBJ = new THREE.Object3D(); NOOBJ.visible = false;
 const dk = (v) => DK.w(v);
 function ensureSW() {
   if (SW) return;
-  SW = buildSoftware(); SW.root.position.copy(DK.o); scene.add(SW.root); SW.root.updateMatrixWorld(true);
-  SW.ghostMats = []; SW.ghost.traverse((o) => { if (o.material && !SW.ghostMats.some(([m]) => m === o.material)) SW.ghostMats.push([o.material, o.material.opacity]); });
+  SW = buildSoftware(galleryRouter); SW.root.position.copy(DK.o); scene.add(SW.root); SW.root.updateMatrixWorld(true);
   // huggingbox's laptop takes the empty end of the desk
   SW.laptop = buildLaptop(); SW.laptop.position.copy(AT_LAP); SW.laptop.rotation.y = -0.2; SW.root.add(SW.laptop);
   restyle(SW.root); invalidateSweep();
-  try { renderer.compile(SW.root, cam); } catch (e) { /* compiled on first draw instead */ }
+  SW.root.visible=false;
+  if(uC<NT.toRob[0]) preload(()=>renderer.compileAsync(SW.root,cam,scene));
 }
 const AT_LAP = V(286, 74, 4);
 // ------------------------------------------------------------------ after the desk: the showcase, CU Robotics, and the light table (built lazily)
 const ROB_O = V(360, 0, -540), SHOW_O = V(760, 0, -520);   // the desk, then CU Robotics, then the showcase: close enough that each crane keeps the next set in view
 const so = (v) => SHOW_O.clone().add(v), ro = (v) => ROB_O.clone().add(v);
 let SHOWC = null, SOC = null, morePending = false;
+function prepareFinale(){
+  if(!finale && SW && SOC) {
+    finale=exhibition({scene,origin:SHOW_O,clone:cloneStatic,software:SW,robotics:SOC,quad,meter,props});
+    if(uC<NT.toRob[0]) preload(()=>renderer.compileAsync(finale.hall,cam,scene));
+    warmExhibits([title.mesh,finale.hall,SOC.g,SHOWC.root]);
+  }
+}
+
+// Some drivers defer shader setup and buffer uploads until the first draw.
+// Use the same lighting and output as the live camera, with an empty scissor
+// so the warm-up never changes a pixel or touches the live shadow map.
+let warmStage=null;
+function warmExhibits(roots) {
+  if(uC>=NT.toContact[0]) return;
+  const stage=new THREE.Scene(), parts=[];
+  stage.environment=scene.environment;
+  stage.fog=scene.fog;
+  for(const light of scene.children) if(light.isLight) stage.add(light.clone());
+  for(const root of roots) root.traverse(o=>{
+    if(!o.isMesh && !o.isSprite) return;
+    const copy=o.isSprite ? new THREE.Sprite(o.material) : new THREE.Mesh(o.geometry,o.material);
+    copy.frustumCulled=false;
+    copy.receiveShadow=o.receiveShadow;
+    parts.push(copy);
+  });
+
+  warmStage={stage,parts};
+  lastU=-1;
+  invalidate();
+}
+function warmBatch(u) {
+  if(!warmStage) return;
+  if(u>=NT.toContact[0]) { warmStage=null; return; }
+  const {stage,parts}=warmStage;
+  const batch=parts.splice(0,36);
+  stage.add(...batch);
+  renderer.setScissor(0,0,0,0);
+  renderer.setScissorTest(true);
+  renderer.shadowMap.needsUpdate=false;
+  try {
+    renderer.render(stage,cam);
+  } finally {
+    renderer.setScissorTest(false);
+    stage.remove(...batch);
+  }
+  if(!parts.length) warmStage=null;
+}
 function ensureMore() {
   if (SHOWC) return;
   SHOWC = buildShowcase(); SHOWC.root.position.copy(SHOW_O); scene.add(SHOWC.root);
@@ -615,6 +670,11 @@ function ensureMore() {
   SOC.envMats = []; SOC.g.traverse((o) => { if (o.material && 'envMapIntensity' in o.material && !SOC.envMats.some(([m]) => m === o.material)) SOC.envMats.push([o.material, o.material.envMapIntensity]); });
   SHOWC.layout(W / H < 1.2);
   buildShelfCaps();
+  if(uC<NT.toRob[0]) {
+    preload(()=>renderer.compileAsync(SOC.g,cam,scene));
+    preload(()=>renderer.compileAsync(SHOWC.root,cam,scene));
+  }
+  (window.requestIdleCallback || setTimeout)(prepareFinale);
   lastU = -1;
 }
 // the showcase: which model is open (-1: none), how far the camera has moved in (ok 0..1), and its animation (t 0..1)
@@ -659,7 +719,6 @@ const panes=[...$('copyHb').querySelectorAll('.fact')];
 function playMechanism(id, seconds) {
   if(MV.busy || MV.mot) return;
   replay={id,seconds,stop:STOPS[MV.at].id,elapsed:RM.matches ? seconds : 0};
-  clickSound(); lastU=-1; invalidate();
 }
 $('routeDemo').onclick=()=>playMechanism('route',5.4);
 $('burst').onclick=()=>playMechanism('burst',4.85);
@@ -754,7 +813,6 @@ const PAGE_C = () => BOARD(V(BLOCKS[PRINTER].x, 0, PAGE_Z()));
 const BEFORE_DX = () => (W / H < 1.2 ? -15 : -16.4);   // the print-out's top sheet slides this far left and stays as printed
 const beforeK = (u) => sm(lin(u, ST.print[1] + 0.02, ST.sink[0] + 0.04));
 function updateSW(u) {
-  SW.tablet.visible = SW.ghost.visible = false;
   SW.router.g.visible = u<ST.sink[0]-.05;
   const routing = replay?.id==='route';
   const at = routing ? mix(ST.r[0][0],ST.r[2][1]+.1,replay.elapsed/replay.seconds) : u;
@@ -902,10 +960,10 @@ function baseCamera(u, st) {
   const WHEEL_REST = pose(wc.clone().addScaledVector(wn, portrait ? 96 : 150).add(V(0, 15, 0)).addScaledVector(FAM.f, -36), wc.clone(), 16, portrait ? .12 : .19);
   if (u < TL.wheelRest[0]) {
     // Open on the whole exhibition. The higher portrait angle separates
-    // the back row from the plinths while keeping all six exhibits in view.
+    // the back row from the plinths while keeping the exhibits in view.
     const hero = portrait
       ? pose(FAM.w(V(440,620,692)),FAM.w(V(-24,42,-12)),16*Math.max(1,.5*H/W,W/H*1.3),0)
-      : {...HELLO_CAM, fov:16*Math.max(1,1.53*H/W)};
+      : {...HELLO_CAM, fov:16.6*Math.max(1,1.57*H/W)};
     return lerpPose(hero, WHEEL_REST, smr(lin(u, .08, TL.wheelRest[0])));
   }
   if (u < TL.hub) {
@@ -1030,6 +1088,34 @@ function drawHandoff(u) {
 }
 const animaStops = STOP_DEFS.filter(s=>['animaIn','anima','agent'].includes(s.id));
 const drawAnima = createAnima(scene.environment);
+
+// Schedule one group at a time, after paint. The feed needs linear-output
+// shaders, distinct from the same materials drawn to the sRGB canvas.
+let pending=Promise.resolve();
+function preload(task) {
+  pending=pending.then(()=>new Promise(resolve=>{
+    if(window.requestIdleCallback) requestIdleCallback(()=>resolve(),{timeout:500});
+    else setTimeout(resolve,32);
+  })).then(task).catch(error=>console.warn('Scene preload failed',error));
+}
+function prepareTour() {
+  for(const obj of [wheelSet,bike,phones,plane,quad,meter,flight.wake]) preload(()=>renderer.compileAsync(obj,cam,scene));
+  preload(()=>renderer.compileAsync(postScene,postCam));
+  const linear=new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType});
+  for(const obj of [bike,meter,roadSet,scaleG,floorMesh,flight.wake]) {
+    preload(()=>{
+      const previous=renderer.getRenderTarget();
+      try {
+        renderer.setRenderTarget(linear);
+        return renderer.compileAsync(obj,feedCam,scene);
+      } finally {
+        renderer.setRenderTarget(previous);
+      }
+    });
+  }
+  preload(()=>linear.dispose());
+  preload(()=>drawAnima.preload(renderer));
+}
 const COPY = [
   { el: $('copyHello'), b: [-1, -1, 0.12, TL.helloOut + 0.05], y: -24 },
   { el: $('copyWheel'), b: [TL.wheelIn - 0.05, TL.wheelIn + 0.12, TL.wheelRest[1] + 0.05, TL.wheelRest[1] + 0.2], y: 24 },
@@ -1092,6 +1178,15 @@ function setVis(u) {
   // the family's bike rolls back out of the push-in (kickstand up, wheels turning), so it leaves the frame by the left
   // edge before the wheel's copy comes in, instead of standing over it and vanishing
   if (fam.visible) {
+    // Clear the sightline to the wheel before the camera reaches the stand.
+    const spread=smr(lin(u,.25,.75));
+    for (const item of famItems) if(item.wide){
+      const [x,z,yaw,anchorX=0]=W/H<1.2 ? item.tall : item.wide;
+      item.obj.position.copy(FAM.w(V(x+Math.sign(x)*spread*175,0,z)));
+      item.obj.visible=spread<1;
+      item.obj.rotation.y=FAM.yaw+yaw;
+      item.cap.x=anchorX;
+    }
     const r = FAM_ROLL * eio(lin(u, 0.4, 0.9)), kick = 1 - sm(lin(u, 0.36, 0.44));
     if (r !== famBike.userData.roll || kick !== famBike.userData.kickK) {
       famBike.userData.roll = r; famBike.userData.kickK = kick;
@@ -1106,12 +1201,11 @@ function setVis(u) {
   plane.visible = near(TL.glide[0] - 0.05, TL.take[1] + 0.02);
   scaleG.visible = near(TL.take[0] - 0.2, Q0 + 0.5 * QLEN);
   meter.visible = u > Q0 + 0.2 * QLEN && u < ST.match[1];
-  // the software desk is built in idle time while the quad chapter plays, or at once on a jump
-  if (!SW && !swPending && u > Q0 + 0.25 * QLEN) { swPending = true; (window.requestIdleCallback || setTimeout)(() => { ensureSW(); lastU = -1; invalidate(); }); }
+  // Build later sets during a reading pause, with a synchronous fallback for jumps.
+  if (!SW && !swPending && !MV.mot && u >= TL.wingRest) { swPending = true; (window.requestIdleCallback || setTimeout)(() => { ensureSW(); lastU = -1; invalidate(); }); }
   if (!SW && u > S0 - 0.6) ensureSW();
   if (SW) SW.root.visible = u >= ST.lift[0] && u < NT.toRob[1] - 0.1;
-  // the showcase, the society and the light table: built in idle time while Ergoflow plays (or at once on a jump)
-  if (!SHOWC && !morePending && u > ST.r[0][0]) { morePending = true; (window.requestIdleCallback || setTimeout)(() => { ensureMore(); lastU = -1; invalidate(); }); }
+  if (!SHOWC && !morePending && !MV.mot && u >= ST.note[0]) { morePending = true; (window.requestIdleCallback || setTimeout)(() => { ensureMore(); lastU = -1; invalidate(); }); }
   if (!SHOWC && u > X0 - 0.4) ensureMore();
   if (SHOWC) {
     SHOWC.root.visible = u > NT.toShow[0] - 0.1 || SCX.open >= 0;
@@ -1119,7 +1213,7 @@ function setVis(u) {
   }
   // stream the feed's render target in and out
   const wantRT = u > Q0 - 1.2 && u < S0+.15;
-  if (wantRT && !feedRT) feedRT = new THREE.WebGLRenderTarget(Math.round(Math.min(800, W * 0.5)), Math.round(Math.min(800, W * 0.5) * H / W), { type: THREE.HalfFloatType, samples: 4 });
+  if (wantRT && !feedRT) feedRT = new THREE.WebGLRenderTarget(Math.round(Math.min(800, W * 0.5)), Math.round(Math.min(800, W * 0.5) * H / W), { type: THREE.HalfFloatType, samples: 0 });
   if (!wantRT && feedRT) { feedRT.dispose(); feedRT = null; }
 }
 
@@ -1192,12 +1286,11 @@ function render(u) {
     pl.roll+=bank*(.28+.09*Math.sin(clock*1.4));
     pl.pos.y+=bank*3*Math.sin(clock*1.8);
     plane.position.copy(pl.pos); plane.rotation.order = 'YZX'; plane.rotation.set(pl.roll, pl.yaw, pl.pitch);
-    setPlane(plane, { ...pl, dt: 0.016 });
-    if (pl.prop > 0) plane.userData.spinA += 0.9; // spinning
+    setPlane(plane, { ...pl });
+    if (pl.prop > 0) plane.userData.prop.rotation.x=clock*110;
   }
   // ---------------- quad chapter
   const st = quadState(clamp(s, 0, 1));
-  const inQ = u > Q0 - 0.6;
   const hov = st.air ? 1 : 0;
   quad.position.copy(st.pos);
   quad.position.y += hov * (0.35 * Math.sin(clock * 2.3) + 0.2 * Math.sin(clock * 3.7)) * sm(lin(s, T.lift, T.lift + 0.03));
@@ -1212,7 +1305,7 @@ function render(u) {
   if (Math.abs(st.pos.x) > 11 || Math.abs(st.pos.z + 1.6) > 7.5) quadBlob.position.y = 0.05;
   const bs = 26 + hq * 0.9; quadBlob.scale.set(bs / 26, bs / 26, 1); quadBlob.material.opacity = 0.85 * Math.exp(-hq / 22) * (quad.visible ? 1 : 0);
   const g = readingAt(clamp(s, 0, 1), st);
-  if (inQ) { drawLCD(g.toFixed(1)); $('gNum').textContent = g.toFixed(1); $('gBar').style.width = (g / 300 * 100).toFixed(2) + '%'; }
+  if (scaleG.visible) { drawLCD(g.toFixed(1)); $('gNum').textContent = g.toFixed(1); $('gBar').style.width = (g / 300 * 100).toFixed(2) + '%'; }
   const val = trueReading(s), dv = drumValues(val).out;
   drums.forEach((d, i) => { d.rotation.x = Math.PI * 2 * (dv[i] % 10 + 0.5) / 10; });
   const gl = band(s, T.hand, T.hand + 0.01, T.outA, T.outA + 0.04), gp = (s - T.hand) * 40;
@@ -1225,7 +1318,7 @@ function render(u) {
   if (SCX.open >= 0 && (u < NT.toShow[0] || u > NT.toContact[1])) { SCX.open = -1; SCX.dir = 0; SCX.ok = 0; SCX.t = 0; }
   updateMore(u);
   roadSet.visible=closing<.1 && (u<TL.air-.2 || u>TL.air+.33);
-  if (closing && !finale) finale=exhibition({scene,origin:SHOW_O,clone:cloneStatic,software:SW,robotics:SOC,quad,meter,props});
+  if (closing && !finale) prepareFinale();
   if (closing) finale(closing,RM.matches?0:clock,W/H<1.2);
 
   // ---------------- camera
@@ -1286,13 +1379,18 @@ function render(u) {
     poolL.position.lerp(centre.add(V(0,260,-100)),spotlight);
     poolL.target.updateMatrixWorld();
   }
-  renderer.shadowMap.needsUpdate = true;
+  const studio = match<.5 || (u>=ST.lift[0] && voice<1);
+  if(studio) {
+    for(const child of scene.children) if(child.visible) child.updateMatrixWorld();
+  }
+  renderer.shadowMap.needsUpdate = studio;
 
   renderer.setRenderTarget(null); renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); renderer.clear();
   const card = cardRect(clamp(s, -1, 2), W, H);
   const cardOn = u > Q0-.45 && feedRT && feedOut<1;
   const feedF = cardOn ? feedState(clamp(s,0,1),st) : null;
-  if ((match<.5 || u>=ST.lift[0]) && voice < 1 && !(cardOn && card.k > 0.999)) renderer.render(scene, cam);
+  if (studio && !(cardOn && card.k > 0.999)) renderer.render(scene, cam);
+  if(studio && warmStage && !MV.mot && u>=ST.lift[0]) warmBatch(u);
 
   // ---------------- the feed card (quad camera → full screen → ESP32 camera → card)
   const cardEl = $('card'), hud = $('hud');
@@ -1309,6 +1407,7 @@ function render(u) {
     const qv = quad.visible; quad.visible = false;
     const rv = meter.userData.rig.visible; meter.userData.rig.visible = f.mode < 0.5;
     const mv = meter.visible; meter.visible = true;
+    if(!mv) meter.updateMatrixWorld();
     renderer.setRenderTarget(feedRT); renderer.clear(); renderer.render(scene, feedCam);
     quad.visible = qv; meter.userData.rig.visible = rv; meter.visible = mv;
     renderer.setRenderTarget(null);
@@ -1406,7 +1505,6 @@ function render(u) {
     L.el.setAttribute('aria-hidden', a < .01);
     const o = L.obj();
     if (a < 0.01 || !o.visible) { L.el.style.opacity = 0; continue; }
-    o.updateMatrixWorld(true);
     const pl0 = typeof L.p === 'function' ? L.p() : L.p;
     const [x, y, z] = project(o.localToWorld(pl0.clone()));
     if (z > 1) { L.el.style.opacity = 0; continue; }
@@ -1446,7 +1544,6 @@ function render(u) {
   famItems.forEach((f, i) => {
     const el = famEls[i]; if (!el) return;
     el.hidden = famA < .01; el.disabled = famA < .5; if (famA < 0.01) { el.style.opacity = 0; el.style.pointerEvents = 'none'; return; }
-    f.capObj.updateMatrixWorld(true);
     const [x, y] = project(f.capObj.localToWorld(f.cap.clone()));
     el.style.opacity = famA; el.style.pointerEvents = famA > 0.5 ? 'auto' : 'none'; el.style.left = x + 'px'; el.style.top = y + 'px';
   });
@@ -1504,7 +1601,7 @@ function render(u) {
   shelfEls.forEach((el, i) => {
     const tk = tierK(u), a = shA * ringOn(u, i) * (!SHOWC.narrow ? 1 : ITEMS[i].tier ? sm(lin(tk, 0.5, 1)) : 1 - sm(lin(tk, 0, 0.5)));   // phones: only the framed tier's tags
     if (a < 0.01) { if (el.style.visibility !== 'hidden') fade(el, 0); return; }
-    const sl = SHOWC.slots[i]; sl.g.updateMatrixWorld(true);
+    const sl = SHOWC.slots[i];
     const [x, y] = project(sl.g.localToWorld(sl.tag.clone()));
     el.style.left = x + 'px'; el.style.top = y + 'px'; fade(el, a); el.style.pointerEvents = a > 0.5 ? 'auto' : 'none'; el.classList.toggle('hov', SCX.hover === i);
   });
@@ -1585,21 +1682,37 @@ function render(u) {
   const qc = new THREE.Group(); { const sc = cloneStatic(scaleG), qd = cloneStatic(quad); qd.position.copy(P0); qd.rotation.y = YAW0 + 0.5; qc.add(sc, qd); }
   const mc = cloneStatic(meter); mc.position.set(0, 0, 0); mc.rotation.set(0, 0, 0);
   const pc = new THREE.Group(); { const p = cloneStatic(plane), s = cloneStatic(stands); p.position.copy(PLANE_REST); p.rotation.set(0, 0, 0); s.position.set(0, 0, 0); s.rotation.set(0, 0, 0); pc.add(p, s); }
-  const ph = new THREE.Group(); { const a = cloneStatic(phoneA), b = cloneStatic(phoneB); a.position.set(-5, 0, 0); b.position.set(5, 0, 0); ph.add(a, b); }
-  const riser = (w, h, d) => { const g = new THREE.Group(); add(new RoundedBoxGeometry(w, h, d, 3, 1.2), M.plinth, g).position.y = h / 2; blob(w * 1.6, d * 1.7, g, 0.06, 0.8); g.userData.dims = [w, h, d]; return g; };
+  const riser = (w, h, d) => { const g = new THREE.Group(); add(new RoundedBoxGeometry(w, h, d, 3, 1.2), M.plinth, g).position.y = h / 2; blob(w * 1.6, d * 1.7, g, 0.06, 0.8).raycast=()=>{}; g.userData.dims = [w, h, d]; return g; };
   // each tag sits on its own model: on the front face of its riser (a plaque), or on the bike's frame
   const onRiser = (r) => ({ capObj: r, cap: V(0, r.userData.dims[1] * 0.5, r.userData.dims[2] / 2 + 0.6) });
   const tagOn = (o) => Object.assign(famItems[famItems.length - 1], o);
   // bike at the back left, wing at the back right, the wheel in front, small things on risers
   famPut(famBike, V(-112, 0, -95), 0.12, 'qbikes', 'QBikes'); tagOn({ capObj: famBike, cap: V(6, 46, 0) });
-  const pR = riser(60, 22, 60); famPut(pR, V(118, 0, -70), 0.3, null, null); famItems.pop();
-  pc.position.y = 30; pc.scale.setScalar(1); famPut(pc, V(118, 22, -70), 0.75, 'wing', 'Fixed wing', 22); tagOn(onRiser(pR));
-  const qR = riser(38, 40, 32); famPut(qR, V(70, 0, 40), 0.1, null, null); famItems.pop();
-  famPut(qc, V(70, 40, 40), 0.3, 'quad', 'Quad', 40); tagOn(onRiser(qR));
-  const mR = riser(38, 14, 30); famPut(mR, V(-74, 0, 52), 0, null, null); famItems.pop();
-  famPut(mc, V(-74, 14, 52), -0.35, 'melete', 'Melete', 14); tagOn(onRiser(mR));
-  const hR = riser(36, 30, 20); famPut(hR, V(-152, 0, 40), 0, null, null); famItems.pop();
-  famPut(ph, V(-152, 30, 40), 0.15, 'qbikes', 'QBikes app', 30); tagOn(onRiser(hR));
+  // Give the software projects their own working objects in the opening collection.
+  const voice=buildVoiceModel(scene.environment,true);
+  voice.trace(2.8);
+  const laptop=buildLaptop();
+  laptop.userData.scr.position.z+=.11;
+  drawHB(laptop,{find:1,dl:1,run:1,tune:1});
+  const page=buildPage();
+  drawPage(page,1);setPageChips(page,1);
+  page.rotation.x=.54;
+  galleryRouter.indicate(0);
+  function exhibit(obj,id,label,scale,dims,wide,tall) {
+    const stand=riser(...dims);
+    obj.scale.setScalar(scale);
+    obj.position.set(0,dims[1]+(obj===page?8:0),0);
+    stand.add(batchDisplay(obj));
+    famPut(stand,V(),0,id,label);
+    tagOn({...onRiser(stand),wide,tall});
+  }
+  exhibit(pc,'wing','Fixed wing',1,[60,22,60],[134,-150,.1,-13],[118,-70,.75]);
+  exhibit(qc,'quad','Quad',1,[38,40,32],[63,40,.3],[70,40,.3]);
+  exhibit(mc,'melete','Melete',1,[38,14,30],[-107,52,-.35],[-68,48,.12]);
+  exhibit(voice.model,'animaIn','Anima',1.12,[72,38,32],[-190,60,.28],[-160,27,.42]);
+  exhibit(cloneStatic(galleryRouter.g),'ergoflow','Ergoflow',.76,[62,48,36],[54,-125,-.18],[20,-135,.28]);
+  exhibit(laptop,'hb','huggingbox',1.65,[56,24,41],[130,55,-.3],[22,111,.24]);
+  exhibit(page,'tldr','tldr',1.55,[32,18,34],[-56,68,.23],[-56,119,.56]);
   famItems.push({ obj: wheelSet, id: 'wheel', label: 'Sim wheel', capObj: wheelSet, cap: V(0, 44, 6.6) });
   const box = $('fam');
   famItems.forEach((f) => { const b = document.createElement('button'); b.className = 'famcap mono'; b.innerHTML = '<span>'+f.label+'</span>'; b.addEventListener('click', () => jump(f.id)); box.appendChild(b); famEls.push(b); });
@@ -1632,9 +1745,10 @@ function tick(now) {
   if (!held) uC = uT = curU();
   const scBusy = scStep(dt);
   const anim = animating(uC) || scBusy;
-  if (moving || anim || uC !== lastU) {
-    if (moving || scBusy || now - lastDraw > 32 || uC !== lastU) {
-      clock += anim ? (tour.playing ? dt : Math.max(dt, (now-lastDraw)/1000 || dt)) : 0;
+  const warming=warmStage && uC>=ST.lift[0] && !tour.paused && !MV.mot;
+  if (moving || anim || warming || uC !== lastU) {
+    if (moving || warming || scBusy || now - lastDraw >= 15 || uC !== lastU) {
+      clock += anim && !tour.paused ? Math.min(.06, (now-lastDraw)/1000)*tour.rate : 0;
       const st = quadState(clamp(qs(uC), 0, 1)), w = 30 * st.rpm;
       for (const p of props) p.spinA = (p.spinA || 0) + p.dir * w * Math.min(0.05, (now - lastDraw) / 1000 || dt);
       const t0 = performance.now(); render(uC); perf.cpu.push(performance.now() - t0); if (perf.last) perf.gap.push(now - perf.last); perf.last = now; if (perf.cpu.length > 4000) { perf.cpu.shift(); perf.gap.shift(); }
@@ -1643,7 +1757,7 @@ function tick(now) {
   }
 
   tour.update(dt,STOPS[MV.at].id, MV.busy || MV.mot || held);
-  const again = moving || anim || tour.playing || MV.mot;
+  const again = moving || anim || warming || tour.playing || MV.mot;
   raf = again ? requestAnimationFrame(tick) : 0; if (!again) last = 0;
 }
 function invalidate() { if (!raf && !document.hidden) raf = requestAnimationFrame(tick); }
@@ -1744,7 +1858,6 @@ function advance(dt) {   // true while anything moves
 function step(dir) {
   tour.manual();
   if ($('index').open) return;
-  clickSound(dir>0?780:560);
   if (MV.busy) return;
   held = false;
   if (SCX.open >= 0 && SCX.dir > 0) { scClose(); return; }
@@ -1793,7 +1906,6 @@ function crossTo(i, D = 0.6) {
 }
 function jumpTo(i) {
   tour.manual();
-  clickSound();
   if (i == null || i < 0 || MV.busy) return;
   held = false; MV.queued = 0;
   if (SCX.open >= 0) scClose();
@@ -1879,7 +1991,9 @@ addEventListener('keydown', (e) => {
 });
 
 function resize() {
-  W = innerWidth; H = innerHeight; renderer.setSize(W, H, false);
+  W = innerWidth; H = innerHeight;
+  // Bound fill cost on high-density displays without undersampling phones.
+  renderer.setDrawingBufferSize(W,H,Math.min(devicePixelRatio,1.5,Math.sqrt(2200000/(W*H))));
   const nar = W / H < 1.2;
   if (nar !== TLN.narrow) {   // phones have their own stops and stretches: keep the same stop (or the same u)
     const target = STOPS[MV.mot?.to ?? MV.at];
@@ -1911,7 +2025,7 @@ function shelfHit(e) {
   return best;
 }
 function testLights() {
-  testTime = 0; clickSound(1200); invalidate();
+  testTime = 0; invalidate();
 }
 $('pitch').oninput=()=>{
   tour.manual();
@@ -1936,14 +2050,14 @@ $('openFirst').onclick=()=>{
 };
 $('itReplay').onclick=()=>{
   if(SCX.open<0 || SCX.dir<0)return;
-  SCX.t=0;clickSound();invalidate();
+  SCX.t=0;invalidate();
 };
 canvas.addEventListener('mouseleave',()=>{aim=0; invalidate()});
 canvas.addEventListener('click', (e) => {
   if (STOPS[MV.at].id === 'wheel' && !MV.mot) { testLights(); return; }
   if (STOPS[MV.at].id === 'qbikes' && !MV.mot && !RM.matches) {
     ray.setFromCamera(new THREE.Vector2(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2), cam);
-    if (ray.intersectObject(bike,true).length) { spin=2*Math.PI; clickSound(); invalidate(); }
+    if (ray.intersectObject(bike,true).length) { spin=2*Math.PI; invalidate(); }
     return;
   }
   if (uC > TL.helloOut) { const i = shelfHit(e); if (i >= 0) scOpen(i, false); return; }
@@ -1953,6 +2067,7 @@ canvas.addEventListener('click', (e) => {
   if (best) jump(best.id);
 });
 canvas.addEventListener('mousemove', (e) => {
+  if (MV.mot || MV.busy) return;
   if (!RM.matches && (uC < TL.hub || (uC > TL.wingRest && uC<Q0+QLEN*T.follow))) {
     aim = (e.clientX/W-.5)*(uC < .1 ? .46 : .95); invalidate();
   }
@@ -2025,3 +2140,4 @@ resize(); buildRail();
 uT = uC = curU(); setRail(MV.at);
 render(uC); lastU = uC; invalidate();
 document.body.dataset.ready = '1';
+if(uC<NT.toRob[0]) prepareTour();

@@ -214,3 +214,28 @@ export function pilotLight(parent, position, radius, rear=false) {
   add(new THREE.CircleGeometry(1,96),new THREE.MeshBasicMaterial({map:lens,toneMapped:false}),light);
   return light;
 }
+
+// Bake rigid display copies only. Moving joints, translucent layers and
+// meshes with different shadow settings must keep their own draw order.
+export function batchDisplay(root) {
+  root.updateWorldMatrix(true,true);
+  const inverse=root.matrixWorld.clone().invert(), groups=new Map();
+  root.traverseVisible(o=>{
+    if(!o.isMesh || o.children.length || o.isInstancedMesh || Array.isArray(o.material) ||
+       o.material.transparent || o.renderOrder || o.matrixWorld.determinant()<0) return;
+    const g=o.geometry;
+    const key=[o.material.id,o.castShadow,o.receiveShadow,!!g.index,Object.keys(g.attributes).sort()].join('/');
+    if(!groups.has(key)) groups.set(key,[]);
+    groups.get(key).push(o);
+  });
+  for(const parts of groups.values()){
+    if(parts.length<3) continue;
+    const geometry=mergeGeometries(parts.map(o=>o.geometry.clone().applyMatrix4(
+      new THREE.Matrix4().multiplyMatrices(inverse,o.matrixWorld))));
+    if(!geometry) continue;
+    const first=parts[0];
+    add(geometry,first.material,root,{cast:first.castShadow,recv:first.receiveShadow});
+    for(const part of parts) part.removeFromParent();
+  }
+  return root;
+}

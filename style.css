@@ -242,8 +242,6 @@ header{inset:clamp(12px,3vh,36px) var(--edge) auto;display:grid;grid-template-co
 .switch button.on{color:inherit}
 .switch button.on:before{content:'';position:absolute;left:-12px;background:currentColor;width:6px;height:6px;border-radius:50%}
 :is(.tools,.switch) button:hover{opacity:.62}
-#sound[aria-pressed=true] path:last-child{display:none}
-#sound{padding:0 6px}
 html.dark .switch{opacity:1;pointer-events:auto}
 #rail{right:1.3vw;gap:4px}
 #rail i{width:6px;height:1px;border-radius:0}
@@ -419,7 +417,7 @@ html:is([data-scene=qbikes],[data-scene=robotics],[data-scene=show],[data-scene=
 @media(max-width:420px){
   header:has(#speed:not([hidden])) .switch{visibility:hidden}
   header:has(#speed:not([hidden])) .tools{position:absolute;right:0;gap:15px}
-  header:has(#speed:not([hidden])) #tour span,header:has(#speed:not([hidden])) #sound{display:flex}
+  header:has(#speed:not([hidden])) #tour span{display:flex}
 }
 #handoff{position:fixed;z-index:8;pointer-events:none;box-shadow:4px 9px 18px #1e304333}
 #routeCaption{padding:16px 0;border-bottom:1px solid var(--rule)}
@@ -594,7 +592,7 @@ body > header:not(:focus-within),body > .where:not(:focus-within){opacity:var(--
 .flying header:has(#tour.playing),.flying header:has(#tour[aria-label="Resume tour"]){visibility:visible}
 .flying header #tour,.flying header #speed{pointer-events:auto}
 .flying header:has(#tour.playing),.flying header:has(#tour[aria-label="Resume tour"]){opacity:1}
-.flying header :is(#home,.switch,#indexBtn,#sound){visibility:hidden}
+.flying header :is(#home,.switch,#indexBtn){visibility:hidden}
 .flying header #tour,.flying header #speed{opacity:.68}
 body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:2;opacity:var(--macro,0);background:linear-gradient(90deg,var(--sweep) 0%,var(--sweep) 25%,transparent 48%),linear-gradient(180deg,var(--sweep),transparent 15%)}
 @media(max-aspect-ratio:6/5){

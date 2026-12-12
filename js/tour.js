@@ -41,7 +41,7 @@ export function createTour({ toggle, speed, start, wake, home, atEnd, advance })
     if (state!=='manual') setState('manual');
   }
   document.addEventListener('click',e=>{
-    if (!e.target.closest('#tour,#speed,#sound,#start')) manual();
+    if (!e.target.closest('#tour,#speed,#start')) manual();
   },true);
   document.addEventListener('keydown',e=>{
     if (state==='manual' || e.altKey || e.metaKey || e.ctrlKey) return;

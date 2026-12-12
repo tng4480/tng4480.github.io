@@ -14,15 +14,17 @@ function seg7(x, n, ox, oy, w, h, t, on, off) {
   }
 }
 const lcd = { c: document.createElement('canvas'), str: '' };
-lcd.c.width = 1024; lcd.c.height = 320;
+lcd.c.width = 384; lcd.c.height = 120;
+const lcdContext=lcd.c.getContext('2d',{willReadFrequently:true});
+lcdContext.scale(.375,.375);
 const lcdTex = new THREE.CanvasTexture(lcd.c); lcdTex.colorSpace = THREE.SRGBColorSpace; lcdTex.anisotropy = 8;
 function drawLCD(str) {
   if (str === lcd.str) return; lcd.str = str;
-  const x = lcd.c.getContext('2d'); x.fillStyle = '#0b0c0d'; x.fillRect(0, 0, 1024, 320);
+  const x = lcdContext; x.fillStyle = '#0b0c0d'; x.fillRect(0, 0, 1024, 320);
   const on = '#eef3ff', off = 'rgba(255,255,255,0.05)';
   const [ip, fp] = str.split('.'); const digits = ip.padStart(3, ' ');
   x.save(); x.translate(0, 0); x.transform(1, 0, -0.07, 1, 0, 0);
-  x.shadowColor = 'rgba(200,220,255,.45)'; x.shadowBlur = 14;
+  x.shadowColor = 'rgba(200,220,255,.45)'; x.shadowBlur = 3;
   const dw = 150, dh = 240, gap = 44; let ox = 150;
   for (const ch of digits) { seg7(x, ch === ' ' ? 'x' : ch, ox, 40, dw, dh, 30, on, off); ox += dw + gap; }
   x.fillStyle = on; x.beginPath(); x.arc(ox - 10, 40 + dh - 14, 15, 0, 7); x.fill(); ox += 26;

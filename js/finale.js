@@ -1,4 +1,4 @@
-import { THREE, M, add, std, V, sm, lin, RoundedBoxGeometry } from './kit.js';
+import { batchDisplay, THREE, M, add, std, V, sm, lin, RoundedBoxGeometry } from './kit.js';
 import { buildVoiceModel } from './voice-model.js';
 import { buildBike, setBike } from './bike.js';
 import { buildPlane, setPlane } from './plane.js';
@@ -34,6 +34,7 @@ export function exhibition({scene,origin,clone,software,robotics,quad,meter,prop
   const bike=buildBike({rider:false});
   setBike(bike,{kick:1});
   const wheel=buildSimWheel();
+  batchDisplay(wheel.userData.rot);
   const plane=buildPlane();
   const drone=clone(quad);
   // Preserve child indices when finding each copied propeller.
@@ -49,6 +50,7 @@ export function exhibition({scene,origin,clone,software,robotics,quad,meter,prop
   laptop.traverse(o=>{ if(o.material?.map===software.laptop.userData.tex)o.position.z+=.11; });
   const gauge=clone(meter);
   gauge.traverse(o=>{if(o.material===M.usb)o.visible=false;});
+  for(const rigid of [gauge,voice.model,router,laptop]) batchDisplay(rigid);
   const bot=robotics.g;
   const botHome=bot.position.clone();
   const monitor=place(laptop,2.9,.19,[-104,102],[-85,110],[101,23,77]);
@@ -64,7 +66,7 @@ export function exhibition({scene,origin,clone,software,robotics,quad,meter,prop
   pool.position.y=-.38;
   hall.visible=false;
   let running=false;
-  return (amount,t,portrait)=>{
+  const draw=(amount,t,portrait)=>{
     if(!amount){
       if(running){
         hall.visible=false;
@@ -111,4 +113,6 @@ export function exhibition({scene,origin,clone,software,robotics,quad,meter,prop
     bot.rotation.y=-.2;
     robotics.set(1,(seconds/10)%1);
   };
+  draw.hall=hall;
+  return draw;
 }

@@ -423,7 +423,7 @@ const RM = {
   back: std('#5d6066', 0.4, 0.7),
 };
 const laneColors = ['#2477ff','#9954f6','#ff5b22'];
-function buildRouter() {
+export function buildRouter() {
   const g = new THREE.Group();
   const cy = (RB.B0 + RB.T) / 2, hh = RB.T - RB.B0;
   // back plate (the channel floor) and the face plate with the routed channels
@@ -663,7 +663,7 @@ function layoutPage(x) {
   }
   return words;
 }
-function buildPage() {
+export function buildPage() {
   const g = new THREE.Group();
   const { cv, tex } = liveTex(Math.round(PG.W * PG.PX), Math.round(PG.H * PG.PX));
   const x = cv.getContext('2d');
@@ -748,21 +748,15 @@ export const AT = {
   steth: V(-14, DESK.H, 14), tablet: V(48, DESK.H, 2), tabYaw: -0.14, ghost: V(64, DESK.H, -30), ghostYaw: -0.32,
   router: V(160, DESK.H, -16), cal: V(201, DESK.H, 18), calYaw: -0.3, tent: V(290, DESK.H, 8), tentYaw: -0.28,
 };
-export function buildSoftware() {
+export function buildSoftware(router) {
   const root = new THREE.Group();
   buildDesk(root);
   const steth = buildSteth(); steth.position.copy(AT.steth); steth.rotation.y = 0.5; root.add(steth);
-  const tablet = buildTablet(false); tablet.position.copy(AT.tablet); tablet.rotation.y = AT.tabYaw; root.add(tablet);
-  const ghost = buildTablet(true); ghost.position.copy(AT.ghost); ghost.rotation.y = AT.ghostYaw; root.add(ghost);
-  ghost.traverse((o) => { o.castShadow = false; o.renderOrder = 2; });
-  const router = buildRouter(); router.g.position.copy(AT.router); root.add(router.g);
+  router.g.position.copy(AT.router); root.add(router.g);
   const tray = buildTray(); router.g.add(tray);
   const cards = REQUESTS.map((r) => { const c = buildCard(r); root.add(c); return c; });
-  tablet.userData.ticketCv = cards[0].userData.cv;
   const cal = buildCalendar(); cal.g.position.copy(AT.cal); cal.g.rotation.y = AT.calYaw; root.add(cal.g);
   const page = buildPage(); root.add(page);
   const page0 = buildPage(); root.add(page0);   // the second sheet of the print-out: it slides aside and stays as printed (Before)
-  drawTablet(tablet, { rec: 0, col: 0, note: 0, codes: 0, agent: 0, ready: false });
-  drawTablet(ghost, { rec: 0, col: 1, note: 0, codes: 0, agent: 0, prog: 0 });
-  return { root, steth, tablet, ghost, router, tray, cards, cal, page, page0, deskM: MM.top };   // the desk's far end holds huggingbox's laptop (app.js)
+  return { root, steth, router, tray, cards, cal, page, page0, deskM: MM.top };   // the desk's far end holds huggingbox's laptop (app.js)
 }

@@ -17,7 +17,7 @@ export function makeTitle(scene) {
     map, transparent:true, depthWrite:false, toneMapped:false, fog:false
   }));
   scene.add(mesh);
-  return (cam, portrait, alpha, closing=false) => {
+  const draw=(cam, portrait, alpha, closing=false) => {
     mesh.visible = alpha > .001;
     if (!mesh.visible) return;
     mesh.material.color.set(closing?'#ffdfb6':'#171411');
@@ -31,33 +31,13 @@ export function makeTitle(scene) {
     mesh.scale.set(span*cam.aspect*.93,span*height,1);
     mesh.material.opacity = alpha;
   };
+  draw.mesh=mesh;
+  return draw;
 }
 
-// A short spring click and a quieter return. No audio context before opt-in.
-let audio, enabled = false;
-export function clickSound(hz=760) {
-  if (!enabled) return;
-  for(const [delay,level] of [[0,.055],[.044,.022]]) {
-    const source=audio.createOscillator(), gain=audio.createGain(), t=audio.currentTime+delay;
-    source.type='triangle';
-    source.frequency.setValueAtTime(hz,t);
-    source.frequency.exponentialRampToValueAtTime(hz*.29,t+.036);
-    gain.gain.setValueAtTime(level,t);
-    gain.gain.exponentialRampToValueAtTime(.0001,t+.05);
-    source.connect(gain).connect(audio.destination);
-    source.start(t); source.stop(t+.05);
-  }
-}
 export function navigation(scenes, jump) {
   buildCatalogue(scenes,jump);
   $('home').onclick=()=>jump('hello');
-  $('sound').onclick=()=>{
-    audio ??= new AudioContext();
-    audio.resume();
-    enabled=!enabled;
-    $('sound').setAttribute('aria-pressed',enabled);
-    clickSound();
-  };
 }
 export function lightWheel(wheel, revs) {
   wheel.userData.leds.forEach(({m,glow},i)=>{

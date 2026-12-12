@@ -86,7 +86,9 @@ export function buildVoiceModel(environment, exhibitOnly=false) {
   // Recess and feed lip for the paper that appears in the next shot.
   part(22,.12,.48,.055,ink,0,8,.18);
   part(22,.14,.13,.05,M.alu,0,8,.54);
-  const display=canvasTex(960,400,()=>{});
+  const display=canvasTex(exhibitOnly?240:960,exhibitOnly?100:400,()=>{});
+  display.generateMipmaps=false;
+  display.minFilter=THREE.LinearFilter;
   const screen=add(new THREE.PlaneGeometry(24.6,10.25),new THREE.MeshBasicMaterial({map:display,toneMapped:false}),recorder,{cast:false,recv:false});
   screen.position.set(0,1.55,2.71);
   for(let i=0;i<19;i++) part(.27,1.6,.15,.07,ink,-11.8+i*.52,-5.98,2.5);
@@ -96,10 +98,14 @@ export function buildVoiceModel(environment, exhibitOnly=false) {
     cylinder(.87,.53,i===2?orange:M.alu,x,-5.93,2.66,recorder).rotation.x=Math.PI/2;
   }
   const ctx=display.image.getContext('2d');
+  if(exhibitOnly) ctx.scale(.25,.25);
+  let lastSample;
   function trace(elapsed) {
     const t = (elapsed%5.2)-.32;
     const progress=lin(t,0,levels.length*.025);
     const sample=Math.floor(t/.025);
+    if(sample===lastSample) return t;
+    lastSample=sample;
     const level=levels[sample] || 0;
     ctx.fillStyle='#101824';ctx.fillRect(0,0,960,400);
     ctx.fillStyle='#ff5835';ctx.beginPath();ctx.arc(45,55,15,0,2*Math.PI);ctx.fill();
@@ -137,7 +143,8 @@ export function buildVoiceModel(environment, exhibitOnly=false) {
   scene.add(key,rim,new THREE.HemisphereLight('#ffffff','#87caff',.72));
 
   const mouse=new THREE.Vector2();
-  return (renderer,t,portrait,pointer,gather,reveal)=>{
+  let shadowScale;
+  const draw=(renderer,t,portrait,pointer,gather,reveal)=>{
     const w=innerWidth,h=innerHeight;
     const span=portrait ? Math.min(w*.91,h*.47) : Math.min(w*.55,h*1.04);
     // Hold the red disc at the same diameter through the cut. Unwind
@@ -169,11 +176,15 @@ export function buildVoiceModel(environment, exhibitOnly=false) {
     const seconds=trace(t);
     phrases.forEach((el,i)=>el.classList.toggle('spoken',seconds >= [0,1.2,2.4][i] && seconds < [1.2,2.2,3.71][i]));
     renderer.clearDepth();
-    renderer.shadowMap.needsUpdate=true;
+    // Camera motion and the waveform do not move the shadow caster.
+    renderer.shadowMap.needsUpdate=shadowScale!==scale;
+    shadowScale=scale;
     renderer.render(scene,camera);
     const centre=screen.getWorldPosition(V()).project(camera);
     const lip=recorder.localToWorld(V(0,8,.18)).project(camera);
     return {x:(centre.x+1)*w/2,y:(1-centre.y)*h/2,width:23*unit,
       lipX:(lip.x+1)*w/2,lipY:(1-lip.y)*h/2};
   };
+  draw.preload=renderer=>renderer.compileAsync(scene,camera);
+  return draw;
 }
