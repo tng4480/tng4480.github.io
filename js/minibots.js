@@ -82,6 +82,11 @@ export function buildRobotics() {
   const PX = 10, lineC = curve(LINE);
   const boardTex = canvasTex(BW * PX, BD * PX, (x, w, h) => {
     x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, w, h);
+    x.fillStyle='#ebe8df';
+    for(let j=35;j<h;j+=40)for(let i=35;i<w;i+=40)x.fillRect(i,j,4,4);
+    x.textAlign='center';x.font=F(600,65);x.fillStyle='#29282a';x.fillText('MINIBOTS',w*.5,h*.51);
+    x.font=FM(500,27);x.fillStyle='#605c59';x.fillText('FOLLOW   /   COLLECT   /   AVOID',w*.5,h*.58);
+    x.textAlign='left';
     const P = (p) => [(p.x + BW / 2) * PX, (p.z + BD / 2) * PX];
     x.strokeStyle = '#161618'; x.lineWidth = 2.2 * PX; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath();
     lineC.getPoints(160).forEach((p, i) => { const [a, b] = P(p); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.stroke();
@@ -89,11 +94,11 @@ export function buildRobotics() {
     x.fillStyle = '#9a9a9f'; x.font = FM(500, 22); x.fillText('START', (-53 + BW / 2) * PX, (16.5 + BD / 2) * PX);
     for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#161618' : '#fbfaf6'; x.fillRect((-41.2 + BW / 2) * PX, (-19 + i * 1.2 + BD / 2) * PX, 2.4 * PX, 1.2 * PX); x.fillStyle = i % 2 ? '#fbfaf6' : '#161618'; x.fillRect((-38.8 + BW / 2) * PX, (-19 + i * 1.2 + BD / 2) * PX, 2.4 * PX, 1.2 * PX); }
   });
-  const bt = add(new THREE.PlaneGeometry(BW, BD), new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.75 }), B, { cast: false }); bt.rotation.x = -Math.PI / 2; bt.position.y = 0.02;
+  const bt = add(new THREE.PlaneGeometry(BW, BD), new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.92, envMapIntensity: 0.3 }), B, { cast: false }); bt.rotation.x = -Math.PI / 2; bt.position.y = 0.02;
   const wallM = std('#e0c9a0', 0.7);
   for (const [w, d, x, z] of [[BW, 1.2, 0, -BD / 2], [BW, 1.2, 0, BD / 2], [1.2, BD, -BW / 2, 0], [1.2, BD, BW / 2, 0]]) add(new RoundedBoxGeometry(w + 1.2, 3.4, d, 1, 0.3), wallM, B).position.set(x, 1.7, z);
   // the block to steer round, and the tokens
-  add(new RoundedBoxGeometry(7, 7, 7, 2, 0.6), std('#ffffff', 0.55), B).position.set(OBST[0], 3.5, OBST[1]);
+  add(new RoundedBoxGeometry(7, 7, 7, 2, 0.6), std('#ff6828', 0.55), B).position.set(OBST[0], 3.5, OBST[1]);
   const tokens = TOKENS.map(([x, z, c]) => { const t = add(new THREE.CylinderGeometry(1.7, 1.7, 0.7, 28), std(c, 0.45), B); t.position.set(x, 0.35, z); return { t, home: V(x, 0.35, z) }; });
   // the finish gate, with its lamp and a timer
   const gate = new THREE.Group(); gate.position.set(-40, TH, -9.5); g.add(gate);
@@ -111,8 +116,8 @@ export function buildRobotics() {
   add(new RoundedBoxGeometry(60, 46, 2.4, 3, 0.6), frameM, nb).position.set(0, 96, 6.2);
   const cork = add(new THREE.PlaneGeometry(56, 42), new THREE.MeshStandardMaterial({ map: corkTex, roughness: 0.95 }), nb, { cast: false }); cork.position.set(0, 96, 7.45);
   const head = (x) => { x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, 560, 120); x.fillStyle = INK; x.font = F(600, 52); x.fillText('CU Robotics', 24, 70); x.fillStyle = '#6a6a70'; x.font = FM(500, 26); x.fillText('70+ MEMBERS', 330, 66); x.fillStyle = SIG; x.fillRect(24, 92, 60, 8); };
-  const cardTex = (title, sub, col) => canvasTex(360, 260, (x) => { x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, 360, 260); x.fillStyle = col; x.fillRect(0, 0, 360, 22); x.fillStyle = INK; x.font = F(600, 50); x.fillText(title, 22, 108); x.fillStyle = '#6a6a70'; x.font = F(500, 28); sub.split('|').forEach((s, i) => x.fillText(s, 22, 160 + i * 38)); });
-  const CARDS = [['Socials', 'Nights out,|talks and fireside chats', '#ff8fc8'], ['Workshops', 'Minibots and|first circuits', '#3fa9f5'], ['Hackathons', 'Weekend builds', '#ffc531'], ['Sponsors', 'Parts, funding|and careers', '#9ad13a']];
+  const cardTex = (title, sub, col) => canvasTex(360, 260, (x) => { x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, 360, 260); x.fillStyle = col; x.fillRect(0, 0, 360, 22); x.fillStyle = INK; x.font = F(600, 50); x.fillText(title, 22, 108); x.fillStyle = '#6a6a70'; x.font = F(500, 27); sub.split('|').forEach((s, i) => x.fillText(s, 22, 160 + i * 38)); });
+  const CARDS = [['Socials', 'Nights out,|fireside chats', '#ff8fc8'], ['Workshops', 'Minibots and|first circuits', '#3fa9f5'], ['Hackathons', 'Weekend builds', '#ffc531'], ['Sponsors', 'Parts, funding|and careers', '#9ad13a']];
   const pinM = std(SIG, 0.35, 0.2);
   const hdr = add(new THREE.PlaneGeometry(26, 5.6), new THREE.MeshStandardMaterial({ map: canvasTex(560, 120, head), roughness: 0.8 }), nb); hdr.position.set(-12.5, 112.6, 7.6);
   const cards = CARDS.map(([t, s, c], i) => {
@@ -123,6 +128,17 @@ export function buildRobotics() {
     grp.userData = { home, rot, pin };
     return grp;
   });
+  const dc = curve(DRIVE);
+  // Precompute the closest approach of the scoop to each token. Sampling
+  // the path once also keeps the pickup reversible when scrolling back.
+  const scoopPath = Array.from({length:401},(_,i)=>{
+    const t=i/400;
+    return dc.getPointAt(t).addScaledVector(dc.getTangentAt(t),9);
+  });
+  for (const token of tokens) {
+    const distances = scoopPath.map(p=>p.distanceToSquared(token.home));
+    token.pickup = distances.indexOf(Math.min(...distances))/400;
+  }
   function set(pin, run) {
     // the cards go up one after another: each slides in from below the frame's edge and is pinned
     cards.forEach((c, i) => {
@@ -130,14 +146,14 @@ export function buildRobotics() {
       c.visible = k > 0; c.position.copy(home).add(V(18 * (1 - k) * (i % 2 ? 1 : -1), -26 * (1 - k), 6 * (1 - k)));
       c.rotation.z = rot + 0.6 * (1 - k); c.userData.pin.position.z = 0.6 + 1.6 * (1 - sm(lin(pin, i * 0.18 + 0.26, i * 0.18 + 0.34)));
     });
-    // the lap: along the drive path, speed easing in and out, a short pause as it sees the block
-    const dc = curve(DRIVE), t = clamp(eio(lin(run, 0.0, 1.0)));
+    // the lap: along the drive path, speed easing in and out
+    const t = sm(run);
     const p = dc.getPointAt(t), tg = dc.getTangentAt(t);
     bot.position.set(p.x, 0, p.z); bot.rotation.y = Math.atan2(-tg.z, tg.x);
     const wa = t * dc.getLength() / 3.3; bot.userData.wheels.forEach((w) => { w.rotation.z = -wa; });
     // tokens: when the scoop reaches one it rides along in the scoop
     tokens.forEach((tk, i) => {
-      const tp = [0.11, 0.3, 0.47][i], inS = t > tp;
+      const inS = t >= tk.pickup;
       if (inS) { const s = V(9.0, 0.95 + i * 0.75, 0).applyAxisAngle(V(0, 1, 0), bot.rotation.y).add(bot.position); tk.t.position.copy(s); } else tk.t.position.copy(tk.home);
     });
     const done = sm(lin(run, 0.95, 1.0));

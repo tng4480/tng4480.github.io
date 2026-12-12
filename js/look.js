@@ -36,8 +36,8 @@ const sm = (t) => t * t * (3 - 2 * t);
 // lie between two family members. The one big jump (lime → teal) is a cut, hidden in the feed's glitch where the
 // Hardware | Software switch flips.
 export const PAL = {
-  coral: '#ff8a5c',      // hello, More soon
-  marigold: '#ffc53d',   // sim wheel, QBikes, fixed wing
+  coral: '#ff602d',      // hello, More soon
+  marigold: '#ffbf31',   // sim wheel, QBikes, fixed wing
   lime: '#c4e85a',       // quad
   teal: '#3fd3c2',       // Melete
   sky: '#5cc8ff',        // Anima, Ergoflow
@@ -54,8 +54,8 @@ export const LK = {
   sweep: PAL.coral, cycRough: 0.92, cycEnv: 0.25, cycGain: 0.8, roadGain: 0.72, shadowSpan: 1.6,
   lines: '#ffffff',
   hemi: ['#ffffff', 0.55],                   // its ground colour follows the sweep (the floor's colour bounces up)
-  key: ['#ffffff', 2.55], shadowRadius: 2.2, shadowSamples: 12,
-  rim: ['#ffffff', 1.15], rimOff: [220, 140, -220],
+  key: ['#ffffff', 2.55], shadowRadius: 4.2, shadowSamples: 12,
+  rim: ['#ffffff', 1.65], rimOff: [220, 140, -220],
   pool: ['#ffffff', 1.05, 0.42, 1], poolOff: [-60, 330, 70],
   env: { bg: [0.42, 0.42, 0.42], floor: [0.7, 0.7, 0.7], soft: [9, 5, 2, 3, 1.6], tint: [1, 1, 1] },
   envScale: 1.15, fog: [1300, 3600],

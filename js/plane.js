@@ -90,6 +90,20 @@ export function buildPlane() {
   const rwIn = wingPart(0, CUT_Z, 8, false, false, FOAM); wing.add(rwIn);
   const outer = new THREE.Group(); wing.add(outer);
   const rwOut = wingPart(CUT_Z, SPAN / 2 - 3, 8, false, true, FOAM); outer.add(rwOut);
+  // Wrap the identification stripes around the same aerofoil as the outer panels.
+  for(const side of [-1,1]){
+    const panel=side>0?outer:wing;
+    for(const [a,b,material] of [[44,45.6,M.anodDark],[47,51,M.accent]]){
+      const stripe=wingPart(side>0?a:-b,side>0?b:-a,4,false,false,material);
+      const pos=stripe.geometry.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        const y=yAt(pos.getZ(i));
+        pos.setY(i,y+(pos.getY(i)-y)*1.08);
+      }
+      stripe.geometry.computeVertexNormals();
+      panel.add(stripe);
+    }
+  }
   // section faces at the cut: the foam core with the carbon spar
   const sectionFace = (z, flip) => {
     const c = chordAt(z), le = leAt(z), y0 = yAt(z), tw = -0.035 * Math.abs(z) / (SPAN / 2);

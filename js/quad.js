@@ -186,8 +186,8 @@ const ARM_R0 = 1.4, MOTOR_R = 11.0;   // 220 mm motor-to-motor diagonal
     g.fillStyle = '#2a2c30'; g.fillRect(0, 0, 512, 256);
     g.fillStyle = '#3a3d42'; g.fillRect(0, 0, 512, 60);
     g.fillStyle = '#ff5a24'; g.fillRect(0, 60, 512, 10);
-    g.fillStyle = '#e9e6df'; g.font = '600 56px Geist, sans-serif'; g.fillText('650 mAh', 34, 150);
-    g.font = '500 30px "Geist Mono", monospace'; g.fillStyle = '#b8b5ae'; g.fillText('4S · 14.8 V · LiPo', 36, 200);
+    g.fillStyle = '#e9e6df'; g.font = '600 48px Geist, sans-serif'; g.fillText('650 mAh', 122, 150);
+    g.font = '500 28px "Geist Mono", monospace'; g.fillStyle = '#eae6db'; g.fillText('4S · 14.8 V', 133, 200);
   });
   const batt = add(new RoundedBoxGeometry(3.15, 2.35, 5.7, 4, 0.32), new THREE.MeshPhysicalMaterial({ map: label, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.2 }), quadBody);
   batt.position.set(0, Y_TOP + 0.2 + 0.14 + 1.18, 0.45);

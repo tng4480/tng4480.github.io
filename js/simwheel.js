@@ -1,6 +1,7 @@
+import { wheelLayers } from './cutaways.js';
 // Sim racing wheel (my build, based on the 3DRAP GT3 wheel) on a bought direct-drive wheelbase, on a stand.
 // cm. The wheel faces +z; its centre sits at WHEEL_C. `rot` turns about the (tilted) column axis.
-import { THREE, RoundedBoxGeometry, M, std, add, flatGeo, rrectPts, circlePts, tube, bar, blob, V, mix } from './kit.js';
+import { THREE, RoundedBoxGeometry, M, std, add, flatGeo, rrectPts, circlePts, tube, bar, blob, V, canvasTex, brushed } from './kit.js';
 
 export const WHEEL_H = 88;
 export function buildSimWheel() {
@@ -33,10 +34,36 @@ export function buildSimWheel() {
   }
   const holes = [-1, 1].map((sd) => rrectPts(3.5, 14.8, 1.7, sd * 9.6, 1.2).map(([x, y]) => [x + (y < 0 ? sd * -0.0 : 0), y]));
   const plate = flatGeo(outline, holes, 1.6, 0.35, 24); plate.rotateX(Math.PI / 2); // extrude now along +z
-  const pl = add(plate, M.plaBlack, rot); pl.position.z = -0.8;
+  // Satin printed face with a recessed weave and silk-screened control markings.
+  const skin = canvasTex(1536, 1280, (ctx, w, h) => {
+    ctx.fillStyle = '#24262a'; ctx.fillRect(0, 0, w, h);
+    ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(-Math.PI / 4);
+    for (let j = -84; j <= 84; j++) for (let i = -84; i <= 84; i++) {
+      const x = i * 12, y = j * 12;
+      ctx.fillStyle = (i + j & 2) ? '#303237' : '#1b1d21';
+      ctx.fillRect(x, y, 11, 11);
+    }
+    ctx.restore(); ctx.translate(w/2, h/2); ctx.scale(50, 50);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#e5e6dd'; ctx.font = 'bold 0.49px monospace';
+    ctx.scale(0.01,0.01); ctx.font = 'bold 49px monospace';
+    ctx.fillText('S I M   /   0 1', 0, -645);
+    ctx.fillText('1 0 0 0   H z', 0, 945);
+    ctx.scale(100,100);
+    for (const d of [-1,1]) {
+      ctx.fillStyle = '#ff501d';
+      for(let i=0;i<3;i++) ctx.fillRect(d*(8.8+i*.48)-.14,-10,.28,1.15);
+      ctx.fillStyle = '#e5e6dd';
+      for(let i=-6;i<=6;i++){
+        ctx.save(); ctx.translate(d*5.4,6.3); ctx.rotate(i*.39); ctx.fillRect(-.04,-1.6,.08,i%3 ? .18 : .4); ctx.restore();
+      }
+    }
+  });
+  const uv = plate.attributes.uv, pos = plate.attributes.position;
+  for(let i=0;i<uv.count;i++) uv.setXY(i, .5+pos.getX(i)*50/1536, .5+pos.getY(i)*50/1280);
+  const pl = add(plate, std('#ffffff', .44, .22, { map:skin, bumpMap:skin, bumpScale:.018 }), rot); pl.position.z = -0.8;
   // second, slightly smaller backing plate (carbon) gives the edge a layered look
   const back = flatGeo(outline.map(([x, y]) => [x * 0.985, y * 0.985]), holes, 0.6, 0.12, 24); back.rotateX(Math.PI / 2);
-  add(back, M.carbon, rot).position.z = -1.5;
+  const backing=add(back, M.carbon, rot); backing.position.z=-1.5;
   // grips
   const gripGeo = new THREE.CapsuleGeometry(1.95, 12.2, 6, 20);
   for (const sd of [-1, 1]) {
@@ -45,11 +72,31 @@ export function buildSimWheel() {
   // centre: QR badge (where the camera goes in), buttons, encoders
   const badge = add(new THREE.CylinderGeometry(3.3, 3.4, 0.7, 48), std('#0c0c0d', 0.18, 0.3, { }), rot); badge.rotation.x = Math.PI / 2; badge.position.set(0, 0.6, 1.1);
   add(new THREE.TorusGeometry(3.35, 0.16, 10, 64), M.alu, rot).position.set(0, 0.6, 1.4);
+  const emblem = canvasTex(512,512,(c)=>{
+    c.fillStyle='#101114'; c.fillRect(0,0,512,512);
+    c.translate(256,256);
+    for(let i=0;i<60;i++){
+      c.fillStyle=i<5||i>55?'#ff5123':'#a4a8b0';
+      c.fillRect(-2,-228,4,i%5 ? 9 : 21); c.rotate(Math.PI/30);
+    }
+    c.scale(7,7); c.translate(-22,-14); c.fillStyle='#fff8e9';
+    c.fill(new Path2D('M6 2H26L23 8H17L9 26H2L10 8H3ZM27 2H44L41 8H31L25 20H31L32 17H29L31 12H41L35 26H15Z'));
+  });
+  add(new THREE.CircleGeometry(3.19,80),std('#ffffff',.32,.34,{map:emblem}),rot).position.set(0,.6,1.46);
+  const screw = std('#92979e',.38,.86,{roughnessMap:brushed});
+  for(const d of [-1,1]) for(const [x,y] of [[7.2,7.3],[7.3,-8.3],[3.45,4.1],[3.45,-3.1]]){
+    const bolt = add(new THREE.CylinderGeometry(.29,.34,.13,24),screw,rot);
+    bolt.rotation.x=Math.PI/2; bolt.position.set(x*d,y,.86);
+    add(new THREE.CircleGeometry(.16,6),M.chip,rot).position.set(x*d,y,.935);
+  }
+  const buttons = [];
   const capCols = ['#d8291d', '#f1c21b', '#2f6fd6', '#e8e6e0', '#1a1a1a', '#1a1a1a', '#d8291d', '#2fa45a'];
   const btnPos = [[-5.3, 4.4], [5.3, 4.4], [-5.6, 1.0], [5.6, 1.0], [-5.3, -2.4], [5.3, -2.4], [-2.2, -6.6], [2.2, -6.6]];
   btnPos.forEach(([x, y], i) => {
     add(new THREE.CylinderGeometry(1.0, 1.05, 0.35, 28), std('#2a2b2e', 0.5, 0.5), rot).rotation.x = Math.PI / 2, rot.children[rot.children.length - 1].position.set(x, y, 0.95);
     const c = add(new THREE.CylinderGeometry(0.74, 0.78, 0.55, 28), new THREE.MeshPhysicalMaterial({ color: capCols[i], roughness: 0.35, clearcoat: 0.6 }), rot); c.rotation.x = Math.PI / 2; c.position.set(x, y, 1.25);
+    buttons.push(c);
+    add(new THREE.TorusGeometry(.93,.075,8,40),screw,rot).position.set(x,y,1.14);
   });
   for (const sd of [-1, 1]) {
     const kn = add(new THREE.CylinderGeometry(1.05, 1.05, 1.3, 24, 1), std('#bfc2c6', 0.32, 1, { roughnessMap: M.alu.roughnessMap }), rot); kn.rotation.x = Math.PI / 2; kn.position.set(sd * 5.4, -6.3, 1.4);
@@ -57,11 +104,19 @@ export function buildSimWheel() {
   }
   // rev LEDs along the top bar
   const leds = [];
+  const flare = canvasTex(128,128,c=>{
+    const gradient=c.createRadialGradient(64,64,0,64,64,64);
+    gradient.addColorStop(0,'#ffffffff'); gradient.addColorStop(.21,'#ffffff65'); gradient.addColorStop(1,'#ffffff00');
+    c.fillStyle=gradient;c.fillRect(0,0,128,128);
+  });
   for (let i = 0; i < 11; i++) {
     const x = -7 + i * 1.4, col = i < 4 ? '#2fd36a' : i < 8 ? '#ffbf1f' : '#ff3b26';
     const m = new THREE.MeshStandardMaterial({ color: '#2a2a2a', emissive: col, emissiveIntensity: 0.0, roughness: 0.3 });
     const l = add(new THREE.SphereGeometry(0.42, 14, 10), m, rot, { cast: false }); l.position.set(x, 9.55 - Math.abs(x) * 0.03, 0.95); l.scale.z = 0.6;
-    leds.push(m);
+    add(new THREE.TorusGeometry(.48,.065,8,30),M.anod,rot).position.set(x,l.position.y,.91);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({map:flare,color:col,blending:THREE.AdditiveBlending,depthWrite:false}));
+    glow.position.set(x,l.position.y,1.27); glow.scale.setScalar(3.65); rot.add(glow);
+    leds.push({m,glow});
   }
   // paddles behind
   for (const sd of [-1, 1]) {
@@ -83,7 +138,7 @@ export function buildSimWheel() {
   }
   blob(90, 90, g, 0.05, 0.8);
   g.userData = {
-    rot, leds, base, tilt: TILT,
+    rot, leds, buttons, base, tilt: TILT, layers:wheelLayers(rot,pl,backing),
     pts: { face: V(-3.2, WHEEL_H + 3.6, 2.0), base: V(0, WHEEL_H + 6.0, -16), grip: V(-14.6, WHEEL_H - 4, 0.8), paddle: V(15.2, WHEEL_H + 2.6, -2.6), centre: V(0, WHEEL_H + 0.6, 1.5) },
   };
   return g;

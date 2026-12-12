@@ -316,11 +316,11 @@ export const CARD = { W: 11, H: 7 };
 export const CZ = 1.25;                                   // the card rides this far in front of the channel floor
 export const RB = { W: 72, B0: 18, T: 70, J: V(0, 55, 0), FD: 2.4, BD: 1.6, CH: 12.6, BEND: 35, LX: [-24, 0, 24] };
 export const BLOCKS = [
-  { name: 'LARGE', sub: 'slow · thorough', x: -24, w: 19, h: 13, d: 14 },
-  { name: 'CODE', sub: 'tuned for code', x: 0, w: 15, h: 10.5, d: 12 },
-  { name: 'SMALL', sub: 'fast · cheap', x: 24, w: 13.6, h: 8.5, d: 11 },
+  { name: 'FLASH', model: 'Gemini 2.5 Flash', x: -24, w: 19, h: 13, d: 14 },
+  { name: 'GPT-4o', model: 'GPT-4o', x: 0, w: 15, h: 10.5, d: 12 },
+  { name: 'PRO', model: 'Gemini 2.5 Pro', x: 24, w: 13.6, h: 8.5, d: 11 },
 ];
-export const LARGE = 0;
+export const PRINTER = 0;
 export const HOP = V(0, RB.T + 11, CZ);                  // where a card waits above the inlet hopper
 export const TRAY = V(-54, 0, 10);                        // the in-tray of waiting requests, left of the board
 // the path a card follows from above the inlet into lane i's block (board-local, z = CZ)
@@ -417,11 +417,12 @@ function channelFloorMaps(f) {
   return { map: t(col, true), roughnessMap: t(rgh, false) };
 }
 const RM = {
-  face: new THREE.MeshPhysicalMaterial({ color: '#eeece7', roughness: 0.32, clearcoat: 0.5, clearcoatRoughness: 0.22 }),
-  wall: std('#e2e5e9', 0.14, 1),                                                                  // polished chamfers and walls
+  face: new THREE.MeshPhysicalMaterial({ color: '#202941', roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.22 }),
+  wall: std('#8f9db8', 0.28, .78),                                                                  // polished chamfers and walls
   floor: new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 1, metalness: 0.35 }),       // machined floor (maps above)
   back: std('#5d6066', 0.4, 0.7),
 };
+const laneColors = ['#2477ff','#9954f6','#ff5b22'];
 function buildRouter() {
   const g = new THREE.Group();
   const cy = (RB.B0 + RB.T) / 2, hh = RB.T - RB.B0;
@@ -445,8 +446,40 @@ function buildRouter() {
   // corner screws, flush in the face
   for (const [sx, sy] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { const sc = add(new THREE.CylinderGeometry(0.62, 0.62, 0.3, 20), M.steel, g, { cast: false }); sc.rotation.x = Math.PI / 2; sc.position.set(sx * (RB.W / 2 - 2.6), cy + sy * (hh / 2 - 2.6), RB.FD + 0.02); }
   // nameplate
-  { const t = canvasTex(512, 160, (x) => { x.fillStyle = '#e4e1da'; x.fillRect(0, 0, 512, 160); x.fillStyle = INK; x.font = FM(600, 50); x.fillText('ERGOFLOW', 30, 72); x.fillStyle = INK3; x.font = FM(500, 32); x.fillText('MODEL ROUTER · v0', 30, 126); });
-    const pl = add(new THREE.PlaneGeometry(14, 4.4), new THREE.MeshStandardMaterial({ map: t, roughness: 0.4, metalness: 0.5 }), g, { cast: false }); pl.position.set(-RB.W / 2 + 11, RB.T - 5.5, RB.FD + 0.03); }
+  { const t = canvasTex(512, 160, (x) => { x.fillStyle = '#171d2c'; x.fillRect(0,0,512,160); x.fillStyle='#ff6434'; for(let i=0;i<3;i++) x.fillRect(8,19+42*i,65-i*10,27); x.fillStyle='#ffffff'; x.font=F(600,94); x.fillText('Ergoflow',95,108); });
+    const pl = add(new THREE.PlaneGeometry(20, 6.25), new THREE.MeshBasicMaterial({map:t,toneMapped:false}), g, { cast: false }); pl.position.set(-RB.W / 2 + 15, RB.T - 7.5, RB.FD + 0.03); }
+  // Inset indicator panel shows which of the example prompts is in flight.
+  const status = liveTex(640,240);
+  const panel = add(new THREE.PlaneGeometry(22,8.25),new THREE.MeshBasicMaterial({map:status.tex,toneMapped:false}),g,{cast:false});
+  panel.position.set(20,RB.T-8,RB.FD+.12);
+  let shown=-1;
+  function indicate(index) {
+    if (index===shown) return;
+    shown=index;
+    const x=status.cv.getContext('2d');
+    x.fillStyle='#0c111d';x.fillRect(0,0,640,240);
+    x.fillStyle='#c0cada';x.font=FM(500,41);x.fillText('AUTO   /   0'+(index+1),34,72);
+    x.fillStyle='#fff';x.font=F(600,68);x.fillText(['Code check','Debug','Explain'][index],34,177);
+    for(let i=0;i<3;i++){x.fillStyle=i===index?'#6df9ae':'#374358';x.fillRect(470+42*i,40,26,32)}
+    status.tex.needsUpdate=true;
+  }
+  const lights=[];
+  // Outlet markers echo the matching request card and block.
+  RB.LX.forEach((x,i)=>{
+    const color=laneColors[i];
+    const paint=std(color,.46,0,{emissive:color,emissiveIntensity:.12});
+    lights.push(paint);
+    // Lamps run beside the recessed tracks, below the point where they separate.
+    for(let j=0;j<6;j++){
+      const dot=add(new THREE.CircleGeometry(.54,14),paint,g,{cast:false});
+      dot.position.set(x+(i===2?8.8:-8.8),RB.B0+2+j*2.1,RB.FD+.1);
+    }
+    for(const side of [-1,1])add(new RoundedBoxGeometry(.65,9,.18,2,.08),paint,g).position.set(x+side*6.9,RB.B0+5,RB.FD+.04);
+    const arrow=canvasTex(128,128,c=>{
+      c.lineWidth=14;c.strokeStyle='#fff';c.beginPath();c.moveTo(18,37);c.lineTo(64,83);c.lineTo(110,37);c.stroke();
+    });
+    add(new THREE.PlaneGeometry(4.8,4.8),new THREE.MeshBasicMaterial({map:arrow,transparent:true}),g,{cast:false}).position.set(x,RB.B0+5,.1);
+  });
   // inlet hopper on top: two plates splayed into a funnel, with cheeks
   { const hw = CARD.W / 2 + 1.6;
     for (const s of [-1, 1]) { const p = add(new RoundedBoxGeometry(2 * hw + 1.4, 7, 0.8, 2, 0.3), RM.face, g); p.position.set(0, RB.T + 3.6, CZ + s * 2.4); p.rotation.x = -s * 0.3; }
@@ -464,18 +497,20 @@ function buildRouter() {
     const k = new THREE.Group(); k.position.set(b.x, 0, CZ); g.add(k);
     add(new RoundedBoxGeometry(b.w, b.h, b.d, 4, 1.0), MM.block, k).position.y = b.h / 2;
     add(new RoundedBoxGeometry(CARD.W + 0.9, 0.4, 0.9, 1, 0.15), MM.slot, k, { cast: false }).position.set(0, b.h + 0.02, 0);
-    const tex = canvasTex(512, 128, (x) => { x.fillStyle = '#2b2c30'; x.fillRect(0, 0, 512, 128); x.fillStyle = '#e4e2dd'; x.font = FM(600, 58); x.fillText(b.name, 24, 72); x.fillStyle = '#9a9893'; x.font = FM(500, 32); x.fillText(b.sub.toUpperCase(), 24, 114); });
-    const lw = Math.min(b.w - 2.4, 11);
-    const lab = add(new THREE.PlaneGeometry(lw, lw / 4), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45, metalness: 0.4 }), k, { cast: false });
-    lab.position.set(-b.w / 2 + 1.2 + lw / 2, b.h - 1.2 - lw / 8, b.d / 2 + 0.02);
-    const ledM = new THREE.MeshStandardMaterial({ color: '#3a2a24', emissive: '#ff6a3a', emissiveIntensity: 0, roughness: 0.3 });
+    const tex = canvasTex(512, 148, (x) => {
+      x.fillStyle='#fff'; x.font=FM(600,109); x.textAlign='center'; x.fillText(b.name,256,114);
+    });
+    const lw = b.w - 2.4;
+    const lab = add(new THREE.PlaneGeometry(lw,lw*.29),new THREE.MeshBasicMaterial({map:tex,transparent:true,toneMapped:false}),k,{cast:false});
+    lab.position.set(0,b.h-1-lw*.145,b.d/2+.05);
+    const ledM = new THREE.MeshStandardMaterial({ color: '#3a2a24', emissive: laneColors[i], emissiveIntensity: 0, roughness: 0.3 });
     add(new RoundedBoxGeometry(b.w - 2.4, 0.45, 0.2, 1, 0.08), ledM, k, { cast: false }).position.set(0, 1.4, b.d / 2 + 0.02);
-    if (i === LARGE) add(new RoundedBoxGeometry(16.2, 0.5, 0.3, 1, 0.12), MM.slot, k, { cast: false }).position.set(0, 3.2, b.d / 2 + 0.02);
+    if (i === PRINTER) add(new RoundedBoxGeometry(16.2, 0.5, 0.3, 1, 0.12), MM.slot, k, { cast: false }).position.set(0, 3.2, b.d / 2 + 0.02);
     blob(b.w * 1.7, b.d * 1.6, k, 0.03, 0.45);
     return { k, ledM, ...b };
   });
   blob(RB.W + 30, 40, g, 0.04, 0.45);
-  return { g, flap, blocks };
+  return { g, flap, blocks, lights, indicate };
 }
 // the in-tray: a weighted aluminium stand with two slots; waiting requests stand in it
 export const TRAY_SLOT = (n) => V(TRAY.x + 0.6 * n, 1.8 + CARD.H / 2 - 1.1, TRAY.z - 1.6 * n);
@@ -491,7 +526,7 @@ function buildTray() {
 
 // request cards
 export const REQUESTS = [
-  { from: 'Anima agent', text: ['Check the codes', 'match the note'], lane: 2 },
+  { from: 'Anima agent', text: ['Check the codes match', 'the note. Return only JSON.'], lane: 2 },
   { from: 'Coding agent', text: ['Fix this', 'failing test'], lane: 1 },
   { from: 'Student', text: ['Explain how sleep', 'affects memory'], lane: 0 },
 ];
@@ -499,13 +534,13 @@ function buildCard(req) {
   const g = new THREE.Group();
   add(new RoundedBoxGeometry(CARD.W, CARD.H, 0.1, 1, 0.04), MM.card, g);
   const tex = canvasTex(660, 420, (x) => {
-    x.fillStyle = '#fbfaf7'; x.fillRect(0, 0, 660, 420);
-    x.fillStyle = SIG; x.beginPath(); x.arc(44, 58, 10, 0, 7); x.fill();
+    x.fillStyle = req.lane===2?'#ffdb7b':'#fbfaf7'; x.fillRect(0, 0, 660, 420);
+    x.fillStyle = laneColors[req.lane]; x.fillRect(0,0,660,19); x.beginPath(); x.arc(44, 58, 10, 0, 7); x.fill();
     x.font = FM(500, 28); x.fillStyle = INK2; x.fillText('REQUEST', 66, 68);
     x.textAlign = 'right'; x.fillText(req.from.toUpperCase(), 620, 68); x.textAlign = 'left';
-    x.font = F(600, 60); x.fillStyle = INK; req.text.forEach((t, i) => x.fillText(t, 36, 184 + i * 74));
+    x.font = F(600, req.lane===2?44:60); x.fillStyle = INK; req.text.forEach((t, i) => x.fillText(t, 36, 184 + i * 74));
     x.strokeStyle = '#e2ded6'; x.lineWidth = 3; x.beginPath(); x.moveTo(36, 316); x.lineTo(624, 316); x.stroke();
-    x.font = FM(500, 26); x.fillStyle = INK3; x.fillText('MODEL  ·  ROUTER PICKS', 36, 372);
+    x.font = FM(500, 26); x.fillStyle = INK3; x.fillText('MODEL  /  AUTO', 36, 372);
   });
   const f = add(new THREE.PlaneGeometry(CARD.W - 0.1, CARD.H - 0.1), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }), g, { cast: false }); f.position.z = 0.056;
   g.userData.cv = tex.image;
@@ -607,11 +642,11 @@ export const RSVP_WORDS = [['During', 0], ['deep', 1], ['sleep,', 1], ['the', 0]
 const curl = (x, z) => 0.18 * Math.pow(Math.abs(x) / (PG.W / 2), 3) + 0.35 * Math.pow(clamp((z - PG.H * 0.3) / (PG.H * 0.2)), 2) * 0;
 const PF = { fs: 40, lh: 60, asc: 42, ph: 58, px: 11, head: 54 };   // the page's type, in canvas px (70 px = 1 cm): big enough to read from above
 function layoutPage(x) {
-  const W = PG.W * PG.PX, M0 = 1.5 * PG.PX, words = [];
+  const W = PG.W * PG.PX, M0 = 1.15 * PG.PX, words = [];
   let y = M0 + 40, phrase = -1, pid = 0;
   for (const blk of PAGE_TEXT) {
     if (blk.h) { words.push({ t: blk.h, x: M0, y, w: 0, head: true, key: -1 }); y += PF.head + 40; continue; }
-    x.font = F(400, PF.fs); const sp = x.measureText(' ').width;
+    x.font = F(500, PF.fs); const sp = x.measureText(' ').width;
     let cx = M0;
     for (const raw of blk.p.split(' ')) {
       let t = raw, open = false, close = false;
@@ -635,23 +670,23 @@ function buildPage() {
   const words = layoutPage(x);
   const geo = new THREE.PlaneGeometry(PG.W, PG.H, 12, 16); geo.rotateX(-Math.PI / 2);
   { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, curl(p.getX(i), p.getZ(i)) + 0.02); geo.computeVertexNormals(); }
-  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.86, side: THREE.DoubleSide });
+  const mat = new THREE.MeshBasicMaterial({map:tex,toneMapped:false,side:THREE.DoubleSide});
   const sheet = new THREE.Mesh(geo, mat); sheet.receiveShadow = true; sheet.castShadow = true; g.add(sheet);
   // raised key phrases: one chip per run of key words on a line, cut from an atlas
   const runs = [];
   for (const w of words) { if (w.key < 0 || w.head) continue; const r = runs[runs.length - 1]; if (r && r.key === w.key && r.y === w.y) { r.x1 = w.x + w.w; r.t += ' ' + w.t; } else runs.push({ key: w.key, y: w.y, x0: w.x, x1: w.x + w.w, t: w.t }); }
   const atlas = document.createElement('canvas'); atlas.width = 1024; atlas.height = 1024; const ax = atlas.getContext('2d');
-  let ay = 0; ax.font = F(400, PF.fs);
+  let ay = 0; ax.font = F(500, PF.fs);
   for (const r of runs) {
     const pw = r.x1 - r.x0 + 2 * PF.px, ph = PF.ph;
     r.ax = 4; r.ay = ay; r.pw = pw; r.ph = ph;
     ax.fillStyle = HL; rr(ax, 4, ay, pw, ph, 8); ax.fill();
-    ax.fillStyle = INK; ax.font = F(400, PF.fs); ax.fillText(r.t, 4 + PF.px, ay + PF.asc);
+    ax.fillStyle = INK; ax.font = F(500, PF.fs); ax.fillText(r.t, 4 + PF.px, ay + PF.asc);
     ay += ph + 8;
   }
   const atex = new THREE.CanvasTexture(atlas); atex.colorSpace = THREE.SRGBColorSpace; atex.anisotropy = 8;
   const chips = runs.map((r, ri) => {
-    const chipM = new THREE.MeshStandardMaterial({ map: atex, roughness: 0.86, transparent: true, opacity: 0 });
+    const chipM = new THREE.MeshBasicMaterial({map:atex,toneMapped:false,transparent:true,opacity:0});
     const w = r.pw / PG.PX, h = r.ph / PG.PX;
     const cg = new RoundedBoxGeometry(w, 0.12, h, 1, 0.04);
     // map the top face to the run's patch of the atlas
@@ -669,17 +704,19 @@ function buildPage() {
 }
 // k: 0 → the page as printed. Each key phrase is swept with a highlighter in turn (0 → 0.4); once a sweep is done a chip
 // identical to it takes its place and lifts (0.3 → 0.75), and the rest of the text presses into the paper (0.3 → 1)
-const HL = '#f9dc78';
+const HL = '#ffd556';
 const sweepK = (k, i) => sm(lin(k, 0.02 + i * 0.03, 0.1 + i * 0.03));
 const liftK = (k, i) => sm(lin(k, 0.3 + i * 0.025, 0.62 + i * 0.025));
 export function drawPage(g, k) {
   const d = g.userData, q = Math.round(k * 200) / 200; if (q === d.state) return; d.state = q;
   const x = d.cv.getContext('2d'), W = d.cv.width, H = d.cv.height;
   x.fillStyle = '#faf8f3'; x.fillRect(0, 0, W, H);
+  x.fillStyle=SIG; x.fillRect(80,54,94,9);
+  x.fillStyle='#383837'; x.fillRect(80,166,W-160,2);
   // faint paper fibre
   x.fillStyle = 'rgba(120,110,90,.035)'; for (let i = 0; i < 500; i++) x.fillRect(hash(i * 1.3) * W, hash(i * 2.9) * H, 1 + hash(i) * 8, 1);
   const mixc = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
-  const ink = [26, 26, 26], sunk = [212, 207, 196];
+  const ink = [26, 26, 26], sunk = [156, 151, 141];
   const sink = sm(lin(q, 0.3, 1));
   // highlighter sweeps, left to right; under a lifted chip a faint socket stays
   d.runs.forEach((r, i) => {
@@ -689,8 +726,8 @@ export function drawPage(g, k) {
     x.fillStyle = L > 0 ? `rgba(${Math.round(mix(249, 214, L))},${Math.round(mix(220, 206, L))},${Math.round(mix(120, 190, L))},1)` : HL; x.fill();
   });
   for (const w of d.words) {
-    if (w.head) { x.font = F(600, PF.head); x.fillStyle = mixc(ink, sunk, sink * 0.9); x.fillText(w.t, w.x, w.y); continue; }
-    x.font = F(400, PF.fs);
+    if (w.head) { x.font = F(600, PF.head); x.fillStyle = INK; x.fillText(w.t, w.x, w.y); continue; }
+    x.font = F(500, PF.fs);
     if (w.key >= 0) { const L = liftK(q, d.runs.findIndex((r) => r.key === w.key && r.y === w.y)); x.fillStyle = mixc(ink, [190, 182, 168], L); x.fillText(w.t, w.x, w.y); continue; }
     if (sink > 0.05) { x.fillStyle = `rgba(255,255,255,${0.9 * sink})`; x.fillText(w.t, w.x + 0.8, w.y + 1.6); x.fillStyle = `rgba(150,142,128,${0.4 * sink})`; x.fillText(w.t, w.x - 0.4, w.y - 0.9); }
     x.fillStyle = mixc(ink, sunk, sink); x.fillText(w.t, w.x, w.y);

@@ -1,14 +1,20 @@
+import { bridgeText } from './bridges.js';
+import { makeFlight, passShadow } from './flight.js';
+import { exhibition } from './finale.js';
+import { createTour } from './tour.js';
+import { createAnima } from './anima.js';
 // 19-site · hello → Hardware → Software → huggingbox → the showcase (small projects and prizes) → CU Robotics → contact. One studio, one scroll.
 // The page position u is measured in screens (1 = one viewport of scrolling). Everything is a pure function of u,
 // except prop spin, hover drift and sensor grain, which run on a clock while they're on screen.
 import { THREE, M, std, add, blob, V, clamp, lin, sm, smr, eio, ein, eout, mix, band, hash, $, canvasTex, RoundedBoxGeometry, flatGeo, rrectPts } from './kit.js';
+import { makeFlow, makeTitle, navigation, clickSound, lightWheel } from './exhibition.js';
 import { buildSimWheel, WHEEL_H } from './simwheel.js';
 import { buildBike, setBike, BIKE, RW } from './bike.js';
 import { buildPhone, drawPhone } from './phone.js';
 import { buildPlane, setPlane, SPAN, CUT_Z } from './plane.js';
 import { scaleG, S_H, S_TOP, drawLCD, quad, quadBody, props, bladeMat, discMat } from './quad.js';
 import { meter, drums, IDX, E_LOCAL, MW, MH, MD, PLH } from './meter.js';
-import { buildSoftware, drawTablet, setCalendar, drawPage, setPageChips, DESK, TAB, AT, RB, BLOCKS, LARGE, REQUESTS, routePts, HOP, CZ, TRAY_SLOT, CARD, PG, RSVP_WORDS, TICKET, CAL, STAMP_AT } from './desk.js';
+import { buildSoftware, setCalendar, drawPage, setPageChips, DESK, TAB, AT, RB, BLOCKS, PRINTER, REQUESTS, routePts, HOP, CZ, TRAY_SLOT, CARD, PG, RSVP_WORDS, CAL, STAMP_AT } from './desk.js';
 import { LK, PAL, restyle, applySweep, setSweep, invalidateSweep } from './look.js';
 import { buildLaptop, drawHB, LAP } from './laptop.js';
 import { buildShowcase, ITEMS, TIERS, SHOW } from './showcase.js';
@@ -19,13 +25,11 @@ const INK = LK.ink, SIG = LK.signal, PANEL = LK.panel, ONINK = LK.onInk;
 const Q0 = 9.45, QLEN = 6.2;                       // the quad → Melete chapter from 18-motion, as local s 0..1
 const S0 = Q0 + QLEN;                               // Melete at rest ends here; the software desk follows
 const ST = {
-  dock: [S0 + 0.0, S0 + 0.6],                       // the camera crosses the road to the desk; the meter feed flies into the tablet
-  land: [S0 + 0.5, S0 + 0.6],                       // the feed card settles into the tablet's glass
-  wipe: [S0 + 0.64, S0 + 0.86],                     // the feed on the tablet wipes away into the scribe app
+  match: [S0 - .65, S0 + 1.16], // camera status light → microphone record light
   rec: [S0 + 0.8, S0 + 1.5],                        // Anima: the consultation comes in as sound
   note: [S0 + 1.55, S0 + 2.15], codes: [S0 + 2.1, S0 + 2.85],
   agent: [S0 + 2.9, S0 + 3.4], lift: [S0 + 3.4, S0 + 3.6], fly: [S0 + 3.55, S0 + 4.15],
-  r: [[S0 + 4.15, S0 + 4.7], [S0 + 4.6, S0 + 5.3], [S0 + 5.2, S0 + 5.9]],   // Ergoflow: three requests routed
+  r: [[S0 + 4.15, S0 + 4.7], [S0 + 4.76, S0 + 5.27], [S0 + 5.33, S0 + 5.9]],   // Ergoflow: three requests routed
   cal: [S0 + 4.25, S0 + 5.9], stamp: [S0 + 5.95, S0 + 6.35],
   print: [S0 + 6.45, S0 + 7.05],                    // the large model's answer prints out → tldr
   sink: [S0 + 7.3, S0 + 7.9], rsvp: [S0 + 8.05, S0 + 8.7],
@@ -40,11 +44,11 @@ const NT = {
   lap: [X0 + 2.8, X0 + 3.65],                        // a minibot runs the track
   toShow: [X0 + 3.8, X0 + 4.4],                      // crane over to the showcase
   show: [X0 + 4.4, X0 + 5.55],                        // the showcase holds; the visitor can open any model on it
-  toContact: [X0 + 5.58, X0 + 5.93],                  // the camera eases back from the display
-  dark: [X0 + 5.78, X0 + 6.38],                      // the studio lights go off one by one; the cloches' LED rings stay lit
+  toContact: [X0 + 5.58, X0 + 7.79],                  // the camera eases back from the display
+  dark: [X0 + 5.66, X0 + 7.48],                      // the studio lights go off one by one; the cloches' LED rings stay lit
 };
 ST.end = [X0, X0 + 0.5];
-const TOTAL = X0 + 6.6;
+const TOTAL = X0 + 8.1;
 const TL = {
   helloOut: 0.42, wheelIn: 0.95, wheelRest: [1.0, 1.55], hub: 1.98,
   qbRest: 2.6, key: [3.15, 3.55], tap: 3.62, open: [3.78, 4.08], ride0: 4.22, ride1: 6.0,
@@ -84,21 +88,25 @@ const SCENES = [
 //          while resting there, so the scene keeps moving) }.
 const STOP_DEFS = [
   { id: 'hello', hash: '', u: 0, name: 'Hello' },
-  { id: 'wheel', hash: 'sim-wheel', u: TL.wheelIn + 0.25, name: 'Sim wheel', idle: [TL.wheelIn + 0.25, TL.wheelRest[1] - 0.11, 6] },   // it keeps working through corners
+  { id: 'wheel', hash: 'sim-wheel', u: TL.wheelIn + 0.25, name: 'Sim wheel', idle: [TL.wheelIn + 0.25, TL.wheelRest[1] - 0.24, 6] },   // it keeps working through corners
+  { id: 'wheelInside', hash: 'wheel-inside', u: 1.51, name: 'Sim wheel · exploded view' },
   { id: 'qbikes', hash: 'qbikes', u: TL.qbRest + 0.15, name: 'QBikes' },                         // the lock, the rider and the app, before the key
   { id: 'unlocked', hash: 'qbikes-unlocked', u: TL.open[1] - 0.02, name: 'QBikes · unlocked' },  // shackle out, UNLOCKED
+  { id: 'lockInside', hash: 'lock-inside', u: 4.16, name: 'QBikes · inside the lock' },
   { id: 'wing', hash: 'fixed-wing', u: TL.wingRest + 0.25, name: 'Fixed wing' },
   { id: 'wingPath', hash: 'fixed-wing-inside', u: TL.path[0] + 0.45, name: 'Fixed wing · inside' },   // section open, receiver → ESP32 → servos
   { id: 'wingAir', hash: 'fixed-wing-take-off', u: TL.air, name: 'Fixed wing · take-off' },     // climbing away down the road, banking towards the quad
   { id: 'quad', hash: 'quad', u: Q0 + 0.2, name: 'Quad' },
   { id: 'airborne', hash: 'quad-lift-off', u: Q0 + (T.orbitA + 0.03) * QLEN, name: 'Quad · 0.0 g' },
   { id: 'follow', hash: 'quad-follows', u: Q0 + (T.follow + 0.06) * QLEN, name: 'Quad · follows' },
-  { id: 'handover', hash: 'software', u: Q0 + (T.hand + 0.07) * QLEN, name: 'Software, not slopware' },   // the meter feed
+  { id: 'handover', hash: 'software', u: Q0 + (T.hand + 0.07) * QLEN, name: 'Software' },   // the meter feed
   { id: 'melete', hash: 'melete', u: Q0 + (T.restB + 0.04) * QLEN, name: 'Melete' },
-  { id: 'animaIn', hash: 'anima-tablet', u: ST.wipe[0] + 0.01, name: 'Anima' },                 // the feed on the tablet, Anima's headline and copy in
+  { id: 'animaIn', hash: 'anima-voice', u: ST.rec[0] + 0.41, name: 'Anima' },                 // voice waveform and synthetic excerpt
   { id: 'anima', hash: 'anima', u: ST.note[1] - 0.01, name: 'Anima · note' },                     // the note written
   { id: 'agent', hash: 'anima-agent', u: ST.agent[0] + 0.35, name: 'Anima · agent' },             // codes in, agent row, request printed
-  { id: 'ergoflow', hash: 'ergoflow', u: ST.r[0][1] + 0.15, name: 'Ergoflow' },                   // the first request routed
+  { id: 'ergoflow', hash: 'ergoflow', u: ST.r[0][1] + 0.01, name: 'Ergoflow' },                   // the first request routed
+  { id: 'debug', hash: 'ergoflow-debug', u: ST.r[1][1]+.02, name: 'Ergoflow · debugging' },
+  { id: 'explain', hash: 'ergoflow-explain', u: ST.r[2][1]+.01, name: 'Ergoflow · explanation' },
   { id: 'stamp', hash: 'ergoflow-demo-day', u: ST.stamp[1] + 0.05, name: 'Ergoflow · demo day' }, // 5th · CUE demo day
   { id: 'tldr', hash: 'tldr', u: ST.sink[1] - 0.05, name: 'tldr' },                               // key phrases raised
   { id: 'rsvp', hash: 'tldr-rsvp', u: ST.rsvp[1], name: 'tldr · RSVP' },
@@ -131,10 +139,11 @@ const gOfU = (tl, u) => u * tl.rate;                     // u → g
 const HAND_U = Q0 + T.hand * QLEN;
 setSweep([
   [0, PAL.coral], [TL.helloOut + 0.03, PAL.coral],               // hello
-  [TL.wheelIn, PAL.marigold], [TL.air + 0.15, PAL.marigold],  // sim wheel, QBikes and the fixed wing: one colour across the hub's match cut
+  [TL.wheelIn, PAL.marigold], [TL.ride0, PAL.marigold],
+  [TL.wingRest, '#ffcf80'], [TL.orbit[0], '#ffcf80'], [TL.take[0], '#86caff'], [TL.air, '#86caff'],
   [Q0 - 0.3, PAL.lime], [HAND_U, PAL.lime],                       // quad (the chase turns it)
-  [HAND_U, PAL.teal], [ST.dock[0] + 0.05, PAL.teal],               // Melete: cut while the feed glitches from the quad to the meter camera
-  [ST.dock[1], PAL.sky], [ST.print[0] + 0.15, PAL.sky],            // Anima and Ergoflow: the crane turns it
+  [HAND_U, PAL.teal], [ST.match[0], PAL.teal],               // Melete: cut while the feed glitches from the quad to the meter camera
+  [ST.match[1], PAL.sky], [ST.print[0] + 0.15, PAL.sky],            // Anima and Ergoflow: the crane turns it
   [ST.sink[0] - 0.05, PAL.violet], [NT.toRob[0] + 0.05, PAL.violet], // tldr and huggingbox: turns as the camera moves from the stamp to the page
   [NT.toRob[1] - 0.05, PAL.pink], [NT.toShow[0] + 0.05, PAL.pink],     // CU Robotics: the crane from the desk turns it
   [NT.toShow[1] - 0.05, PAL.coral],                                    // the showcase and contact: back to hello's coral
@@ -207,7 +216,7 @@ const WG = frameAt(road(-720, -235), DW);
 const FAM = frameAt(V(380, 0, 2350), V(-1, 0, 0));    // hello: the family stands here; camera looks from -z towards +z (local x = screen right)
 const DK = frameAt(V(-345, 0, -440), V(1, 0, 0));      // the software desk, across the road from the meter (desk-local = world offset)
 
-let roadM = null;
+let roadM = null, roadSet, finale;
 { // the road: a pale surfaced strip with kerb lines and a dashed centre line, fading into the sweep at both ends
   const L0 = -1750, L1 = 1100, HW = 105;
   const tex = canvasTex(64, 1024, (g, w, h) => {
@@ -227,7 +236,7 @@ let roadM = null;
   grp.position.copy(road((L0 + L1) / 2, 0)); grp.rotation.y = Math.atan2(-DW.x, -DW.z) ; // local -z → DW
   // PlaneGeometry local y (after rotation, -z) runs along the road; local x across it (positive = right)
   grp.rotation.y = Math.atan2(DW.x, DW.z) + Math.PI;
-  scene.add(grp);
+  roadSet=grp; scene.add(grp);
 }
 
 // ------------------------------------------------------------------ sets
@@ -244,7 +253,7 @@ const LENSW = meter.userData.cam.localToWorld(meter.userData.camLensLocal.clone(
 const bike = buildBike({ rider: true }); scene.add(bike);
 const phones = new THREE.Group(); scene.add(phones);
 const PHONES_L = V(-84, 0, -46);   // just behind the rear wheel, so in the unlock shot the phones stand beside the lock
-const QB_CAM_L = V(-330, 168, 455);
+const QB_CAM_L = V(-330, 175, 483);
 const QB_NEAR_L = V(-60, 98, 318);   // the unlock: lock large on the wheel, phones beside it, the rider cropped at the top
 {
   const plinth = add(new RoundedBoxGeometry(36, 84, 26, 3, 1.2), M.plinth, phones); plinth.position.y = 42;
@@ -290,10 +299,10 @@ const cam = new THREE.PerspectiveCamera(16, 16 / 10, 2, 9000);
 const feedCam = new THREE.PerspectiveCamera(70, 16 / 10, 0.6, 6000);
 let feedRT = null;   // streamed: created when the quad chapter comes near, released when far
 const post = new THREE.ShaderMaterial({
-  uniforms: { tex: { value: null }, alpha: { value: 1 }, flatK: { value: 0 }, useC: { value: 0 }, c0: { value: new THREE.Vector4() }, c1: { value: new THREE.Vector4() }, c2: { value: new THREE.Vector4() }, c3: { value: new THREE.Vector4() }, time: { value: 0 }, mode: { value: 0 }, glitch: { value: 0 }, expo: { value: 1 }, radius: { value: 4 }, size: { value: new THREE.Vector2(300, 188) }, kd: { value: 0.2 } },
-  vertexShader: 'uniform vec4 c0, c1, c2, c3; uniform float useC; varying vec2 vUv; void main(){ vUv = uv; gl_Position = useC > 0.5 ? (uv.y > 0.5 ? (uv.x < 0.5 ? c0 : c1) : (uv.x < 0.5 ? c2 : c3)) : vec4(position.xy, 0.0, 1.0); }',
+  uniforms: { tex: { value: null }, alpha: { value: 1 }, time: { value: 0 }, mode: { value: 0 }, glitch: { value: 0 }, expo: { value: 1 }, radius: { value: 4 }, size: { value: new THREE.Vector2(300, 188) }, kd: { value: 0.2 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
   fragmentShader: `
-    uniform sampler2D tex; uniform float alpha, flatK, time, mode, glitch, expo, radius, kd; uniform vec2 size; varying vec2 vUv;
+    uniform sampler2D tex; uniform float alpha, time, mode, glitch, expo, radius, kd; uniform vec2 size; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
     vec3 srgb(vec3 c){ return mix(c*12.92, 1.055*pow(c, vec3(1.0/2.4))-0.055, step(0.0031308, c)); }
@@ -303,7 +312,7 @@ const post = new THREE.ShaderMaterial({
       vec2 c = uv - 0.5; float r2 = dot(c, c);
       vec2 su = 0.5 + c * (1.0 + kd * r2) / (1.0 + kd * 0.5);
       if (mode > 0.5) { vec2 px = vec2(320.0, 200.0); su = (floor(su * px) + 0.5) / px; }
-      float ca = mix(0.0018, 0.0035, mode) * (1.0 + 8.0 * glitch) * (1.0 - flatK);
+      float ca = mix(0.0018, 0.0035, mode) * (1.0 + 8.0 * glitch);
       vec3 col = vec3(texture2D(tex, su + c * ca).r, texture2D(tex, su).g, texture2D(tex, su - c * ca).b);
       col *= expo * 0.95; col = aces(col);
       if (mode > 0.5) { col = mix(col, col * vec3(1.04, 1.02, 0.86), 0.9); col = (col - 0.5) * 1.12 + 0.5; col = max(col, 0.0); col += vec3(0.085, 0.08, 0.07) * pow(1.0 - min(col, 1.0), vec3(4.0)); }
@@ -372,8 +381,11 @@ function riderAt(u) {
 }
 
 // ------------------------------------------------------------------ hello: the family shot
-const HELLO_CAM = pose(FAM.w(V(-10, 320, 960)), FAM.w(V(0, 30, -20)), 16, 0.1);
+let shadowPass, flight, flow, title, testTime = 2, steer = 0, aim = 0, spin = 0;
+const HELLO_CAM = pose(FAM.w(V(-30, 296, 973)), FAM.w(V(-26, 72, -20)), 16, 0);
 // ------------------------------------------------------------------ sim wheel
+const wheelSplit = u=>smr(lin(u,1.32,1.51))*(1-smr(lin(u,1.51,1.72)));
+const lockSplit = u=>smr(lin(u,4.06,4.16))*(1-smr(lin(u,4.16,4.32)));
 const WHEEL_CENTRE = () => wheelSet.userData.rot.localToWorld(V(0, 0.6, 1.5));
 const WHEEL_N = () => V(0, 0, 1).applyQuaternion(wheelSet.userData.rot.getWorldQuaternion(new THREE.Quaternion()));
 function wheelAngle(u) {
@@ -382,7 +394,7 @@ function wheelAngle(u) {
   return -0.9 * Math.sin(k * Math.PI * 2.2) * sm(lin(k, 0, 0.3)) + 5.5 * ein(lin(u, TL.wheelRest[1] - 0.1, TL.hub));
 }
 // ------------------------------------------------------------------ QBikes poses (bike-local)
-const QB_REST = pose(QB.w(QB_CAM_L), QB.w(V(-18, 74, 22)), 24, 0.2);
+const QB_REST = pose(QB.w(QB_CAM_L), QB.w(V(-18, 79, 22)), 24, 0.2);
 const QB_NEAR = pose(QB.w(QB_NEAR_L), QB.w(V(-60, 80, 0)), 18, 0.11);
 // ------------------------------------------------------------------ fixed wing
 const WING_REST = pose(WG.w(V(170, 172, 262)), WG.w(V(-10, 12, 8)), 18, 0.12);
@@ -463,6 +475,10 @@ function wingCam(u) {
   const p = vPose(keyed(WING_KEYS, u)), w = AIMW(u);
   if (u > TL.air) p.tgt.copy(QUAD_REST().tgt);   // after the take-off stop the aim goes from the plane to the quad's set, nowhere else
   if (w > 0) p.tgt.lerp(planeState(u).pos, w);
+  const flightK=band(u,TL.take[0],TL.air,TL.air+.21,Q0-.22);
+  p.pos.lerp(p.tgt,.43*flightK);
+  p.off=mix(p.off,.09,flightK);
+  p.roll=flightK*(-.13+.035*Math.sin(clock*.7));
   return p;
 }
 
@@ -636,9 +652,38 @@ function scStep(dt) {
   SCX.hk.forEach((h, i) => { const tgt = SCX.hover === i && SCX.open < 0 ? 1 : 0; if (Math.abs(tgt - h) > 0.002) { SCX.hk[i] = h + (tgt - h) * (1 - Math.exp(-dt / 0.09)); busy = true; } else SCX.hk[i] = tgt; });
   return busy;
 }
-const ringOn = (u, i) => sm(lin(u, NT.toShow[1] - 0.32 + i * 0.06, NT.toShow[1] - 0.14 + i * 0.06));
+const ringOn = (u, i) => sm(lin(u, NT.toShow[1] - 0.32 + i * 0.04, NT.toShow[1] - 0.14 + i * 0.04));
+// Replay individual mechanisms in the current shot without moving the tour.
+let replay=null, laptopPane=null;
+const panes=[...$('copyHb').querySelectorAll('.fact')];
+function playMechanism(id, seconds) {
+  if(MV.busy || MV.mot) return;
+  replay={id,seconds,stop:STOPS[MV.at].id,elapsed:RM.matches ? seconds : 0};
+  clickSound(); lastU=-1; invalidate();
+}
+$('routeDemo').onclick=()=>playMechanism('route',5.4);
+$('burst').onclick=()=>playMechanism('burst',4.85);
+$('driveDemo').onclick=()=>playMechanism('lap',4.5);
+panes.forEach((button,i)=>button.onclick=()=>{
+  if (MV.mot || MV.busy) return;
+  laptopPane=i;
+  playMechanism('laptop',i===0?1.6:1.2);
+});
+function updateLaptop(u) {
+  const st={find:lin(u,...NT.find),dl:lin(u,...NT.dl),run:lin(u,...NT.run),tune:lin(u,...NT.tune)};
+  if(laptopPane!==null){
+    const k=replay?.id==='laptop'?replay.elapsed/replay.seconds:1;
+    st.find=laptopPane===0?lin(k,0,.58):1;
+    st.dl=laptopPane===0?lin(k,.58,1):1;
+    st.run=laptopPane===1?k:+(laptopPane===2);
+    st.tune=laptopPane===2?k:0;
+  }
+  const active=laptopPane??(st.tune>.02?2:st.run>.02?1:0);
+  panes.forEach((el,i)=>{el.classList.toggle('now',active===i);el.setAttribute('aria-pressed',active===i)});
+  drawHB(SW.laptop,st);
+}
 function updateMore(u) {
-  if (SW && SW.laptop && SW.root.visible) drawHB(SW.laptop, { find: lin(u, NT.find[0], NT.find[1]), dl: lin(u, NT.dl[0], NT.dl[1]), run: lin(u, NT.run[0], NT.run[1]), tune: lin(u, NT.tune[0], NT.tune[1]) });
+  if (SW?.laptop && SW.root.visible && u>=NT.hbMove[0]) updateLaptop(u);
   if (SHOWC && SHOWC.root.visible) {
     SHOWC.slots.forEach((sl, i) => {
       const open = SCX.open === i ? SCX.ok : 0, hov = SCX.hk[i];
@@ -648,21 +693,13 @@ function updateMore(u) {
       const k = SCX.open === i ? SCX.t : 0; if (k !== sl.k) { sl.k = k; sl.m.anim(k); }
     });
   }
-  if (SOC && SOC.g.visible) SOC.set(lin(u, NT.pin[0], NT.pin[1]), lin(u, NT.lap[0], NT.lap[1]));
+  if (SOC && SOC.g.visible) SOC.set(lin(u,...NT.pin),replay?.id==="lap" ? replay.elapsed/replay.seconds : lin(u,...NT.lap));
 }
 
-const swo = (f) => () => (SW ? f(SW) : NOOBJ);
-const tabScr = (x, y, g = 'tablet') => () => SW[g].userData.screenAt(x, y);
+
+
 const BOARD = (v) => AT.router.clone().add(v);
 const STP = ST.stamp[0] + 0.18;   // the stamp touches the last page
-function animaState(u) {
-  const gk = lin(u, ST.rec[1], ST.rec[1] + 4.2);      // the old pipeline, about four times slower (illustrative)
-  return {
-    rec: lin(u, ST.rec[0], ST.rec[1]), col: sm(lin(u, ST.rec[1], ST.note[0] + 0.05)), note: lin(u, ST.note[0], ST.note[1]), codes: lin(u, ST.codes[0], ST.codes[1]),
-    agent: lin(u, ST.agent[0], ST.agent[0] + 0.42), ticket: u < ST.lift[0] ? lin(u, ST.agent[0] + 0.24, ST.lift[0]) : 0, ready: u > ST.codes[1] - 0.05,
-    ghost: { rec: 1, col: 1, note: clamp((gk - 0.5) * 2), codes: 0, agent: 0, prog: clamp(gk * 2) },
-  };
-}
 // a card's route through the router: arc-length along routePts, the angle from the smoothed direction of travel
 const ROUTES = [0, 1, 2].map((i) => { const p = routePts(i), L = [0]; for (let k = 1; k < p.length; k++) L.push(L[k - 1] + p[k].distanceTo(p[k - 1])); return { p, L, len: L[L.length - 1] }; });
 function routeAt(i, f) {
@@ -676,29 +713,12 @@ const routeT = (i, u) => { const [a, b] = routeWin(i); return (u - a) / (b - a);
 const QZ = new THREE.Quaternion(), ZAX = V(0, 0, 1);
 const qz = (a) => new THREE.Quaternion().setFromAxisAngle(ZAX, a);
 const bez3 = (a, b, c, d, t) => { const s = 1 - t; return a.clone().multiplyScalar(s * s * s).addScaledVector(b, 3 * s * s * t).addScaledVector(c, 3 * s * t * t).addScaledVector(d, t * t * t); };
-function ticketPose() {   // the request as printed on the tablet's glass (desk-local), at the size it's drawn there
-  const tb = SW.tablet.userData.tb; tb.updateMatrixWorld(true);
-  const q = SW.root.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(tb.getWorldQuaternion(new THREE.Quaternion()));
-  const p = SW.root.worldToLocal(tb.localToWorld(SW.tablet.userData.screenAt(0.5, TICKET.cy)));
-  return { p, q, n: V(0, 0, 1).applyQuaternion(q) };
-}
 function cardState(i, u) {
   const t = routeT(i, u);
   if (t >= 1) return { vis: false };
   if (t >= 0) { const r = routeAt(REQUESTS[i].lane, sm(t)); return { vis: true, pos: BOARD(r.p), q: qz(r.th), s: 1 }; }
-  if (i === 0) {
-    // the agent's request peels off the glass (it was drawn on the screen until now), lifts, and flies to the inlet
-    if (u < ST.lift[0]) return { vis: false };
-    const T0 = ticketPose(), lk = eout(lin(u, ST.lift[0], ST.lift[1]));
-    const lifted = T0.p.clone().addScaledVector(T0.n, 0.06 + 9 * lk).add(V(0, 2.5 * lk, 0));
-    if (u < ST.fly[0]) return { vis: true, pos: lifted, q: T0.q, s: mix(TICKET.scale, 1, lk) };
-    const L1 = T0.p.clone().addScaledVector(T0.n, 9.06).add(V(0, 2.5, 0));
-    const fk = lin(u, ST.fly[0], ST.r[0][0]), e = eio(fk);
-    const H = BOARD(HOP);
-    const pos = bez3(L1, L1.clone().addScaledVector(T0.n, 5).add(V(24, 5, 0)), H.clone().add(V(-26, 15, 0)), H, e);
-    const q = T0.q.clone().slerp(QZ, sm(lin(fk, 0.05, 0.75))).multiply(qz(-0.18 * Math.sin(Math.PI * e)));
-    return { vis: true, pos, q, s: 1 };
-  }
+  // The first card arrives from the paper slip in screen space.
+  if (i===0) return {vis:false};
   // the others wait in the tray, then are lifted out and carried over to the inlet
   const slot = BOARD(TRAY_SLOT(i - 1));
   const ak = lin(u, ST.r[i][0], routeWin(i)[0]);
@@ -718,34 +738,67 @@ function flapAngle(u) {
 function ledAt(bi, u) {
   const i = REQUESTS.findIndex((q) => q.lane === bi), [w0, w1] = routeWin(i), t = mix(w0, w1, 0.84);
   const on = sm(lin(u, t, t + 0.06));
-  const off = bi !== LARGE ? 1 - 0.75 * sm(lin(u, t + 0.35, t + 0.7)) : 1 - 0.75 * sm(lin(u, ST.print[1], ST.print[1] + 0.4));
-  return 0.12 + 2.6 * on * off * (bi === LARGE ? 0.8 + 0.2 * Math.sin(u * 60) : 1);
+  const off = bi !== PRINTER ? 1 - 0.75 * sm(lin(u, t + 0.35, t + 0.7)) : 1 - 0.75 * sm(lin(u, ST.print[1], ST.print[1] + 0.4));
+  return 0.12 + 2.6 * on * off * (bi === PRINTER ? 0.8 + 0.2 * Math.sin(u * 60) : 1);
 }
 const calFlips = (u) => { const st = (ST.cal[1] - ST.cal[0]) / 5; return [0, 1, 2, 3, 4].map((i) => smr(lin(u, ST.cal[0] + i * st + st * 0.35, ST.cal[0] + (i + 1) * st))); };
-const PAGE_Z = () => CZ + BLOCKS[LARGE].d / 2 + PG.H / 2 + 6;
+const PAGE_Z = () => CZ + BLOCKS[PRINTER].d / 2 + PG.H / 2 + 6;
 function pagePose(u) {   // the large model's answer feeds out of its front slot and settles on the desk (board-local)
-  const p = lin(u, ST.print[0], ST.print[1]), B = BLOCKS[LARGE], zf = CZ + B.d / 2;
+  const p = lin(u, ST.print[0], ST.print[1]), B = BLOCKS[PRINTER], zf = CZ + B.d / 2;
   const zc = mix(zf - PG.H / 2 - 0.3, PAGE_Z(), sm(p));
   const y = mix(3.2, 0.06, sm(lin(p, 0.55, 1)));
   const tilt = 0.13 * sm(lin(p, 0.2, 0.5)) * (1 - sm(lin(p, 0.7, 1)));
   return { vis: p > 0, pos: BOARD(V(B.x, y, zc)), tilt };
 }
-const PAGE_C = () => BOARD(V(BLOCKS[LARGE].x, 0, PAGE_Z()));
+const PAGE_C = () => BOARD(V(BLOCKS[PRINTER].x, 0, PAGE_Z()));
 const BEFORE_DX = () => (W / H < 1.2 ? -15 : -16.4);   // the print-out's top sheet slides this far left and stays as printed
 const beforeK = (u) => sm(lin(u, ST.print[1] + 0.02, ST.sink[0] + 0.04));
 function updateSW(u) {
-  const an = animaState(u);
-  drawTablet(SW.tablet, an);
-  // the old pipeline slides out from behind the tablet, and back again when it's beaten
-  const gIn = sm(lin(u, ST.rec[1] - 0.2, ST.note[0] + 0.05)), gOut = sm(lin(u, ST.agent[0] - 0.05, ST.agent[0] + 0.2)), gA = gIn * (1 - gOut);
-  SW.ghost.visible = gA > 0.01;
-  if (SW.ghost.visible) {
-    drawTablet(SW.ghost, an.ghost);
-    SW.ghost.position.copy(AT.ghost).lerp(AT.tablet.clone().add(V(4, 0, -9)), 1 - gA);
+  SW.tablet.visible = SW.ghost.visible = false;
+  SW.router.g.visible = u<ST.sink[0]-.05;
+  const routing = replay?.id==='route';
+  const at = routing ? mix(ST.r[0][0],ST.r[2][1]+.1,replay.elapsed/replay.seconds) : u;
+  const index=at<routeWin(1)[0]?0:at<routeWin(2)[0]?1:2;
+  const req=REQUESTS[index];
+  SW.router.indicate(index);
+  if ($('promptNo').textContent!==String(index+1)+'/3') {
+    $('promptNo').textContent=String(index+1)+'/3';
+    $('promptText').textContent=req.text.join(' ');
+    $('selectedModel').textContent='→ '+BLOCKS[req.lane].model;
   }
-  SW.cards.forEach((c, i) => { const cs = cardState(i, u); c.visible = cs.vis; if (cs.vis) { c.position.copy(cs.pos); c.quaternion.copy(cs.q); c.scale.setScalar(cs.s); } });
-  SW.router.flap.rotation.z = flapAngle(u);
-  SW.router.blocks.forEach((b, i) => { b.ledM.emissiveIntensity = ledAt(i, u); });
+  const picked=sm(lin(routeT(index,at),.35,.9));
+  $('selectedModel').style.opacity=picked;
+  SW.router.lights.forEach((m,i)=>{m.emissiveIntensity=i===req.lane ? .22+picked*1.25 : .08});
+  SW.cards.forEach((c, i) => { const cs = cardState(i, at); c.visible = cs.vis; if (cs.vis) { c.position.copy(cs.pos); c.quaternion.copy(cs.q); c.scale.setScalar(cs.s); } });
+  // An optional stress animation reuses the three verified example routes.
+  // Spacing keeps tickets clear of each other through the shared throat.
+  const burst = replay?.id==='burst';
+  if(burst && !SW.stream) {
+    SW.stream=Array.from({length:24},(_,i)=>{
+      const ticket=cloneStatic(SW.cards[i%3]);
+      SW.root.add(ticket);
+      return ticket;
+    });
+  }
+  let latest=-1;
+  if(SW.stream) SW.stream.forEach((ticket,i)=>{
+    const t=burst ? replay.elapsed*1.25-i*.212 : -1;
+    ticket.visible=t>=0 && t<1;
+    if(!ticket.visible)return;
+    const r=routeAt(REQUESTS[i%3].lane,t);
+    ticket.position.copy(BOARD(r.p));
+    ticket.rotation.z=r.th;
+    if(t>.18) latest=i%3;
+  });
+  if(burst) SW.cards.forEach(c=>c.visible=false);
+  SW.router.flap.rotation.z = latest<0 ? flapAngle(at) : laneTh(REQUESTS[latest].lane);
+  if (burst) {
+    const finished=Math.min(24,Math.max(0,Math.floor((replay.elapsed*1.25-1)/.212)+1));
+    $('burstCount').textContent=finished+' / 24 routed';
+    if(latest>=0) SW.router.indicate(latest);
+  } else if($('burstCount').textContent) $('burstCount').textContent='';
+  $('copyEf').classList.toggle('bursting',burst);
+  SW.router.blocks.forEach((b, i) => { b.ledM.emissiveIntensity = burst && latest>=0 ? (REQUESTS[latest].lane===i?3:.2) : ledAt(i, at); });
   setCalendar(SW.cal, calFlips(u), lin(u, ST.stamp[0], ST.stamp[1]));
   const pp = pagePose(u); SW.page.visible = pp.vis;
   if (pp.vis) { SW.page.position.copy(pp.pos); SW.page.rotation.x = pp.tilt; }
@@ -755,43 +808,27 @@ function updateSW(u) {
 }
 // camera poses on the desk (desk-local, then to world)
 const CALW = (v) => AT.cal.clone().add(v.clone().applyAxisAngle(UPV, AT.calYaw));
-const A_REST = pose(dk(V(28, 124, 142)), dk(V(47, 85, 1)), 18, 0.14), A_REST_N = pose(dk(V(36, 116, 104)), dk(V(47, 87, 1)), 18, 0.13);
-const A_NOTE = pose(dk(V(34.4, 115, 106.4)), dk(V(51, 83.5, 0)), 18, 0.155), A_NOTE_N = pose(dk(V(39, 106, 67)), dk(V(48, 85.5, 0)), 18, 0.13);
-const E_REST = pose(dk(BOARD(V(-20, 130, 352))), dk(BOARD(V(-8, 40, 0))), 20, 0), E_REST_N = pose(dk(BOARD(V(-5, 112, 308))), dk(BOARD(V(2, 40, 0))), 20, 0.13);   // phone: wide enough for the tray and the calendar
+const E_REST = pose(dk(BOARD(V(-36, 119, 375))), dk(BOARD(V(-4, 39, 0))), 20, .128), E_REST_N = pose(dk(BOARD(V(-5, 112, 308))), dk(BOARD(V(2, 40, 0))), 20, 0.13);   // phone: wide enough for the tray and the calendar
 const E_STAMP = pose(dk(CALW(V(40, 36, 66))), dk(CALW(V(0.5, 7.2, 0))), 20, 0.02), E_STAMP_N = pose(dk(CALW(V(28, 44, 44))), dk(CALW(V(1, 6, 0))), 20, 0.1);   // phone: steeper, so the desk (not the floor past its edge) fills the bottom
 // tldr: straight down over the two sheets (Before left, After right), so they read upright and flat; phones frame the After sheet
 const D_TOP = () => { const nar = W / H < 1.2, c = PAGE_C().add(V(nar ? -2.2 : BEFORE_DX() / 2, 0, 0)); return pose(dk(c.clone().add(nar ? V(0, 58, 5) : V(0, 112, 9))), dk(c.clone().add(V(0, 0, nar ? -1.2 : 0.5))), 18, nar ? 0.11 : 0.152); };
 function swCam(u, st) {
-  const nar = W / H < 1.2, AR = nar ? A_REST_N : A_REST, AN0 = nar ? A_NOTE_N : A_NOTE, ER = nar ? E_REST_N : E_REST, ES = nar ? E_STAMP_N : E_STAMP;
-  if (u < ST.dock[1]) {
-    // across the road: the camera rises and pulls back until the meter and the desk are both in view, then comes down onto the tablet
-    const a = chapterCam(1, st), b = AR, k = smr(lin(u, ST.dock[0], ST.dock[1]));
-    const mT = MPOS.clone().add(V(0, 38, 0)).lerp(dk(V(40, 84, 0)), 0.68), mP = mT.clone().add(nar ? V(-20, 320, 760) : V(-40, 280, 610)), mF = 27;
-    const thr = (p0, m, p1) => { const c = m.clone().multiplyScalar(2).sub(p0.clone().add(p1).multiplyScalar(0.5)); return p0.clone().multiplyScalar((1 - k) * (1 - k)).addScaledVector(c, 2 * k * (1 - k)).addScaledVector(p1, k * k); };
-    const fov = (1 - k) * (1 - k) * a.fov + 2 * k * (1 - k) * (2 * mF - (a.fov + b.fov) / 2) + k * k * b.fov;
-    return { pos: thr(a.pos, mP, b.pos), tgt: thr(a.tgt, mT, b.tgt), fov, off: mix(a.off, b.off, k), roll: 0 };
-  }
-  const anAt = (dr) => pose(AN0.pos.clone().add(V(-5 * dr, -2 * dr, -6 * dr)), AN0.tgt.clone().add(V(-1 * dr, 0, 0)), AN0.fov, AN0.off);
-  if (u < ST.lift[0]) {
-    // push in from the arrival framing to the note framing over the recording; a slow drift while the note and codes build
-    return lerpPose(AR, anAt(lin(u, ST.note[0], ST.lift[0])), smr(lin(u, ST.wipe[1] - 0.12, ST.note[0] + 0.1)));
-  }
-  if (u < ST.r[0][0] + 0.3) {
-    // follow the request card across: the camera keeps its offset from the card while it pulls back to the router framing
-    const fk = smr(lin(u, ST.lift[0], ST.r[0][0] + 0.3)), A = anAt(1);
-    const off = A.pos.clone().sub(A.tgt).lerp(ER.pos.clone().sub(ER.tgt), fk);
-    const tgt = A.tgt.clone().lerp(ER.tgt, fk);
-    const c = SW ? cardState(0, u) : null;
-    if (c && c.vis) tgt.lerp(dk(c.pos), 0.5 * Math.sin(Math.PI * fk));
-    return { pos: tgt.clone().add(off.multiplyScalar(1 + 0.12 * Math.sin(Math.PI * fk))), tgt, fov: mix(A.fov, ER.fov, fk), off: mix(A.off, ER.off, fk), roll: 0 };
+  const nar = W/H < 1.2, ER = nar ? E_REST_N : E_REST, ES = nar ? E_STAMP_N : E_STAMP;
+  if (u < ST.lift[0]) return chapterCam(1,st);
+  if (u < ST.r[0][0]+.3) {
+    // Reveal the inlet directly behind the slip. No trip past the old tablet.
+    const zoom = 1-smr(lin(u,ST.lift[0],ST.r[0][0]+.3));
+    const aim = ER.tgt.clone().lerp(dk(BOARD(V(0,61,0))),zoom);
+    const boom = ER.pos.clone().sub(ER.tgt).multiplyScalar(1-.24*zoom);
+    return pose(aim.clone().add(boom),aim,ER.fov,ER.off);
   }
   if (u < ST.print[0]) {
     // router → stamp: the camera trucks right at its distance, then comes down onto the calendar from the front right,
     // so it never passes close over the board or the blocks; the aim leads the move
-    const creep = lin(u, ST.r[0][0] + 0.3, STP - 0.56);
+    const creep = lin(u, ST.r[0][0] + 0.3, STP - 0.18);
     const e = pose(ER.pos.clone().add(V(8 * creep, -5 * creep, -24 * creep)), ER.tgt, ER.fov, ER.off);
     const ctrl = V(ES.pos.x + 25, mix(e.pos.y, ES.pos.y, 0.45), mix(e.pos.z, ES.pos.z, 0.22));
-    return swing(e, ES, lin(u, STP - 0.56, STP - 0.1), ctrl, 0.15);
+    return swing(e, ES, lin(u, STP - 0.18, ST.stamp[1] - .08), ctrl, 0.15);
   }
   if (u < ST.end[0]) {
     // stamp → page: the camera rises up and back over the desk, then settles above the page
@@ -805,15 +842,21 @@ function swCam(u, st) {
 }
 // ------------------------------------------------------------------ after tldr
 const lp = (v) => dk(AT_LAP.clone().add(v));
-const HB_D = pose(lp(V(-30, 30, 122)), lp(V(4, 10, -9)), 20, 0.15), HB_NEAR = pose(lp(V(-24, 26, 100)), lp(V(4, 10.5, -9)), 20, 0.16);
-const HB_N = pose(lp(V(-10, 30, 92)), lp(V(1, 9, -8)), 20, 0.13), HB_NN = pose(lp(V(-6, 26, 70)), lp(V(1, 9.5, -8)), 20, 0.13);
-const SHOW_D = pose(so(V(-18, 148, 500)), so(V(6, 80, 0)), 20, 0.155);
+const HB_D = pose(lp(V(-10, 38, 115)), lp(V(1, 10, -9)), 20, .17), HB_NEAR = pose(lp(V(1, 34, 102)), lp(V(0, 8.5, -9)), 20, .17);
+const HB_N = pose(lp(V(-10, 30, 92)), lp(V(1, 9, -8)), 20, 0.13), HB_NN = pose(lp(V(-6, 27, 78)), lp(V(0, 9.5, -8)), 20, 0.13);
+const SHOW_D = pose(so(V(-18, 148, 532)), so(V(6, 80, 0)), 20, 0.176);
 // phones frame one tier at a time: the projects (front two rows), then the camera rises to the prizes (back two rows)
 const SHOW_N0 = pose(so(V(0, 50 + 120, 30 + 265)), so(V(0, 50, 30)), 20, 0.05), SHOW_N1 = pose(so(V(0, 118 + 120, -30 + 265)), so(V(0, 118, -30)), 20, 0.06);
 const tierK = (u) => smr(lin(u, NT.show[0] + 0.5, NT.show[0] + 0.8));
-const ROB_D = pose(ro(V(10, ROB.TH + 175, 420)), ro(V(26, ROB.TH + 22, -12)), 20, 0.17), ROB_N = pose(ro(V(4, ROB.TH + 200, 330)), ro(V(10, ROB.TH + 20, -4)), 20, 0.12);
+const ROB_D = pose(ro(V(84, ROB.TH + 238, 396)), ro(V(13, ROB.TH + 20, -9)), 20, 0.184), ROB_N = pose(ro(V(4, ROB.TH + 200, 330)), ro(V(10, ROB.TH + 20, -4)), 20, 0.12);
 // the end: eased back from the display, so the copy sits over plain, dark backdrop and the cloches' lit rings stay in view
-const END_D = pose(so(V(-150, 175, 640)), so(V(-4, 76, 0)), 20, 0.25), END_N = pose(so(V(0, 270, 600)), so(V(0, 84, 0)), 20, 0.1);
+const endPose = nar => {
+  const target=so(V(0,nar?110:111,0));
+  const distance=nar ? 1120 : 1300;
+  const span=nar ? 540 : Math.max(430,775*H/W);
+  const fov=360/Math.PI*Math.atan(span/(2*distance*(nar?Math.min(3.2*W/H,1.6)*.9:1)));
+  return pose(target.clone().add(V(0,distance*.24,distance*.971)),target,fov,0);
+};
 // a crane between two sets: up and back, then down onto the next
 const crane = (a, b, t, lift = 120, back = 160) => swing(a, b, t, V((a.pos.x + b.pos.x) / 2, Math.max(a.pos.y, b.pos.y) + lift, Math.max(a.pos.z, b.pos.z) + back), 0.5);   // the aim turns to the next set early, so it's in view for most of the move
 function openPose(i, nar) {
@@ -830,20 +873,43 @@ function moreCam(u, nar) {
   if (u < NT.toShow[0]) return u < NT.toRob[1] ? crane(hb, RR, lin(u, NT.toRob[0], NT.toRob[1]), 160, 260) : RR;
   const SR0 = nar ? lerpPose(SHOW_N0, SHOW_N1, tierK(u)) : SHOW_D, drift = lin(u, NT.show[0], NT.show[1]) - 0.5;
   const SR = pose(SR0.pos.clone().add(V(14 * drift, 0, -10 * drift)), SR0.tgt, SR0.fov, SR0.off);
-  let p = u < NT.toShow[1] ? crane(RR, SR, lin(u, NT.toShow[0], NT.toShow[1]), 60, 120) : u < NT.toContact[0] ? SR : lerpPose(SR, nar ? END_N : END_D, smr(lin(u, NT.toContact[0], NT.toContact[1] + 0.25)));
+  let p = u < NT.toShow[1] ? crane(RR, SR, lin(u, NT.toShow[0], NT.toShow[1]), 60, 120) : u < NT.toContact[0] ? SR : lerpPose(SR, endPose(nar), smr(lin(u, NT.toContact[0], NT.toContact[1] + 0.25)));
   if (SCX.open >= 0 && SHOWC) p = lerpPose(p, openPose(SCX.open, nar), eio(SCX.ok), 34);   // arcs up over the neighbouring cloches as it moves in
   return p;
 }
 
 // ------------------------------------------------------------------ the main camera across the whole page
 function mainCam(u, st) {
+  const model=baseCamera(u,st);
+  const wheel=wheelSplit(u), lock=lockSplit(u);
+  if(wheel>0){
+    const aim=WHEEL_CENTRE().addScaledVector(WHEEL_N(),12);
+    const eye=aim.clone().addScaledVector(FAM.f,-144).addScaledVector(WHEEL_N(),85).add(V(0,25,0));
+    return lerpPose(model,pose(eye,aim, W/H<1.2 ? 14 : 18, W/H<1.2 ? .12 : .19),wheel);
+  }
+  if(lock>0){
+    const aim=bike.userData.lock.L.localToWorld(V(2,0,4.8));
+    const eye=aim.clone().addScaledVector(QB.r, W/H<1.2?58:75).addScaledVector(QB.f,-12).add(V(0,13,0));
+    return lerpPose(model,pose(eye,aim,17,W/H<1.2 ? .12 : .19),lock);
+  }
+  return model;
+}
+function baseCamera(u, st) {
   const s = qs(u);
   // hello → push in on the sim wheel
   const wc = WHEEL_CENTRE(), wn = WHEEL_N();
-  const WHEEL_REST = pose(wc.clone().addScaledVector(wn, 205).add(V(0, 26, 0)).addScaledVector(FAM.f, -22), wc.clone().addScaledVector(FAM.f, -9).add(V(0, -3, 0)), 16, 0.12);
-  if (u < TL.wheelRest[0]) return lerpPose(HELLO_CAM, WHEEL_REST, smr(lin(u, TL.helloOut, TL.wheelRest[0])));
+  const portrait = W/H < 1.2;
+  const WHEEL_REST = pose(wc.clone().addScaledVector(wn, portrait ? 96 : 150).add(V(0, 15, 0)).addScaledVector(FAM.f, -36), wc.clone(), 16, portrait ? .12 : .19);
+  if (u < TL.wheelRest[0]) {
+    // Open on the whole exhibition. The higher portrait angle separates
+    // the back row from the plinths while keeping all six exhibits in view.
+    const hero = portrait
+      ? pose(FAM.w(V(440,620,692)),FAM.w(V(-24,42,-12)),16*Math.max(1,.5*H/W,W/H*1.3),0)
+      : {...HELLO_CAM, fov:16*Math.max(1,1.53*H/W)};
+    return lerpPose(hero, WHEEL_REST, smr(lin(u, .08, TL.wheelRest[0])));
+  }
   if (u < TL.hub) {
-    const k = lin(u, TL.wheelRest[1], TL.hub);
+    const k = lin(u, 1.72, TL.hub);
     if (k <= 0) { const b = lin(u, TL.wheelRest[0], TL.wheelRest[1]); const p = WHEEL_REST; return pose(p.pos.clone().addScaledVector(FAM.f, 6 * b).add(V(0, -6 * b, 0)), p.tgt, 16, p.off); }
     const HUB_D = 30;   // the cut happens with the badge at about 3/4 of the screen height, so no frame goes black
     const end = pose(wc.clone().addScaledVector(wn, HUB_D), wc.clone(), 16, 0);
@@ -888,15 +954,10 @@ function mainCam(u, st) {
 
 // ------------------------------------------------------------------ HTML: labels pinned to parts, copy, overlays
 const LABELS = [
-  // family captions (click to jump)
-  // sim wheel
-  { b: [TL.wheelIn, TL.wheelIn + 0.12, TL.wheelRest[1] + 0.02, TL.wheelRest[1] + 0.14], obj: () => wheelSet.userData.rot, p: V(-4.4, 4.2, 1.6), t: 'My electronics and code', s: '1000 Hz to the PC', dx: -150, dy: -110, side: 'l' },
-  { b: [TL.wheelIn, TL.wheelIn + 0.12, TL.wheelRest[1] + 0.02, TL.wheelRest[1] + 0.14], obj: () => wheelSet.userData.rot, p: V(9.5, -7.5, 1.6), t: 'Wheel', s: 'built on the 3DRAP GT3', dx: 64, dy: 104, side: 'r' },   // anchored near the rim's lower right and kept short, so it never reaches the screen edge (it used to mirror as the wheel turned)
-  { b: [TL.wheelIn, TL.wheelIn + 0.12, TL.wheelRest[1] + 0.02, TL.wheelRest[1] + 0.14], obj: () => wheelSet.userData.base, p: V(6, -6, -14), t: 'Wheelbase', s: 'bought, direct drive', dx: 150, dy: 30, side: 'r' },
   // QBikes
-  { b: [TL.qbRest - 0.15, TL.qbRest + 0.05, TL.ride0 + 0.05, TL.ride0 + 0.2], obj: () => bike, p: () => bike.userData.pts.lock, t: 'Smart lock', s: 'my electronics and firmware', dx: -60, dy: -150, side: 'l', n: { dx: -40, dy: 190, side: 'l' }, status: (u) => (u < TL.key[0] - 0.1 ? '' : u < TL.open[0] ? '<i class="st lk"></i>locked' : '<i class="st ok"></i>unlocked') },
+  { b: [TL.qbRest - 0.15, TL.qbRest + 0.05, TL.ride0 + 0.05, TL.ride0 + 0.2], obj: () => bike, p: () => bike.userData.pts.lock, t: 'Smart lock', s: 'my firmware', dx: -62, dy: -116, side: 'l', n: { dx: -40, dy: 190, side: 'l' }, status: (u) => (u < TL.key[0] - 0.1 ? '' : u < TL.open[0] ? '<i class="st lk"></i>locked' : '<i class="st ok"></i>unlocked') },
   { b: [TL.qbRest - 0.15, TL.qbRest + 0.05, TL.key[0] - 0.2, TL.key[0]], obj: () => bike, p: V(10, 150, 0), t: 'Rider', s: 'waiting for a key', dx: 120, dy: -40, side: 'r' },
-  { b: [TL.qbRest - 0.15, TL.qbRest + 0.05, TL.key[0] - 0.2, TL.key[0]], obj: () => phones, p: V(0, 100, 0), t: 'My app', s: 'on the owner\'s and rider\'s phones', dx: 40, dy: -110, side: 'r' },
+  { b: [TL.qbRest - 0.15, TL.qbRest + 0.05, TL.key[0] - 0.2, TL.key[0]], obj: () => phones, p: V(0, 100, 0), t: 'My app', s: 'on the owner\'s and rider\'s phones', dx: -45, dy: -112, side: 'r', n: {dx:35,dy:-140,side:'r'} },
   { b: [TL.key[0] - 0.08, TL.key[0] + 0.05, TL.ride0 - 0.05, TL.ride0 + 0.1], obj: () => phoneA, p: V(0, 15.5, -1), t: 'Owner', s: 'sends a key', dx: -60, dy: -70, side: 'l' },
   { b: [TL.key[0] - 0.08, TL.key[0] + 0.05, TL.ride0 - 0.05, TL.ride0 + 0.1], obj: () => phoneB, p: V(0, 15.5, -1), t: 'Rider', s: 'taps to unlock', dx: 50, dy: -70, side: 'r' },
   // fixed wing
@@ -905,40 +966,20 @@ const LABELS = [
   { b: [TL.wingRest + 0.05, TL.wingRest + 0.22, TL.take[0], TL.take[0] + 0.12], obj: () => plane, p: V(31, 1, 0), t: 'Motor', s: 'off, gliding in', dx: 70, dy: -90, side: 'r', when: (u) => 1 - sm(lin(u, TL.slice[0], TL.slice[0] + 0.12)) },
   // quad (18)
   { b: [Q0 - 0.3, Q0 - 0.05, Q0 + (T.arm - 0.01) * QLEN, Q0 + (T.arm + 0.025) * QLEN], obj: () => quad, p: () => quad.userData.pts.cam, t: 'Camera', s: 'video → laptop', dx: -150, dy: -86, side: 'l' },
-  { b: [Q0 - 0.3, Q0 - 0.05, Q0 + (T.arm - 0.01) * QLEN, Q0 + (T.arm + 0.025) * QLEN], obj: () => quad, p: () => quad.userData.pts.prop, t: '5″ props', s: 'tri-blade, 127 mm', dx: 34, dy: -72, side: 'r' },
+  { b: [Q0 - 0.3, Q0 - 0.05, Q0 + (T.arm - 0.01) * QLEN, Q0 + (T.arm + 0.025) * QLEN], obj: () => quad, p: () => quad.userData.pts.prop, t: '5″ props', s: 'tri-blade, 127 mm', dx: -90, dy: -124, side: 'l' },
   { b: [Q0 - 0.3, Q0 - 0.05, Q0 + (T.arm - 0.01) * QLEN, Q0 + (T.arm + 0.025) * QLEN], obj: () => quad, p: () => quad.userData.pts.frame, t: 'Frame & arms', s: 'my design', dx: 170, dy: 90, side: 'r' },
   { b: [Q0 - 0.3, Q0 - 0.05, Q0 + (T.arm - 0.01) * QLEN, Q0 + (T.arm + 0.025) * QLEN], obj: () => scaleG, p: V(-4.2, S_H + 0.3, 8.6), t: 'Under 250 g', s: 'all up, battery on', dx: -150, dy: 92, side: 'l' },
   // Melete
-  { b: [Q0 + (T.restB - 0.02) * QLEN, Q0 + (T.restB + 0.02) * QLEN, S0, S0 + 0.15], obj: () => meter, p: E_LOCAL.clone().add(V(0, -0.6, -0.4)), t: 'ESP32 camera', s: 'my build', dx: 90, dy: 74, side: 'r' },
-  { b: [Q0 + (T.restB - 0.02) * QLEN, Q0 + (T.restB + 0.02) * QLEN, S0, S0 + 0.15], obj: () => meter, p: IDX.clone().add(V(-5, 0, 0.5)), t: 'Index', s: 'what it reads', dx: -190, dy: 40, side: 'l' },
-  { b: [Q0 + (T.restB - 0.02) * QLEN, Q0 + (T.restB + 0.02) * QLEN, S0, S0 + 0.15], obj: () => meter, p: V(MW / 2, PLH + MH * 0.12, 2), t: 'Remote', s: 'USB power, readings over Wi-Fi', dx: 110, dy: 96, side: 'r' },
-  // Anima
-  { b: [ST.rec[0] - 0.02, ST.rec[0] + 0.12, ST.rec[1] - 0.08, ST.rec[1] + 0.06], obj: swo((w) => w.tablet.userData.tb), p: tabScr(0.22, 0.4), t: 'Consultation', s: 'comes in as sound · synthetic', dx: -110, dy: -120, side: 'l' },
-  { b: [ST.note[0] + 0.05, ST.note[0] + 0.18, ST.fly[0] - 0.05, ST.fly[0] + 0.08], obj: swo((w) => w.tablet.userData.tb), p: tabScr(0.05, 0.95), t: 'Note', s: 'short, ready as the visit ends', dx: -40, dy: 90, side: 'l' },
-  { b: [ST.codes[0] + 0.2, ST.codes[0] + 0.32, ST.fly[0] - 0.05, ST.fly[0] + 0.08], obj: swo((w) => w.tablet.userData.tb), p: tabScr(0.93, 0.62), t: 'Clinical codes', s: 'taken from the note', dx: 80, dy: 150, side: 'r' },
-  { b: [ST.note[0] - 0.05, ST.note[0] + 0.1, ST.agent[0] - 0.05, ST.agent[0] + 0.08], obj: swo((w) => w.ghost.userData.tb), p: tabScr(0.03, 0.12, 'ghost'), t: 'Old pipeline', s: 'same visit, still transcribing · illustrative', dx: -70, dy: -40, side: 'l' },
-  { b: [ST.agent[0] + 0.1, ST.agent[0] + 0.22, ST.fly[0] + 0.1, ST.fly[0] + 0.25], obj: swo((w) => w.tablet.userData.tb), p: tabScr(0.07, 0.89), t: 'Agent loops', s: 'what I build now · each step asks a model', dx: -80, dy: 90, side: 'l' },
-  // Ergoflow
-  { b: [ST.fly[0] + 0.25, ST.fly[0] + 0.37, ST.r[0][0] + 0.3, ST.r[0][0] + 0.4], obj: swo((w) => w.cards[0]), p: V(CARD.W / 2, 0, 0), t: 'Request · Anima agent', s: 'check the codes match the note', dx: 70, dy: -50, side: 'r' },
-  { b: [ST.r[0][0] + 0.1, ST.r[0][0] + 0.22, ST.r[1][0], ST.r[1][0] + 0.1], obj: swo((w) => w.tray), p: V(-CARD.W / 2, 8, 0), t: 'More requests', s: 'waiting their turn', dx: -60, dy: -70, side: 'l' },
-  { b: [ST.r[1][0], ST.r[1][0] + 0.1, ST.r[1][0] + 0.4, ST.r[1][0] + 0.5], obj: swo((w) => w.cards[1]), p: V(CARD.W / 2, 0, 0), t: 'Request · coding agent', s: 'fix this failing test', dx: 70, dy: -50, side: 'r' },
-  { b: [ST.r[2][0], ST.r[2][0] + 0.1, ST.r[2][0] + 0.4, ST.r[2][0] + 0.5], obj: swo((w) => w.cards[2]), p: V(CARD.W / 2, 0, 0), t: 'Request · student', s: 'explain how sleep affects memory', dx: 70, dy: -50, side: 'r' },
-  { b: [ST.r[0][0] + 0.05, ST.r[0][0] + 0.18, STP - 0.45, STP - 0.35], obj: swo((w) => w.router.flap), p: V(0, 0, 1), t: 'Router', s: 'picks a model for each request', dx: 190, dy: -40, side: 'r' },
-  { b: [ST.r[0][0] + 0.4, ST.r[0][0] + 0.55, STP - 0.45, STP - 0.35], obj: swo((w) => w.router.blocks[LARGE].k), p: V(-BLOCKS[LARGE].w / 2, BLOCKS[LARGE].h, 0), t: 'Models', s: 'large, code, small', dx: -70, dy: -60, side: 'l' },
-  { b: [ST.cal[0], ST.cal[0] + 0.15, STP - 0.3, STP - 0.18], obj: swo((w) => w.cal.g), p: V(9, 14.2, 0), t: 'Six days', s: 'from the idea to demo day', dx: 70, dy: -70, side: 'r', b2: 1 },
-  // tldr
-  // huggingbox
-  { b: [NT.find[0] + 0.05, NT.find[0] + 0.15, NT.dl[1] - 0.05, NT.dl[1] + 0.05], obj: swo((w) => w.laptop.userData.lid), p: () => SW.laptop.userData.screenAt(0.3, 0.33), t: 'Model browser', s: 'Hugging Face, checked against this laptop', dx: -80, dy: -120, side: 'l' },
-  { b: [NT.dl[0], NT.dl[0] + 0.08, NT.run[0] + 0.1, NT.run[0] + 0.2], obj: swo((w) => w.laptop.userData.lid), p: () => SW.laptop.userData.screenAt(0.85, 0.47), t: 'Download', s: 'and a Python environment of its own', dx: 90, dy: -110, side: 'r' },
-  { b: [NT.run[0] + 0.15, NT.run[0] + 0.25, NT.run[1] - 0.05, NT.run[1] + 0.05], obj: swo((w) => w.laptop.userData.lid), p: () => SW.laptop.userData.screenAt(0.4, 0.7), t: 'Runs locally', s: 'the code it wrote, with live logs', dx: -70, dy: 110, side: 'l' },
-  { b: [NT.tune[0] + 0.1, NT.tune[0] + 0.2, NT.toRob[0] - 0.05, NT.toRob[0] + 0.1], obj: swo((w) => w.laptop.userData.lid), p: () => SW.laptop.userData.screenAt(0.62, 0.42), t: 'Fine-tune', s: 'on your own examples · curve illustrative', dx: 90, dy: -110, side: 'r' },
+  { b: [Q0 + (T.restB - 0.02) * QLEN, Q0 + (T.restB + 0.02) * QLEN, ST.match[0], S0-.32], obj: () => meter, p: E_LOCAL.clone().add(V(0, -0.6, -0.4)), t: 'ESP32 camera', s: 'my build', dx: 55, dy: 164, side: 'r', n: {dx:90,dy:74,side:'r'} },
+  { b: [Q0 + (T.restB - 0.02) * QLEN, Q0 + (T.restB + 0.02) * QLEN, ST.match[0], S0-.32], obj: () => meter, p: IDX.clone().add(V(-5, 0, 0.5)), t: 'Index', s: 'what it reads', dx: -190, dy: 40, side: 'l' },
+  { b: [Q0 + (T.restB - 0.02) * QLEN, Q0 + (T.restB + 0.02) * QLEN, ST.match[0], S0-.32], obj: () => meter, p: V(MW / 2, PLH + MH * 0.12, 2), t: 'Remote', s: 'USB power, readings over Wi-Fi', dx: 65, dy: 140, side: 'r', n: {dx:110,dy:96,side:'r'} },
   // the showcase: each open model's labels
   ...ITEMS.flatMap((it, i) => it.labels.map((l) => ({ b: [NT.toShow[0], NT.toShow[0] + 0.01, NT.toContact[0], NT.toContact[0] + 0.01], obj: () => (SHOWC ? SHOWC.slots[i].m.g : NOOBJ), p: () => SHOWC.slots[i].m.pts[l.p](), t: l.t, s: l.s, dx: l.dx, dy: l.dy, side: l.side,
     when: () => (SCX.open === i ? sm(lin(SCX.ok, 0.8, 1)) * (l.at ? sm(lin(SCX.t, l.at, l.at + 0.06)) : sm(lin(SCX.t, 0.02, 0.12))) : 0) }))),
   // CU Robotics
   { b: [NT.pin[0] + 0.05, NT.pin[0] + 0.15, NT.toShow[0] - 0.05, NT.toShow[0] + 0.08], obj: () => (SOC ? SOC.g : NOOBJ), p: () => SOC.pts.board(), t: 'Noticeboard', s: 'what I organised', dx: -60, dy: -60, side: 'l', n: { dx: -30, dy: -50, side: 'l' } },
-  { b: [NT.toRob[1] - 0.05, NT.toRob[1] + 0.08, NT.toShow[0] - 0.05, NT.toShow[0] + 0.08], obj: () => (SOC ? SOC.g : NOOBJ), p: () => SOC.pts.bot(), t: 'Minibot', s: 'line, distance and ultrasonic sensors', dx: 70, dy: -70, side: 'r', n: { dx: 30, dy: -60, side: 'r' } },
-  { b: [NT.lap[0] + 0.05, NT.lap[0] + 0.15, NT.toShow[0] - 0.05, NT.toShow[0] + 0.08], obj: () => (SOC ? SOC.g : NOOBJ), p: () => SOC.pts.line(), t: 'The task', s: 'follow the line, avoid, collect', dx: -60, dy: 70, side: 'l', n: { dx: -30, dy: 50, side: 'l' } },
+  { b: [NT.toRob[1] - 0.05, NT.toRob[1] + 0.08, NT.toShow[0] - 0.05, NT.toShow[0] + 0.08], obj: () => (SOC ? SOC.g : NOOBJ), p: () => SOC.pts.bot(), t: 'Minibot', s: 'line and distance sensors', dx: 38, dy: -158, side: 'r', n: { dx: 30, dy: -60, side: 'r' } },
+  { b: [NT.lap[0] + 0.05, NT.lap[0] + 0.15, NT.toShow[0] - 0.05, NT.toShow[0] + 0.08], obj: () => (SOC ? SOC.g : NOOBJ), p: () => SOC.pts.line(), t: 'The task', s: 'follow the line, avoid, collect', dx: 65, dy: 95, side: 'l', n: { dx: -30, dy: 50, side: 'l' } },
 ];
 const labelsEl = $('labels'), leaders = $('leaders'), overlay = $('overlay');
 for (const L of LABELS) { const d = document.createElement('div'); d.className = 'lab' + (L.side === 'l' ? ' r' : ''); d.innerHTML = `<div class="t">${L.t}${L.status ? '<span class="stt"></span>' : ''}</div><div class="s">${L.s}</div>`; labelsEl.appendChild(d); L.el = d; L.stEl = d.querySelector('.stt'); }
@@ -957,15 +998,47 @@ function buildShelfCaps() {
     box.appendChild(b); shelfEls.push(b);
   });
 }
+const animaFade = u => band(u,S0+.84,ST.match[1],ST.lift[0]+.03,ST.fly[0]+.27);
+// Match the yellow HTML slip to the actual projected inlet in both directions.
+// Keep its source measurable until the 3D card takes over.
+function drawHandoff(u) {
+  const card=$('handoff'), slip=$('animaCheck');
+  const t=lin(u,ST.lift[0]-.1,ST.r[0][0]);
+  card.hidden=t<=0 || t>=1;
+  if(card.hidden) { slip.style.removeProperty('visibility');slip.style.removeProperty('scale');return; }
+  if(!card.dataset.printed) {
+    card.getContext('2d').drawImage(SW.cards[0].userData.cv,0,0);
+    card.dataset.printed='1';
+  }
+  const rect=slip.getBoundingClientRect();
+  const centre=dk(BOARD(HOP));
+  const [x,y]=project(centre);
+  const width=Math.abs(project(dk(BOARD(HOP.clone().add(V(CARD.W,0,0)))))[0]-x);
+  const k=smr(lin(t,.19,1)), turn=sm(lin(t,.02,.31));
+  // Flip the slip over at its thin edge so the two faces never overlap.
+  slip.style.visibility=turn>=.5?'hidden':'';
+  slip.style.scale=turn<.5?'1 '+Math.max(.001,Math.cos(Math.PI*turn)):'1';
+  const arc=Math.sin(Math.PI*k);
+  const w=mix(rect.width,width,k);
+  const h=mix(rect.height,w*CARD.H/CARD.W,sm(lin(t,.05,.52)));
+  Object.assign(card.style,{
+    left:mix(rect.x+rect.width/2,x,k)-arc*Math.min(65,W*.065)+'px',
+    top:mix(rect.y+rect.height/2,y,k)-arc*H*.10+'px',
+    width:w+'px',height:h+'px',opacity:turn>=.5?1:0,scale:'1 '+Math.max(0,-Math.cos(Math.PI*turn)),
+    transform:'translate(-50%,-50%) rotate('+(-2*(1-k)-arc*9)+'deg)'
+  });
+}
+const animaStops = STOP_DEFS.filter(s=>['animaIn','anima','agent'].includes(s.id));
+const drawAnima = createAnima(scene.environment);
 const COPY = [
   { el: $('copyHello'), b: [-1, -1, 0.12, TL.helloOut + 0.05], y: -24 },
   { el: $('copyWheel'), b: [TL.wheelIn - 0.05, TL.wheelIn + 0.12, TL.wheelRest[1] + 0.05, TL.wheelRest[1] + 0.2], y: 24 },
   { el: $('copyQB'), b: [TL.qbRest - 0.12, TL.qbRest + 0.08, TL.ride0 + 0.15, TL.ride0 + 0.4], y: 24 },
-  { el: $('copyWing'), b: [TL.wingRest + 0.04, TL.wingRest + 0.22, TL.air + 0.08, TL.air + 0.35], y: 24 },
+  { el: $('copyWing'), b: [TL.wingRest + 0.04, TL.wingRest + 0.22, TL.take[0], TL.air-.12], y: 24 },
   { el: $('copyA'), b: [Q0 - 0.3, Q0 - 0.02, Q0 + (T.spin - 0.01) * QLEN, Q0 + (T.lift - 0.01) * QLEN], y: 24 },
-  { el: $('copyB'), b: [Q0 + (T.outB - 0.02) * QLEN, Q0 + T.restB * QLEN, S0 + 0.05, S0 + 0.3], y: 24 },
-  { el: $('copyAn'), b: [ST.land[0] - 0.1, ST.wipe[0] + 0.05, ST.fly[0] + 0.05, ST.fly[0] + 0.3], y: 24 },
-  { el: $('copyEf'), b: [ST.fly[1] - 0.15, ST.r[0][0] + 0.1, STP - 0.42, STP - 0.24], y: 24 },
+  { el: $('copyB'), b: [Q0 + (T.outB - 0.02) * QLEN, Q0 + T.restB * QLEN, ST.match[0], S0-.27], y: 24 },
+  { el: $('copyAn'), af: animaFade, y: 24 },
+  { el: $('copyEf'), b: [ST.fly[0] + 0.28, ST.r[0][0] - 0.02, STP - 0.18, STP + 0.02], y: 24 },
   { el: $('copyTl'), b: [ST.sink[0] - 0.1, ST.sink[0] + 0.12, ST.end[0] - 0.05, ST.end[0] + 0.2], y: 24 },
   { el: $('copyHb'), b: [NT.hbMove[0] + 0.25, NT.find[0] + 0.05, NT.toRob[0] - 0.05, NT.toRob[0] + 0.2], y: 24 },
   { el: $('copyShow'), b: [NT.toShow[1] - 0.25, NT.toShow[1] - 0.05, NT.toContact[0] - 0.05, NT.toContact[0] + 0.15], y: 24, af: (u) => band(u, NT.toShow[1] - 0.25, NT.toShow[1] - 0.05, NT.toContact[0] - 0.05, NT.toContact[0] + 0.15) * (1 - sm(lin(SCX.ok, 0, 0.35))) },
@@ -1001,11 +1074,10 @@ let W = innerWidth, H = innerHeight, clock = 0, lastU = -1;
 let swOn = null;
 function setSwitch(on, none = false) {
   const key = none ? 'none' : on; if (key === swOn) return; swOn = key;
-  const a = $('goHW'), b = $('goSW'), pill = $('pill');
+  const a = $('goHW'), b = $('goSW');
   a.classList.toggle('on', !on && !none); b.classList.toggle('on', on && !none);
-  pill.style.opacity = none ? 0 : 1;   // past the software half (roles, wins, contact) neither checkpoint is lit
-  if (none) return;
-  const t = on ? b : a; pill.style.width = t.offsetWidth + 'px'; pill.style.transform = `translateX(${t.offsetLeft - 3}px)`;
+  a.setAttribute('aria-pressed', !on && !none);
+  b.setAttribute('aria-pressed', on && !none);
 }
 function project(v, c = cam) { const p = v.clone().project(c); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; }
 const fade = (el, a, y = 0) => { el.style.opacity = a; el.style.visibility = a < 0.01 ? 'hidden' : 'visible'; if (y) el.style.transform = `translateY(${(1 - a) * y}px)`; };
@@ -1013,6 +1085,10 @@ let curScene = '';
 function setVis(u) {
   const near = (a, b) => u > a && u < b;
   fam.visible = near(-1, TL.wheelRest[0] + 0.1);
+  const { base, rot } = wheelSet.userData;
+  const onStand = W/H >= 1.2 || u < .84 || u >= TL.hub;
+  for (const ob of wheelSet.children) if (ob !== base) ob.visible = onStand;
+  for (const ob of base.children) if (ob !== rot) ob.visible = onStand;
   // the family's bike rolls back out of the push-in (kickstand up, wheels turning), so it leaves the frame by the left
   // edge before the wheel's copy comes in, instead of standing over it and vanishing
   if (fam.visible) {
@@ -1029,11 +1105,11 @@ function setVis(u) {
   stands.visible = near(TL.ride0 - 0.4, Q0 + 0.1);
   plane.visible = near(TL.glide[0] - 0.05, TL.take[1] + 0.02);
   scaleG.visible = near(TL.take[0] - 0.2, Q0 + 0.5 * QLEN);
-  meter.visible = u > Q0 + 0.2 * QLEN && u < ST.dock[1] + 0.4;
+  meter.visible = u > Q0 + 0.2 * QLEN && u < ST.match[1];
   // the software desk is built in idle time while the quad chapter plays, or at once on a jump
   if (!SW && !swPending && u > Q0 + 0.25 * QLEN) { swPending = true; (window.requestIdleCallback || setTimeout)(() => { ensureSW(); lastU = -1; invalidate(); }); }
   if (!SW && u > S0 - 0.6) ensureSW();
-  if (SW) SW.root.visible = u > S0 - 0.6 && u < NT.toRob[1] - 0.1;
+  if (SW) SW.root.visible = u >= ST.lift[0] && u < NT.toRob[1] - 0.1;
   // the showcase, the society and the light table: built in idle time while Ergoflow plays (or at once on a jump)
   if (!SHOWC && !morePending && u > ST.r[0][0]) { morePending = true; (window.requestIdleCallback || setTimeout)(() => { ensureMore(); lastU = -1; invalidate(); }); }
   if (!SHOWC && u > X0 - 0.4) ensureMore();
@@ -1042,7 +1118,7 @@ function setVis(u) {
     SOC.g.visible = u > NT.toRob[0] + 0.05 && u < NT.toShow[1] - 0.05;
   }
   // stream the feed's render target in and out
-  const wantRT = u > Q0 - 1.2 && u < ST.wipe[1] + 0.6;
+  const wantRT = u > Q0 - 1.2 && u < S0+.15;
   if (wantRT && !feedRT) feedRT = new THREE.WebGLRenderTarget(Math.round(Math.min(800, W * 0.5)), Math.round(Math.min(800, W * 0.5) * H / W), { type: THREE.HalfFloatType, samples: 4 });
   if (!wantRT && feedRT) { feedRT.dispose(); feedRT = null; }
 }
@@ -1050,28 +1126,48 @@ function setVis(u) {
 // the end: the studio lights go off one by one (rim, pool, key), then the room; only the track's lamps stay lit
 function lightsAt(u) {
   const [d0, d1] = NT.dark, st = (a) => 1 - sm(lin(u, mix(d0, d1, a), mix(d0, d1, a + 0.12)));
-  return { rim: st(0), pool: st(0.18), key: st(0.36), room: sm(lin(u, mix(d0, d1, 0.5), mix(d0, d1, 0.85))) };
+  return { rim: 1.42-.42*st(0), pool: st(0.18), key: .42+.58*st(0.36), room: sm(lin(u, mix(d0, d1, 0.5), mix(d0, d1, 0.85))) };
 }
 function render(u) {
+  if (MV.mot || MV.busy || held || (replay && STOPS[MV.at]?.id !== replay.stop)) {
+    replay=null; laptopPane=null;
+  }
   const s = qs(u);
   const LT = lightsAt(u);
+  const voice = animaFade(u);
+  const match = lin(u,...ST.match);
+  const push = sm(Math.min(1,match*2));
+  const feedOut = sm(lin(u,ST.match[0],S0-.32));
   applySweep(u, { scene, cycM, roadM, hemi, deskM: SW && SW.deskM }, LT.room);
   key.intensity = LK.key[1] * LT.key; rim.intensity = LK.rim[1] * LT.rim; poolL.intensity = LK.pool[1] * LT.pool; hemi.intensity = LK.hemi[1] * (1 - 0.82 * LT.room);
   cycM.envMapIntensity = LK.cycEnv * (1 - 0.9 * LT.room);
-  if (SOC) for (const [m, e] of SOC.envMats) m.envMapIntensity = e * (1 - 0.92 * LT.room);
-  if (SHOWC) for (const [m, e] of SHOWC.envMats) m.envMapIntensity = e * (1 - 0.92 * LT.room);
+  const spotlight=band(u,.02,.44,.65,1.05);
+  key.intensity*=1-.88*spotlight;
+  hemi.intensity*=1-.8*spotlight;
+  poolL.angle=mix(.42,.18,spotlight);
+  poolL.intensity+=spotlight*5;
+  if (SOC) for (const [m, e] of SOC.envMats) m.envMapIntensity = e * (1 - 0.68 * LT.room);
+  if (SHOWC) for (const [m, e] of SHOWC.envMats) m.envMapIntensity = e * (1 - 0.68 * LT.room);
   document.documentElement.classList.toggle('dark', LT.room > 0.5);
   document.documentElement.classList.toggle('labback', SCX.open >= 0 && ITEMS[SCX.open].tier === 0);   // a front-tier model opens against the black upper tier
+  const closing=lin(u,...NT.toContact);
+  if (!closing && finale) finale(0);
   setVis(u);
   // ---------------- sim wheel
-  const wa = wheelAngle(u);
+  const wa = (wheelAngle(u) + steer * (1-sm(lin(u,1.4,1.8))))*(1-wheelSplit(u));
+  wheelSet.userData.layers(wheelSplit(u));
+  bike.userData.lock.layers(lockSplit(u));
   if (wheelSet.visible) {
     wheelSet.userData.rot.rotation.z = wa;
-    const revs = clamp(Math.abs(Math.sin(u * 9)) * 0.6 + ein(lin(u, TL.wheelRest[1] - 0.1, TL.hub)), 0, 1);
-    wheelSet.userData.leds.forEach((m, i) => { m.emissiveIntensity = i / 11 < revs ? 2.2 : 0; });
+    let revs = clamp(Math.abs(Math.sin(u * 9)) * 0.6 + ein(lin(u, TL.wheelRest[1] - 0.1, TL.hub)), 0, 1);
+    if (testTime < 1.2) revs = band(testTime,0,.44,.76,1.2);
+    lightWheel(wheelSet,revs);
+    $('tach').style.setProperty('--level', Math.ceil(revs*11)*100/11+'%');
+    wheelSet.userData.buttons.forEach((b,i)=>{ b.position.z = i === 0 && testTime < .18 ? 1.04 : 1.25; });
   }
   // ---------------- QBikes
   const r = riderAt(u);
+  shadowPass(u,r.p,DW,RIGHT,QB.yaw);
   const hubSpin = u > TL.hub ? wa * 0.55 + 4.0 * eout(lin(u, TL.hub, TL.hub + 0.4)) : 0;   // the sim wheel's turn carries into the front wheel and runs down
   const ledOk = u > TL.open[0] ? 1 : 0;
   const open = lin(u, TL.open[0], TL.open[1]);
@@ -1079,7 +1175,7 @@ function render(u) {
     bike.position.copy(r.p); bike.rotation.y = Math.atan2(-r.dir.z, r.dir.x);
     const wA = r.d / RW;
     setBike(bike, { wheelA: wA, crankA: wA / 2.75 + 1.2, open, ledOk, mount: r.mount, steer: 0.02 * Math.sin(u * 3) * r.mount });
-    bike.userData.fw.spin.rotation.z = -(wA + hubSpin);
+    bike.userData.fw.spin.rotation.z = -(wA + hubSpin + spin * band(u,2.6,2.72,4,4.2));
   }
   if (phones.visible) {
     drawPhone(phoneA, { stage: u < TL.key[0] ? 0 : u < TL.key[0] + 0.12 ? 1 : 2 });
@@ -1087,7 +1183,14 @@ function render(u) {
   }
   // ---------------- fixed wing
   const pl = planeState(u);
+  flow(band(u,TL.wingRest,TL.wingRest+.2,TL.slice[0],TL.slice[1]) +
+    band(u,TL.prop[0],TL.take[0],TL.air+.1,TL.air+.45), RM.matches ? 0 : clock, steer);
   if (plane.visible) {
+    const bank=band(u,TL.take[0],TL.air,TL.air+.17,Q0-.28);
+    const pitch=Number($('pitch').value)*Math.PI/180;
+    pl.pitch+=pitch*band(u,TL.wingRest-.1,TL.wingRest+.23,TL.slice[0],TL.slice[1]);
+    pl.roll+=bank*(.28+.09*Math.sin(clock*1.4));
+    pl.pos.y+=bank*3*Math.sin(clock*1.8);
     plane.position.copy(pl.pos); plane.rotation.order = 'YZX'; plane.rotation.set(pl.roll, pl.yaw, pl.pitch);
     setPlane(plane, { ...pl, dt: 0.016 });
     if (pl.prop > 0) plane.userData.spinA += 0.9; // spinning
@@ -1098,7 +1201,7 @@ function render(u) {
   const hov = st.air ? 1 : 0;
   quad.position.copy(st.pos);
   quad.position.y += hov * (0.35 * Math.sin(clock * 2.3) + 0.2 * Math.sin(clock * 3.7)) * sm(lin(s, T.lift, T.lift + 0.03));
-  quad.rotation.order = 'YXZ'; quad.rotation.set(-st.pitch + hov * 0.008 * Math.sin(clock * 1.9), st.yaw, st.roll + hov * 0.01 * Math.sin(clock * 1.3));
+  quad.rotation.order = 'YXZ'; quad.rotation.set(-st.pitch + hov * 0.008 * Math.sin(clock * 1.9), st.yaw, st.roll + hov * steer * .21 + hov * 0.01 * Math.sin(clock * 1.3));
   if (st.rpm < 1.2 && !st.air && st.rpm > 0) quadBody.position.set((hash(Math.floor(clock * 60)) - 0.5) * 0.02 * st.rpm, 0, 0); else quadBody.position.set(0, 0, 0);
   const blur = sm(lin(st.rpm, 0.3, 0.85));
   for (const p of props) p.spin.rotation.y = p.spinA || 0;
@@ -1118,9 +1221,12 @@ function render(u) {
   glare.target.position.copy(IDXW).add(V(Math.sin(gp * 1.3) * 6, 0, 0));
 
   // ---------------- software desk
-  if (SW && SW.root.visible) updateSW(u);
+  if (SW && SW.root.visible && voice < 1) updateSW(u);
   if (SCX.open >= 0 && (u < NT.toShow[0] || u > NT.toContact[1])) { SCX.open = -1; SCX.dir = 0; SCX.ok = 0; SCX.t = 0; }
   updateMore(u);
+  roadSet.visible=closing<.1 && (u<TL.air-.2 || u>TL.air+.33);
+  if (closing && !finale) finale=exhibition({scene,origin:SHOW_O,clone:cloneStatic,software:SW,robotics:SOC,quad,meter,props});
+  if (closing) finale(closing,RM.matches?0:clock,W/H<1.2);
 
   // ---------------- camera
   const dq = window.__dbgQB;   // debug: a pose in QBikes-local coordinates
@@ -1130,60 +1236,72 @@ function render(u) {
   const fovN = narrow ? 2 * Math.atan(Math.tan(mc.fov * Math.PI / 360) * Math.min(3.2, 1.6 / asp) * 0.9) * 180 / Math.PI : mc.fov;
   cam.fov = fovN; cam.aspect = asp; cam.position.copy(mc.pos); cam.up.set(0, 1, 0); cam.lookAt(mc.tgt); if (mc.roll) cam.rotateZ(mc.roll);
   if (narrow) {
-    const oy = clamp(mc.off / 0.12) * mix(0.09, 0.15, lin(u, 0.2, 1)) * H, ox = -0.07 * W * (1 - sm(lin(u, 0.1, TL.helloOut + 0.2))) + 0.22 * W * band(u, Q0 - 0.45, Q0 - 0.1, Q0 + T.cardA * QLEN, Q0 + T.cardB * QLEN) + 0.22 * W * sm(lin(s, T.outB - 0.03, T.restB)) * (1 - sm(lin(u, ST.dock[0], ST.dock[0] + 0.5)));
+    const oy = clamp(mc.off / 0.12) * mix(0.09, 0.15, lin(u, 0.2, 1)) * H, ox = 0.22 * W * band(u, Q0 - 0.45, Q0 - 0.1, Q0 + T.cardA * QLEN, Q0 + T.cardB * QLEN) + 0.22 * W * sm(lin(s, T.outB - 0.03, T.restB));
     if (oy > 0.5 || Math.abs(ox) > 0.5) cam.setViewOffset(W, H, ox, oy, W, H); else cam.clearViewOffset();
   }
   else if (mc.off) cam.setViewOffset(W, H, -mc.off * W, 0, W, H); else cam.clearViewOffset();
+  if (match>0 && match<.5) {
+    // Aim early so the tiny light stays in frame during the dolly.
+    const light=meter.userData.light;
+    const target=mc.tgt.clone().lerp(light.getWorldPosition(V()),sm(lin(match,0,.285)));
+    const direction=mc.pos.clone().sub(mc.tgt);
+    const distance=direction.length();
+    const end=light.scale.x*H/(.26*Math.min(W,H)*Math.tan(fovN*Math.PI/360));
+    direction.normalize().lerp(light.getWorldDirection(V()),push).normalize();
+    cam.position.copy(target).addScaledVector(direction,distance*(end/distance)**push);
+    cam.lookAt(target);
+    if(cam.view?.enabled) {
+      cam.view.offsetX*=1-push;
+      cam.view.offsetY*=1-push;
+    }
+  }
   cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-  meter.userData.rig.visible = cam.position.distanceTo(EW) > 6;
+  const time=RM.matches?0:clock;
+  flight(cam,u,TL.air,Q0,lin(s,T.spin,T.orbitB),time,narrow);
+  const airborne=band(u,TL.take[0],TL.air-.1,TL.air+.32,Q0-.25);
+  document.documentElement.style.setProperty('--chrome',1-airborne-band(match,.06,.22,.78,.94));
+  document.documentElement.classList.toggle('flying',airborne>.95);
+  document.documentElement.style.setProperty('--macro',lockSplit(u));
+  if(title) title(cam,narrow,closing ? sm(lin(closing,.62,1)) : 1-sm(lin(u,0,.35)),closing>0);
+  meter.userData.rig.visible = match>0 || cam.position.distanceTo(EW) > 6;
 
   // ---------------- light: key + pool follow what's in frame (from upper left of the camera, so every set is lit the same way)
-  const focus = mc.tgt.clone().setY(0);
+  const focus = mc.tgt.clone(); focus.y *= Math.max(1-sm(lin(u,TL.hub,TL.qbRest)),lockSplit(u));
   const camAz = Math.atan2(mc.pos.x - mc.tgt.x, mc.pos.z - mc.tgt.z);
   const kOff = V(-170, 270, 140).applyAxisAngle(UPV, camAz - 0.56);
   const dist = mc.pos.distanceTo(mc.tgt), fsz = clamp(dist * Math.tan(mc.fov * Math.PI / 360) * 1.9, 30, 420);
   key.target.position.copy(focus); key.position.copy(focus).add(kOff.clone().multiplyScalar(Math.max(1, fsz / 120)));
-  const ssz = fsz * LK.shadowSpan;   // the floor is real, so long shadows need a wider shadow box
+  const ssz = Math.max(fsz * LK.shadowSpan, u>TL.ride0 && u<TL.wingRest ? 430:0);   // the floor is real, so long shadows need a wider shadow box
   Object.assign(key.shadow.camera, { left: -ssz, right: ssz, top: ssz, bottom: -ssz, far: 1400 * Math.max(1, fsz / 120) }); key.shadow.camera.updateProjectionMatrix();
   key.target.updateMatrixWorld(); key.updateMatrixWorld();
   rim.position.copy(focus).add(V(...LK.rimOff).applyAxisAngle(UPV, camAz - 0.56)); rim.target.position.copy(focus); rim.target.updateMatrixWorld();
   poolL.position.copy(focus).add(V(...LK.poolOff).applyAxisAngle(UPV, camAz - 0.56)); poolL.target.position.copy(focus); poolL.target.updateMatrixWorld();
+  $('spot').hidden=spotlight<=0;
+  if(spotlight>0){
+    const centre=WHEEL_CENTRE();
+    const [sx,sy]=project(centre);
+    $('spot').style.background='radial-gradient(circle at '+sx+'px '+sy+'px, transparent '+mix(6,27,sm(lin(u,.4,.96)))+'vh, #100706cb 58vh)';
+    $('spot').style.opacity=spotlight;
+    poolL.target.position.lerp(centre,spotlight);
+    poolL.position.lerp(centre.add(V(0,260,-100)),spotlight);
+    poolL.target.updateMatrixWorld();
+  }
   renderer.shadowMap.needsUpdate = true;
 
   renderer.setRenderTarget(null); renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); renderer.clear();
   const card = cardRect(clamp(s, -1, 2), W, H);
-  const feedLive = u > Q0 - 0.45 && feedRT && u < ST.wipe[1];
-  const cardOn = feedLive && u < ST.land[1];
-  // after Melete the feed card flies down onto the Anima tablet's screen and settles into the glass
-  const dockK = smr(lin(u, ST.dock[0] + 0.3, ST.land[0] + 0.03)), cardFade = sm(lin(u, ST.land[0] + 0.04, ST.land[1]));
-  let dockC = null;
-  if (dockK > 0 && SW) {
-    const tb = SW.tablet.userData.tb; SW.tablet.updateMatrixWorld(true);
-    const rect = [[card.x, card.y], [card.x + card.w, card.y], [card.x, card.y + card.h], [card.x + card.w, card.y + card.h]];
-    const q = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => { const v = tb.localToWorld(SW.tablet.userData.screenAt(a, b)); const w = -v.clone().applyMatrix4(cam.matrixWorldInverse).z; return [project(v), w]; });
-    const wm = q.reduce((a, [, w]) => a + w, 0) / 4;
-    dockC = q.map(([p, w], i) => { const x = mix(rect[i][0], p[0], dockK), y = mix(rect[i][1], p[1], dockK), ww = mix(1, w / wm, dockK); return { x, y, c: new THREE.Vector4((x / W * 2 - 1) * ww, (1 - y / H * 2) * ww, 0, ww) }; });
-    const xs = dockC.map((c) => c.x), ys = dockC.map((c) => c.y);
-    Object.assign(card, { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), r: mix(card.r, 4, dockK), pad: card.pad * (1 - dockK) });
-  }
-  // the tablet's screen: dark until the feed lands on it, then the feed, then wiped to the scribe app
-  let feedF = null;
-  if (feedLive) feedF = feedState(clamp(s, 0, 1), st);
-  if (SW) {
-    const su = SW.tablet.userData.scrM.uniforms, on = feedLive && u >= ST.land[0];
-    su.feedOn.value = on ? 1 : 0; su.feed.value = on ? feedRT.texture : null; su.off.value = u < ST.land[0] ? 1 : 0;
-    su.wipe.value = sm(lin(u, ST.wipe[0], ST.wipe[1])); su.time.value = clock + u * 3; su.expo.value = feedF ? feedF.expo : 1;
-  }
-  if (!(cardOn && card.k > 0.999)) renderer.render(scene, cam);
+  const cardOn = u > Q0-.45 && feedRT && feedOut<1;
+  const feedF = cardOn ? feedState(clamp(s,0,1),st) : null;
+  if ((match<.5 || u>=ST.lift[0]) && voice < 1 && !(cardOn && card.k > 0.999)) renderer.render(scene, cam);
 
   // ---------------- the feed card (quad camera → full screen → ESP32 camera → card)
   const cardEl = $('card'), hud = $('hud');
   const cardIn = sm(lin(u, Q0 - 0.45, Q0 - 0.1));
-  if (feedLive) {
+  if (cardOn) {
     const f = feedF;
     feedCam.position.copy(f.pos); feedCam.up.set(0, 1, 0); feedCam.lookAt(f.look); feedCam.rotateZ(f.roll || 0);
     if (!f.mode) { feedCam.rotateX(0.0025 * Math.sin(clock * 23) + 0.002 * Math.sin(clock * 31)); feedCam.rotateZ(0.003 * Math.sin(clock * 17)); }
-    feedCam.fov = f.fov; feedCam.aspect = cardOn ? mix(card.w / card.h, TAB.SW / TAB.SH, dockK) : TAB.SW / TAB.SH;
+    feedCam.fov = f.fov; feedCam.aspect = card.w/card.h;
     // portrait screens: the meter camera keeps the horizontal view it has on a landscape screen (all eight drums in), by
     // opening the vertical angle instead of cropping the sides
     if (f.mode && feedCam.aspect < TAB.SW / TAB.SH) { const hx = Math.tan(f.fov * Math.PI / 360) * TAB.SW / TAB.SH * 1.12; feedCam.fov = Math.max(f.fov, 2 * Math.atan(hx / feedCam.aspect) * 180 / Math.PI); }
@@ -1191,33 +1309,32 @@ function render(u) {
     const qv = quad.visible; quad.visible = false;
     const rv = meter.userData.rig.visible; meter.userData.rig.visible = f.mode < 0.5;
     const mv = meter.visible; meter.visible = true;
-    const sv = SW && SW.tablet.userData.scr.visible; if (SW) SW.tablet.userData.scr.visible = false;   // the screen samples this target
     renderer.setRenderTarget(feedRT); renderer.clear(); renderer.render(scene, feedCam);
-    quad.visible = qv; meter.userData.rig.visible = rv; meter.visible = mv; if (SW) SW.tablet.userData.scr.visible = sv;
+    quad.visible = qv; meter.userData.rig.visible = rv; meter.visible = mv;
     renderer.setRenderTarget(null);
   }
   if (cardOn) {
     const f = feedF;
     const pu = post.uniforms;
-    pu.tex.value = feedRT.texture; pu.time.value = clock + u * 3; pu.mode.value = f.mode; pu.glitch.value = f.glitch; pu.alpha.value = 1 - cardFade; pu.expo.value = f.expo; pu.radius.value = card.r; pu.size.value.set(card.w, card.h); pu.kd.value = (f.mode ? 0.1 : 0.2) * (1 - dockK); pu.flatK.value = dockK;
+    pu.tex.value = feedRT.texture; pu.time.value = clock + u * 3; pu.mode.value = f.mode; pu.glitch.value = f.glitch; pu.alpha.value = 1 - feedOut; pu.expo.value = f.expo; pu.radius.value = card.r; pu.size.value.set(card.w, card.h); pu.kd.value = (f.mode ? 0.1 : 0.2);
     // slide the card in from the right as the chapter starts
     const slide = (1 - cardIn) * (card.w + 90);
-    if (dockC) {   // the card's corners on their way to the screen's corners
-      pu.useC.value = 1; pu.c0.value.copy(dockC[0].c); pu.c1.value.copy(dockC[1].c); pu.c2.value.copy(dockC[2].c); pu.c3.value.copy(dockC[3].c);
-      renderer.setViewport(0, 0, W, H); renderer.render(postScene, postCam); pu.useC.value = 0;
-    } else {
-      renderer.setViewport(card.x + slide, H - card.y - card.h, card.w, card.h); renderer.setScissor(card.x + slide, H - card.y - card.h, card.w, card.h); renderer.setScissorTest(true);
-      renderer.render(postScene, postCam); renderer.setScissorTest(false);
-    }
-    const bw = card.pad, bb = mix(30, 0, card.k) * (1 - dockK);
+    renderer.setViewport(card.x+slide,H-card.y-card.h,card.w,card.h);
+    renderer.setScissor(card.x+slide,H-card.y-card.h,card.w,card.h);
+    renderer.setScissorTest(true);
+    renderer.render(postScene,postCam);
+    renderer.setScissorTest(false);
+    const bw = card.pad, bb = mix(30, 0, card.k);
     Object.assign(cardEl.style, { display: 'block', borderStyle: 'solid', borderColor: LK.frame, left: (card.x - bw + slide) + 'px', top: (card.y - bw) + 'px', width: (card.w + 2 * bw) + 'px', height: (card.h + bw + bb) + 'px',
-      borderWidth: `${bw}px ${bw}px ${bb}px ${bw}px`, borderRadius: mix(10, 0, card.k) + 'px', opacity: card.k > 0.995 ? 0 : 1 - sm(lin(dockK, 0, 0.35)) });
-    cardEl.querySelector('.card-cap').style.opacity = (1 - sm(lin(card.k, 0, 0.3))) * (1 - sm(lin(dockK, 0, 0.4)));
+      borderWidth: `${bw}px ${bw}px ${bb}px ${bw}px`, borderRadius: mix(10, 0, card.k) + 'px', opacity: card.k > 0.995 ? 0 : 1 - feedOut });
+    cardEl.querySelector('.card-cap').style.opacity = (1 - sm(lin(card.k, 0, 0.3)));
     cardEl.querySelector('.card-cap').style.bottom = -bb + 7 + 'px';
     const melete = s >= T.hand;
-    $('capL').innerHTML = melete ? '<b>ESP32 camera</b> · meter feed' : '<b>Laptop</b> · quad camera feed';
+    const compactFeed=card.w<225 && card.k<.5;
+    hud.classList.toggle('compactFeed',compactFeed);
+    $('capL').innerHTML = compactFeed ? (melete?'Meter':'Quad') : melete ? '<b>ESP32 camera</b> · meter feed' : '<b>Laptop</b> · quad camera feed';
     $('capR').textContent = melete ? 'reading' : st.air ? 'flying' : st.rpm > 0 ? 'armed' : 'standby';
-    Object.assign(hud.style, { display: 'block', left: (card.x + slide) + 'px', top: card.y + 'px', width: card.w + 'px', height: card.h + 'px', opacity: 1 - sm(lin(dockK, 0, 0.4)) });
+    Object.assign(hud.style, { display: 'block', left: (card.x + slide) + 'px', top: card.y + 'px', width: card.w + 'px', height: card.h + 'px', opacity: 1 - feedOut });
     const kf = mix(0.62, 1, sm(lin(card.k, 0.2, 1)));
     hud.style.setProperty('--k', kf.toFixed(3)); hud.style.setProperty('--f', sm(lin(card.k, 0.4, 1)).toFixed(3));
     const big = card.k > 0.5;
@@ -1265,15 +1382,28 @@ function render(u) {
     $('ocr').style.opacity = melete ? sm(lin(s, T.hand + 0.01, T.hand + 0.03)) * (1 - sm(lin(card.k, 1, 0.6))) : 0;
   } else { cardEl.style.display = 'none'; hud.style.display = 'none'; }
 
+  const [speech, note, codes] = animaStops;
+  const progress = lin(u,speech.u,note.u)+lin(u,note.u,codes.u);
+  drawAnima(renderer,voice,progress,clock,narrow,RM.matches,scene.background,u>=ST.lift[0]-.1 && u<ST.r[0][0],match);
+  drawHandoff(u);
+
+  const textTransfer=lin(u,NT.hbMove[0]-.1,NT.hbMove[1]+.18);
+  const display=SW?.laptop.userData;
+  const screen=textTransfer>0 && textTransfer<1 && display
+    ? project(display.lid.localToWorld(display.screenAt(.43,.28))) : [0,0];
+  bridgeText(textTransfer,screen);
   // ---------------- labels pinned to parts. Each label keeps inside the screen and clear of the copy: if its
   // preferred side would clip or collide, it mirrors (left ↔ right, then up ↔ down), and as a last resort is clamped in.
   let lsvg = '';
   const blocks = [];
   for (const C of COPY) { C.a = C.af ? C.af(u) : band(u, ...C.b); if (C.a > 0.05 && C.rect) blocks.push(C.rect); }
-  if (cardOn && card.k < 0.5) blocks.push({ x0: card.x - 16, y0: card.y - 16, x1: card.x + card.w + 16, y1: card.y + card.h + 40 });
-  const margin = W < 760 ? 10 : 20, top = W < 760 ? 58 : 76;
+  if (W>=760) blocks.push({x0:W*.36,x1:W,y0:H-75,y1:H});
+  if (cardOn && card.k < 0.5) blocks.push({ x0: card.x - 16, y0: card.y - 16, x1: card.x + card.w + 16, y1: card.y + card.h + (W>=760 && s>T.outB ? 195 : 40) });
+  const margin = W < 760 ? 10 : 36, top = W < 760 ? 58 : 76;
   for (const L of LABELS) {
     let a = band(u, ...L.b); if (L.when) a *= L.when(u);
+    a *= 1-sm(lin(lockSplit(u),0,.32));
+    L.el.setAttribute('aria-hidden', a < .01);
     const o = L.obj();
     if (a < 0.01 || !o.visible) { L.el.style.opacity = 0; continue; }
     o.updateMatrixWorld(true);
@@ -1312,15 +1442,15 @@ function render(u) {
 
   // ---------------- overlays: family captions, key handover + Bluetooth, the wing's control path
   let ov = '';
-  const famA = 1 - sm(lin(u, 0.12, TL.helloOut));
+  const famA = 1 - sm(lin(u, 0.02, .28));
   famItems.forEach((f, i) => {
     const el = famEls[i]; if (!el) return;
-    if (famA < 0.01) { el.style.opacity = 0; el.style.pointerEvents = 'none'; return; }
+    el.hidden = famA < .01; el.disabled = famA < .5; if (famA < 0.01) { el.style.opacity = 0; el.style.pointerEvents = 'none'; return; }
     f.capObj.updateMatrixWorld(true);
     const [x, y] = project(f.capObj.localToWorld(f.cap.clone()));
     el.style.opacity = famA; el.style.pointerEvents = famA > 0.5 ? 'auto' : 'none'; el.style.left = x + 'px'; el.style.top = y + 'px';
   });
-  if (phones.visible && u > TL.key[0] - 0.05 && u < TL.open[1] + 0.25) {
+  if (lockSplit(u)<.02 && phones.visible && u > TL.key[0] - 0.05 && u < TL.open[1] + 0.25) {
     phones.updateMatrixWorld(true);
     const pA = project(phoneA.userData.ph.localToWorld(phoneA.userData.screenAt(0.5, 0.86)));
     const pB = project(phoneB.userData.ph.localToWorld(phoneB.userData.screenAt(0.5, 0.42)));
@@ -1369,16 +1499,6 @@ function render(u) {
     ov += tag(rx, 'RECEIVER', 'radio link in (CRSF)', k * 6, -90, -70, 'end') + tag(esp, 'ESP32', 'my controller in the middle', k * 3 - 0.8, 110, -90) + tag(sv, 'SERVOS', 'ailerons and elevator', k * 3 - 1.8, 90, 60);
     ov += '</g>';
   }
-  // Anima: the consultation arrives as sound at the tablet's microphone, from where the doctor and patient sit (off to the left)
-  if (SW && u > ST.rec[0] - 0.1 && u < ST.rec[1] + 0.1) {
-    const a = band(u, ST.rec[0] - 0.06, ST.rec[0] + 0.08, ST.rec[1] - 0.1, ST.rec[1] + 0.04);
-    const tb = SW.tablet.userData.tb; tb.updateMatrixWorld(true);
-    const mic = project(tb.localToWorld(V(0, TAB.H - 0.47, TAB.D / 2 + 0.1)));
-    const len = Math.min(320, W * 0.24), ph = (u - ST.rec[0]) * 9;
-    ov += `<g opacity="${a}" transform="translate(${mic[0]} ${mic[1]}) rotate(-8)">`;
-    for (let i = 0; i < 6; i++) { const f = ((ph + i / 6) % 1 + 1) % 1, x = -len * (1 - f), r = 10 + 14 * (1 - f), h = Math.sin(i * 2.1 + Math.floor(ph + i / 6) * 1.7) * 0.35 + 0.65; ov += `<path d="M${x - r * 0.5} ${-r * h} A ${r} ${r * h} 0 0 1 ${x - r * 0.5} ${r * h}" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" opacity="${(0.25 + 0.75 * f) * 0.8}"/>`; }
-    ov += `<circle r="3.2" fill="${SIG}"/></g>`;
-  }
   // the showcase's tags follow their models; they hide while one is open
   const shA = SHOWC && SHOWC.root.visible ? band(u, NT.toShow[1] - 0.2, NT.toShow[1], NT.toContact[0] - 0.05, NT.toContact[0] + 0.12) * (1 - sm(lin(SCX.ok, 0, 0.3))) : 0;
   shelfEls.forEach((el, i) => {
@@ -1399,17 +1519,28 @@ function render(u) {
   fade($('readA'), cA);
   const c1 = band(s, T.follow + 0.01, T.follow + 0.03, T.retarget + 0.01, T.retarget + 0.035);
   const c2 = band(s, T.hand + 0.02, T.hand + 0.04, T.outA - 0.015, T.outA + 0.01);
-  for (const [id, a] of [['cap1', c1], ['cap2', c2]]) { const e = $(id); e.style.opacity = a; e.style.transform = `translateY(${(1 - a) * 12}px)`; }
+  fade($('cap1'), c1, 12); fade($('cap2'), c2, 12);
+  document.documentElement.classList.toggle('fullFeed',cardOn && card.k>.6);
+  document.documentElement.classList.toggle('caseOpen', SCX.ok>.4);
   fade($('slop'), band(s, T.hand - 0.01, T.hand + 0.005, T.hand + 0.04, T.hand + 0.06), 10);
   const cB = sm(lin(s, T.outB - 0.02, T.restB));
-  const chart = $('chart'); chart.style.opacity = cB * (1 - sm(lin(u, S0, S0 + 0.25)));
+  const chart = $('chart'); chart.style.opacity = cB * (1 - feedOut);
   Object.assign(chart.style, { left: (card.x - 8) + 'px', top: (card.y + card.h + 30 + 14) + 'px', width: (card.w + 16) + 'px' });
   // tldr: about a second of RSVP over the page, one word at a time, key phrases in bold
-  const rsvpA = band(u, ST.rsvp[0] - 0.12, ST.rsvp[0], ST.rsvp[1] + 0.02, ST.rsvp[1] + 0.14);
+  const reading = replay?.id==='read';
+  const readProgress = reading ? replay.elapsed/replay.seconds : lin(u,...ST.rsvp);
+  const rsvpA = reading ? 1 : band(u, ST.rsvp[0] - 0.12, ST.rsvp[0], ST.rsvp[1] + 0.02, ST.rsvp[1] + 0.14);
   const rv = $('rsvp');
   if (rsvpA > 0.01 && SW) {
-    const i = Math.min(RSVP_WORDS.length - 1, Math.max(0, Math.floor(lin(u, ST.rsvp[0], ST.rsvp[1]) * RSVP_WORDS.length)));
-    if (rv.dataset.i !== String(i)) {
+    const i = Math.min(RSVP_WORDS.length - 1, Math.max(0, Math.floor(readProgress * RSVP_WORDS.length)));
+    const finished=readProgress>=.999;
+    rv.classList.toggle('finished',finished);
+    if (finished) {
+      if(rv.dataset.i!=='all') {
+        rv.dataset.i='all';
+        $('rsvpW').innerHTML=RSVP_WORDS.map(([word,key])=>key?'<strong>'+word+'</strong>':word).join(' ');
+      }
+    } else if (rv.dataset.i !== String(i)) {
       rv.dataset.i = i; const [w, b] = RSVP_WORDS[i], o = w.length < 2 ? 0 : w.length < 6 ? 1 : w.length < 10 ? 2 : 3;
       $('rsvpW').innerHTML = `<span class="pre">${w.slice(0, o)}</span><span class="orp">${w[o]}</span><span class="post">${w.slice(o + 1)}</span>`;
       $('rsvpW').classList.toggle('b', !!b);
@@ -1417,7 +1548,7 @@ function render(u) {
     const c = project(dk(PAGE_C().add(V(0, 0.6, -1))));
     const ch = SW.page.userData.chips[0]; ch.updateMatrixWorld(true); const c0 = project(ch.localToWorld(V(0, 0.2, 0)));
     const e = sm(lin(u, ST.rsvp[0] - 0.12, ST.rsvp[0]));
-    const k = u < ST.rsvp[1] ? e : 1;   // in from the chip; out by fading where it is
+    const k = reading ? 1 : u < ST.rsvp[1] ? e : 1;   // in from the chip; out by fading where it is
     Object.assign(rv.style, { opacity: rsvpA, visibility: 'visible', left: mix(c0[0], c[0], k) + 'px', top: mix(c0[1], c[1], k) + 'px', transform: `translate(-50%,-50%) scale(${mix(0.35, 1, k) * (u < ST.rsvp[1] ? 1 : mix(1, 0.97, 1 - rsvpA))})` });
   } else { rv.style.opacity = 0; rv.style.visibility = 'hidden'; }
   // tldr: Before / After tags over the two sheets
@@ -1429,10 +1560,24 @@ function render(u) {
     const hw = el.offsetWidth / 2 + 10, cx = clamp(x, hw, W - hw);
     Object.assign(el.style, { opacity: baA, visibility: 'visible', left: cx + 'px', top: (y - 10) + 'px' });
   }
+  const stop = STOPS[MV.at].id;
+  $('copyWheel').classList.toggle('inside',wheelSplit(u)>.48);
+  $('copyQB').classList.toggle('inside',lockSplit(u)>.48);
+  if (document.body.dataset.stop !== stop) {
+    document.body.dataset.stop=stop;
+    $('splitWheel').firstChild.textContent=stop==='wheelInside'?'Reassemble ':'See the layers ';
+    $('unlockBike').firstChild.textContent=stop==='lockInside'?'Close the case ':stop==='unlocked'?'Inside the lock ':'Send the key ';
+    $('unlockBike').lastElementChild.textContent=stop==='lockInside'?'←':'→';
+    $('openWing').firstChild.textContent=stop==='wingPath'?'Take off ':stop==='wingAir'?'Return to the stand ':'Look inside ';
+    $('readDemo').firstChild.textContent=stop==='rsvp'?'Read again ':'Try speed reading ';
+    $('openFirst').firstChild.textContent=stop==='prizes'?'Open the first prize ':'Open the robot arm ';
+  }
   setSwitch(s >= T.hand, u > NT.toRob[0] + 0.3);
   // scene indicator
   let cur = SCENES[0]; for (const sc of SCENES) if (u >= sc.at - 0.6) cur = sc;
-  if (cur.id !== curScene) { curScene = cur.id; $('where').innerHTML = `<b>${String(SCENES.indexOf(cur)).padStart(2, '0')}</b> ${cur.name}`; }
+  if (cur.id !== curScene) { curScene = cur.id; document.documentElement.dataset.scene = cur.id;
+    $('next').textContent = cur.id === 'contact' ? '↺' : '↓';
+    $('next').setAttribute('aria-label',cur.id === 'contact' ? 'Back to start' : 'Next scene'); $('where').innerHTML = `<b>${String(SCENES.indexOf(cur)).padStart(2, '0')}</b> ${cur.name}`; }
 }
 
 // ------------------------------------------------------------------ family shot: clones placed on the sweep
@@ -1457,7 +1602,7 @@ function render(u) {
   famPut(ph, V(-152, 30, 40), 0.15, 'qbikes', 'QBikes app', 30); tagOn(onRiser(hR));
   famItems.push({ obj: wheelSet, id: 'wheel', label: 'Sim wheel', capObj: wheelSet, cap: V(0, 44, 6.6) });
   const box = $('fam');
-  famItems.forEach((f) => { const b = document.createElement('button'); b.className = 'famcap mono'; b.textContent = f.label; b.addEventListener('click', () => jump(f.id)); box.appendChild(b); famEls.push(b); });
+  famItems.forEach((f) => { const b = document.createElement('button'); b.className = 'famcap mono'; b.innerHTML = '<span>'+f.label+'</span>'; b.addEventListener('click', () => jump(f.id)); box.appendChild(b); famEls.push(b); });
 }
 
 // ------------------------------------------------------------------ loop: render on change, animate only while things move
@@ -1465,26 +1610,40 @@ let uT = 0, uC = 0, raf = 0, last = 0, held = false, lastDraw = 0;
 const perf = { cpu: [], gap: [], last: 0 };
 function animating(u) {
   const s = qs(u);
-  return (u > TL.wheelIn - 0.2 && u < TL.hub + 0.4) || (u > TL.prop[0] && u < Q0 + 0.2) || (s > T.arm && s < T.outB);
+  if (RM.matches) return false;
+  return u>NT.toContact[0] || (animaFade(u)>0 && u<animaStops[1].u) ||
+    (u>TL.wingRest && u<TL.slice[1]) || (u > TL.prop[0] && u < Q0 + 0.2) ||
+    (s > T.arm && s < T.outB);
 }
+let tour;
 function tick(now) {
+  if (!tour) { raf=0; return; }
   raf = -1;
-  const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+  if (tour.paused && lastU===uC) { raf=0; last=0; return; }
+  const dt = tour.paused ? 0 : (last ? Math.min(.06,(now-last)/1000) : .016)*tour.rate;
   last = now;
-  const moving = !held && advance(dt);
+  const playing = replay && replay.elapsed < replay.seconds;
+  if (playing) replay.elapsed=Math.min(replay.seconds,replay.elapsed+dt);
+  const active = playing || testTime < 1.25 || Math.abs(steer-aim) > .001 || Math.abs(spin)> .001;
+  testTime += dt;
+  steer += (aim-steer)*(1-Math.exp(-8*dt));
+  spin *= Math.exp(-3*dt);
+  const moving = (!held && advance(dt)) || active;
   if (!held) uC = uT = curU();
   const scBusy = scStep(dt);
   const anim = animating(uC) || scBusy;
   if (moving || anim || uC !== lastU) {
     if (moving || scBusy || now - lastDraw > 32 || uC !== lastU) {
-      clock += anim ? Math.max(dt, (now - lastDraw) / 1000 || dt) : 0;
+      clock += anim ? (tour.playing ? dt : Math.max(dt, (now-lastDraw)/1000 || dt)) : 0;
       const st = quadState(clamp(qs(uC), 0, 1)), w = 30 * st.rpm;
       for (const p of props) p.spinA = (p.spinA || 0) + p.dir * w * Math.min(0.05, (now - lastDraw) / 1000 || dt);
       const t0 = performance.now(); render(uC); perf.cpu.push(performance.now() - t0); if (perf.last) perf.gap.push(now - perf.last); perf.last = now; if (perf.cpu.length > 4000) { perf.cpu.shift(); perf.gap.shift(); }
       lastU = uC; lastDraw = now;
     }
   }
-  const again = moving || anim;
+
+  tour.update(dt,STOPS[MV.at].id, MV.busy || MV.mot || held);
+  const again = moving || anim || tour.playing || MV.mot;
   raf = again ? requestAnimationFrame(tick) : 0; if (!again) last = 0;
 }
 function invalidate() { if (!raf && !document.hidden) raf = requestAnimationFrame(tick); }
@@ -1545,6 +1704,17 @@ function leaveIdle() {   // fold a resting back-and-forth into g, so the move st
 }
 function goTo(i, D) {   // move to stop i from wherever we are (keeping the speed; braking first if it's going the other way)
   leaveIdle();
+  if(D==null && (STOPS[i].id==='wheelInside'||STOPS[MV.at].id==='wheelInside')) D=STOPS[i].id==='qbikes'||STOPS[MV.at].id==='qbikes'?3.25:1.6;
+  if(D==null && (STOPS[i].id==='lockInside'||STOPS[MV.at].id==='lockInside')) D=STOPS[i].id==='wing'||STOPS[MV.at].id==='wing'?4.35:1.6;
+  if (D==null && ((STOPS[MV.at].id==='melete' && STOPS[i].id==='animaIn') ||
+      (STOPS[MV.at].id==='animaIn' && STOPS[i].id==='melete'))) D=3.65;
+  if(D==null && STOPS[MV.at].id==='rsvp' && STOPS[i].id==='hb') D=4.8;
+  if (D==null && STOPS[MV.at].id==='wingAir' && STOPS[i].id==='quad') D=3.25;
+  if (D==null && STOPS[MV.at].id==='quad' && STOPS[i].id==='airborne') D=3.5;
+  if (D==null && STOPS[i].id==='rsvp' && STOPS[MV.at].id==='tldr') D=3.9;
+  // Give the short move onto the desk calendar time to settle in either direction.
+  if (D == null && !MV.mot && ['explain','stamp'].includes(STOPS[i].id) &&
+      ['explain','stamp'].includes(STOPS[MV.at].id)) D=1.65;
   const g1 = STOPS[i].g, dir = Math.sign(g1 - MV.g), dist = Math.abs(g1 - MV.g);
   if (MV.v * dir < -0.05) MV.mot = { kind: 'brake', g0: MV.g, v0: MV.v, D: 0.28, t: 0, to: i, then: D };
   else if (D != null) { const v0 = dir > 0 === MV.v > 0 ? dir * Math.min(Math.abs(MV.v), 3 * dist / D) : 0; MV.mot = { kind: 'step', g0: MV.g, v0, g1, D, t: 0, to: i }; }
@@ -1572,9 +1742,21 @@ function advance(dt) {   // true while anything moves
 }
 // one gesture: one step. An open model on the showcase closes first.
 function step(dir) {
+  tour.manual();
+  if ($('index').open) return;
+  clickSound(dir>0?780:560);
   if (MV.busy) return;
-  held = false; hintDone();
+  held = false;
   if (SCX.open >= 0 && SCX.dir > 0) { scClose(); return; }
+  // A completed replay of the lap is already at the next tour stop.
+  if (replay?.id==='lap' && replay.elapsed===replay.seconds && STOPS[MV.at].id==='robotics') {
+    arrive(MV.at+1);
+    replay=null;
+  }
+  if (replay?.id==='route' && replay.elapsed===replay.seconds) {
+    arrive(stopOfHash('explain'));
+    replay=null;
+  }
   const m = MV.mot;
   if (RM.matches) { const i = nextFrom(m ? STOPS[m.to].g : MV.g, dir); if (i != null) crossTo(i, 0.35); return; }
   if (!m) { const i = nextFrom(MV.g, dir); if (i != null) goTo(i); return; }
@@ -1610,10 +1792,16 @@ function crossTo(i, D = 0.6) {
   }, out);
 }
 function jumpTo(i) {
+  tour.manual();
+  clickSound();
   if (i == null || i < 0 || MV.busy) return;
-  held = false; hintDone(); MV.queued = 0;
+  held = false; MV.queued = 0;
   if (SCX.open >= 0) scClose();
   if (!MV.mot && Math.abs(MV.g - STOPS[i].g) < 1e-6) return;
+  if (!RM.matches && animaFade(curU()) === 1 && animaFade(STOPS[i].u) === 1) {
+    goTo(i, .65 + .18 * Math.abs(i-posIndex()));
+    return;
+  }
   if (RM.matches || Math.abs(i - posIndex()) > 1.001) crossTo(i, RM.matches ? 0.35 : 0.6);
   else goTo(i);
 }
@@ -1621,6 +1809,7 @@ function jump(id) { jumpTo(STOPS.findIndex((s) => s.id === id)); }
 // each stop has a hash (#qbikes, #anima…); the URL follows the stop with replaceState, so Back leaves the page
 function stopOfHash(h) {
   h = decodeURIComponent((h || '').replace(/^#/, '')); if (!h) return 0;
+  if (h === 'anima-tablet') h = 'anima-voice';
   const d = STOP_DEFS.find((s) => s.hash === h || s.id === h); if (!d) return 0;
   let best = 0; STOPS.forEach((s, i) => { if (s.u <= d.u + 1e-9) best = i; }); return best;   // a phones-only stop on a desktop: the one before it
 }
@@ -1633,10 +1822,6 @@ addEventListener('hashchange', () => jumpTo(stopOfHash(location.hash)));
 let railAt = -1;
 function buildRail() { $('rail').innerHTML = STOPS.map(() => '<i></i>').join(''); railAt = -1; }
 function setRail(i) { const r = $('rail').children; if (i === railAt) return; r[railAt]?.classList.remove('on'); r[i]?.classList.add('on'); railAt = i; }
-// the "Scroll" hint: shown after a moment at the first stop, gone for good after the first step
-let hinted = false;
-function hintDone() { if (!hinted) { hinted = true; $('hint').classList.remove('on'); } }
-
 // ------------------------------------------------------------------ input: one gesture, one step
 // Wheel and trackpad: events closer than WHEEL_GAP ms apart are one gesture (so a flick's whole momentum tail is one),
 // unless the direction flips or a new flick rises out of a decaying tail. A gesture steps once it has moved 24 px;
@@ -1645,7 +1830,7 @@ const WHEEL_GAP = 160;
 const WH = { on: false, last: 0, dir: 0, acc: 0, n: 0, fired: false, peak: 0, rec: [], end: 0 };
 function wheelEnd() { clearTimeout(WH.end); WH.end = setTimeout(() => { if (WH.on && !WH.fired && WH.n <= 2 && WH.acc >= 3) step(WH.dir); WH.on = WH.fired; }, WHEEL_GAP); }   // a fired gesture stays open, so a tail that resumes after a stall is still the same one
 addEventListener('wheel', (e) => {
-  if (e.ctrlKey) return;   // pinch-zoom
+  if (e.ctrlKey || $('index').open || scrollable(e.target)) return;   // pinch-zoom
   e.preventDefault();
   const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
   if (!dy || Math.abs(e.deltaX) > Math.abs(dy)) return;   // sideways
@@ -1659,8 +1844,12 @@ addEventListener('wheel', (e) => {
   wheelEnd();
 }, { passive: false });
 // touch: a swipe steps once it has moved 44 px (or a quick flick of 20 px when it ends); taps still click
+function scrollable(target) {
+  const panel = target.closest?.('.copy');
+  return panel && panel.scrollHeight > panel.clientHeight+1;
+}
 let TS = null;
-addEventListener('touchstart', (e) => { const t = e.touches[0]; TS = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, t: e.timeStamp, fired: false } : null; }, { passive: true });
+addEventListener('touchstart', (e) => { const t = e.touches[0]; TS = !$('index').open && e.target!==$('pitch') && !scrollable(e.target) && e.touches.length === 1 ? { x: t.clientX, y: t.clientY, t: e.timeStamp, fired: false } : null; }, { passive: true });
 addEventListener('touchmove', (e) => {
   if (!TS || e.touches.length !== 1) return;
   if (e.cancelable) e.preventDefault();   // no native scroll, rubber-band or pull-to-refresh
@@ -1675,6 +1864,7 @@ addEventListener('touchend', (e) => {
 addEventListener('touchcancel', () => { TS = null; }, { passive: true });
 // keys: ↓ PageDown Space forward, ↑ PageUp Shift+Space back, Home and End to the first and last stop, Esc closes a model
 addEventListener('keydown', (e) => {
+  if ($('index').open) return;
   if (e.key === 'Escape') { if (SCX.open >= 0) scClose(); return; }
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
   const t = e.target, tag = t && t.tagName;
@@ -1692,10 +1882,11 @@ function resize() {
   W = innerWidth; H = innerHeight; renderer.setSize(W, H, false);
   const nar = W / H < 1.2;
   if (nar !== TLN.narrow) {   // phones have their own stops and stretches: keep the same stop (or the same u)
-    const s = STOPS[MV.at], id = !MV.mot && s && Math.abs(s.g - MV.g) < 1e-6 ? s.id : null, u = curU();
+    const target = STOPS[MV.mot?.to ?? MV.at];
+    const id = !held && target && (MV.mot || Math.abs(target.g - MV.g) < 1e-6) ? target.id : null, u = curU();
     TLN = buildTimeline(nar); STOPS = TLN.stops; MV.mot = null; MV.v = 0; MV.queued = 0; MV.idleOff = 0;
-    const i = id ? STOPS.findIndex((x) => x.id === id) : -1;
-    if (i >= 0) { MV.g = STOPS[i].g; MV.at = i; } else { MV.g = gOfU(TLN, u); MV.at = Math.max(0, nextFrom(MV.g + 2e-3, -1) ?? 0); }
+    const i = id ? stopOfHash(id) : -1;
+    if (i >= 0) { MV.g = STOPS[i].g; MV.at = i; MV.idleT = 0; if (document.body.dataset.ready) setHash(i); } else { MV.g = gOfU(TLN, u); MV.at = Math.max(0, nextFrom(MV.g + 2e-3, -1) ?? 0); }
     buildRail(); setRail(MV.at);
   }
   if (feedRT) { const fw = Math.round(Math.min(800, W * 0.5)); feedRT.setSize(fw, Math.round(fw * H / W)); }
@@ -1719,7 +1910,42 @@ function shelfHit(e) {
   SHOWC.slots.forEach((sl, i) => { const h = ray.intersectObject(sl.g, true)[0]; if (h && h.distance < bd) { bd = h.distance; best = i; } });
   return best;
 }
+function testLights() {
+  testTime = 0; clickSound(1200); invalidate();
+}
+$('pitch').oninput=()=>{
+  tour.manual();
+  $('degrees').textContent=$('pitch').value+'°';
+  lastU=-1;invalidate();
+};
+$('rev').onclick = testLights;
+$('explore').onclick = () => step(1);
+$('splitWheel').onclick=()=>jump(STOPS[MV.at].id==='wheelInside'?'wheel':'wheelInside');
+$('unlockBike').onclick=()=>jump(STOPS[MV.at].id==='lockInside'?'unlocked':STOPS[MV.at].id==='unlocked'?'lockInside':'unlocked');
+$('openWing').onclick=()=>jump(({wing:'wingPath',wingPath:'wingAir',wingAir:'wing'})[STOPS[MV.at].id]);
+$('launch').onclick=()=>jump('airborne');
+$('seeFeed').onclick=()=>jump('handover');
+$('returnMeter').onclick=()=>jump('melete');
+$('readDemo').onclick=()=>{
+  if(STOPS[MV.at].id==='rsvp') playMechanism('read',3.6);
+  else jump('rsvp');
+};
+$('openFirst').onclick=()=>{
+  const tier=STOPS[MV.at].id==='prizes'?1:0;
+  scOpen(ITEMS.findIndex(it=>it.tier===tier),true);
+};
+$('itReplay').onclick=()=>{
+  if(SCX.open<0 || SCX.dir<0)return;
+  SCX.t=0;clickSound();invalidate();
+};
+canvas.addEventListener('mouseleave',()=>{aim=0; invalidate()});
 canvas.addEventListener('click', (e) => {
+  if (STOPS[MV.at].id === 'wheel' && !MV.mot) { testLights(); return; }
+  if (STOPS[MV.at].id === 'qbikes' && !MV.mot && !RM.matches) {
+    ray.setFromCamera(new THREE.Vector2(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2), cam);
+    if (ray.intersectObject(bike,true).length) { spin=2*Math.PI; clickSound(); invalidate(); }
+    return;
+  }
   if (uC > TL.helloOut) { const i = shelfHit(e); if (i >= 0) scOpen(i, false); return; }
   ray.setFromCamera(new THREE.Vector2(e.clientX / W * 2 - 1, -(e.clientY / H) * 2 + 1), cam);
   let best = null;
@@ -1727,9 +1953,20 @@ canvas.addEventListener('click', (e) => {
   if (best) jump(best.id);
 });
 canvas.addEventListener('mousemove', (e) => {
+  if (!RM.matches && (uC < TL.hub || (uC > TL.wingRest && uC<Q0+QLEN*T.follow))) {
+    aim = (e.clientX/W-.5)*(uC < .1 ? .46 : .95); invalidate();
+  }
+  if (STOPS[MV.at].id === 'qbikes' && !MV.mot) {
+    ray.setFromCamera(new THREE.Vector2(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2), cam);
+    canvas.style.cursor = !RM.matches && ray.intersectObject(bike,true).length ? 'pointer' : '';
+    return;
+  }
+  if (STOPS[MV.at].id === 'wheel' && !MV.mot) {canvas.style.cursor='pointer';return}
   if (uC > TL.helloOut) { const i = shelfHit(e); if (i !== SCX.hover && !shelfEls.includes(document.activeElement)) { SCX.hover = i; invalidate(); } canvas.style.cursor = i >= 0 ? 'pointer' : ''; return; }
   ray.setFromCamera(new THREE.Vector2(e.clientX / W * 2 - 1, -(e.clientY / H) * 2 + 1), cam);
-  canvas.style.cursor = famItems.some((f) => ray.intersectObject(f.obj, true).length) ? 'pointer' : '';
+  const hit = famItems.findIndex(f=>ray.intersectObject(f.obj,true).length);
+  famEls.forEach((el,i)=>el.classList.toggle('hot',i===hit));
+  canvas.style.cursor = hit>=0 ? 'pointer' : '';
 });
 
 window.__story = {
@@ -1755,10 +1992,30 @@ window.__story = {
   get gl() { return { scene, cam, key, rim, poolL, hemi, cycM, renderer, bike, plane }; },
 };
 
-try { await Promise.race([Promise.all([document.fonts.load('500 40px Geist'), document.fonts.load('500 40px "Geist Mono"')]), new Promise((r) => setTimeout(r, 2500))]); } catch (e) { /* fall back */ }
+try { await Promise.race([Promise.all([document.fonts.load('800 40px Geist'), document.fonts.load('500 40px Geist'), document.fonts.load('500 40px "Geist Mono"')]), new Promise((r) => setTimeout(r, 2500))]); } catch (e) { /* fall back */ }
 restyle(scene);   // the look's inline colours and environment strength, once every set is built
 history.scrollRestoration = 'manual';
 drawLCD(BASE_G.toFixed(1));
+shadowPass=passShadow(scene);
+flight=makeFlight(scene,quad,props,cloneStatic);
+flow = makeFlow(plane);
+title = makeTitle(scene);
+navigation(SCENES,id=>jump(id==='anima'?'animaIn':id));
+tour=createTour({
+  toggle:$('tour'), speed:$('speed'), start:$('start'), wake:()=>{lastDraw=performance.now();invalidate()},
+  atEnd:()=>!MV.mot && MV.at===STOPS.length-1,
+  home:()=>crossTo(0),
+  advance:()=>{
+    const next=MV.at+1;
+    if (next>=STOPS.length) return;
+    if (SCX.open>=0) {scClose();return;}
+    if (RM.matches) crossTo(next,.35);
+    else goTo(next);
+  }
+});
+for (const button of $('copyAn').querySelectorAll('button')) button.onclick=()=>jump(button.dataset.stop);
+$('prev').onclick=()=>step(-1);
+$('next').onclick=()=>MV.at===STOPS.length-1 ? jump('hello') : step(1);
 resize(); buildRail();
 { // ?u=14 starts at that page position (for tools); otherwise a hash (#anima) starts at that stop
   const q = +new URLSearchParams(location.search).get('u');
@@ -1767,5 +2024,4 @@ resize(); buildRail();
 }
 uT = uC = curU(); setRail(MV.at);
 render(uC); lastU = uC; invalidate();
-if (MV.at === 0 && !(+new URLSearchParams(location.search).get('u') > 0)) setTimeout(() => { if (!hinted && MV.at === 0 && !MV.mot) $('hint').classList.add('on'); }, 1600);
 document.body.dataset.ready = '1';

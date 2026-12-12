@@ -190,3 +190,27 @@ export function loft(stations, sectionPts, { capA = false, capB = false } = {}) 
 }
 // lathe-like solid from a closed profile swept around Y; convenience wrapper
 export const lathe = (pts, seg = 32) => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), seg);
+
+// Both instruments use the same pilot light. The front face is the
+// registration point for the cut, independent of the housing's scale.
+export function pilotLight(parent, position, radius, rear=false) {
+  const light=new THREE.Group();
+  parent.add(light);
+  light.position.copy(position);
+  light.scale.setScalar(radius);
+  if(rear) light.rotation.y=Math.PI;
+  for(const [r,depth,z,material] of [[1.36,.42,-.32,M.anod],[1.23,.14,-.11,M.alu],[1.12,.11,-.06,M.rubber]]) {
+    const bezel=add(new THREE.CylinderGeometry(r,r,depth,80),material,light);
+    bezel.rotation.x=Math.PI/2;
+    bezel.position.z=z;
+  }
+  const lens=canvasTex(256,256,g=>{
+    const glow=g.createRadialGradient(110,98,8,128,128,128);
+    for(const [stop,color] of [[0,'#ffb578'],[.48,'#ff5526'],[.89,'#ff3213'],[1,'#bd250b']]) glow.addColorStop(stop,color);
+    g.fillStyle=glow;g.fillRect(0,0,256,256);
+    g.strokeStyle='#ffffff87';g.lineWidth=6;g.lineCap='round';
+    g.beginPath();g.arc(128,128,105,3.7,4.45);g.stroke();
+  });
+  add(new THREE.CircleGeometry(1,96),new THREE.MeshBasicMaterial({map:lens,toneMapped:false}),light);
+  return light;
+}

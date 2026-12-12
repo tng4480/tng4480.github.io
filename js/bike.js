@@ -1,3 +1,4 @@
+import { lockLayers } from './cutaways.js';
 // QBikes: an urban bike with my smart lock clamped over the rear wheel, and a rider (white studio figure).
 // Bike-local cm: +x forward, +y up, +z to the rider's right (drive side). Origin on the ground between the axles.
 import { THREE, RoundedBoxGeometry, M, std, add, flatGeo, rrectPts, circlePts, tube, bar, blob, place, ik, canvasTex, mergeGeometries, V, mix, clamp, sm, lin } from './kit.js';
@@ -69,12 +70,26 @@ function buildLock(parent) {
   const LS = 1.3; L.scale.setScalar(LS);                // a chunky clamp-on lock, big enough to read in the wide shots
   // housing: two-tone shell, dark side faces with an LED window
   add(new RoundedBoxGeometry(6.2, 6.8, 9.6, 4, 1.2), M.lockShell, L).position.set(-0.6, 0, 0);
+  let outerCover;
   for (const sd of [-1, 1]) {
     const face = add(new RoundedBoxGeometry(5.0, 5.4, 0.5, 3, 0.22), std('#232427', 0.4, 0.2), L); face.position.set(-0.6, 0, sd * 4.72);
+    if(sd>0) outerCover=face;
   }
   const ledMat = new THREE.MeshStandardMaterial({ color: '#1a1a1a', emissive: '#ff4a26', emissiveIntensity: 1.2, roughness: 0.3 });
   const leds = [];
   for (const sd of [-1, 1]) { const l = add(new THREE.TorusGeometry(0.7, 0.13, 8, 32), ledMat, L, { cast: false }); l.position.set(-0.6, 1.3, sd * 5.0); leds.push(l); }
+  const wordmark=canvasTex(384,96,c=>{
+    c.fillStyle='#f8faf6'; c.font='600 88px Geist, sans-serif';c.textAlign='center';c.fillText('QBikes',192,77);
+  });
+  const paint=new THREE.MeshBasicMaterial({map:wordmark,transparent:true,depthWrite:false});
+  for (const side of [-1,1]){
+    const logo=add(new THREE.PlaneGeometry(3.85,.96),paint,L,{cast:false});
+    logo.position.set(-.6,-.76,side*5.01);logo.rotation.y=side<0?Math.PI:0;
+    for(const dx of [-1.93,1.93])for(const y of [-2.1,2.1]){
+      const bolt=add(new THREE.CircleGeometry(.125,6),M.alu,L,{cast:false});
+      bolt.position.set(dx-.6,y,side*5.01);bolt.rotation.y=logo.rotation.y;
+    }
+  }
   // clamp bands around the two stays
   for (const sd of [-1, 1]) for (const y of [-2.2, 2.2]) {
     const zc = sd * (6.5 - 4.5 * (40.2 + y * LS) / 48.5) / LS;
@@ -90,7 +105,9 @@ function buildLock(parent) {
   const path = new THREE.CurvePath(); for (let i = 0; i < pts.length - 1; i++) path.add(new THREE.LineCurve3(pts[i], pts[i + 1]));
   add(new THREE.TubeGeometry(path, 120, 0.8, 14), M.hardened, sh);
   for (const z of [-zs, zs]) add(new THREE.SphereGeometry(0.8, 14, 10), M.hardened, sh).position.set(xs, yTop, z);
-  return { L, sh, leds, ledMat, u, open: 0 };
+  const layers=lockLayers(L,outerCover);
+  layers(0);
+  return { L, sh, leds, ledMat, u, open: 0, layers };
 }
 
 // ------------------------------------------------------------------ rider: a dressed studio figure (tonal clothes, helmet) with posable limbs
@@ -173,6 +190,11 @@ export function buildBike({ rider = true } = {}) {
     tube([BB.clone().add(V(-2, -0.4, sd * 3)), BB.clone().add(V(-16, 1.0, sd * 5.6)), AX_R.clone().add(V(1.6, 0.3, sd * 6.3))], 0.95, F, g, 24, 12);
     tube([ST_TOP.clone().add(V(-0.8, -2.5, sd * 1.4)), ST_TOP.clone().add(V(-14, -22, sd * 4.4)), AX_R.clone().add(V(1.2, 1.4, sd * 6.3))], 0.82, F, g, 24, 12);
     const dp = add(new RoundedBoxGeometry(4.6, 3.4, 0.5, 2, 0.2), F, g); dp.position.copy(AX_R).add(V(1.0, 0.6, sd * 6.5));
+  }
+  // A pair of painted bands wrapped around the down tube.
+  const axis=HT_BOT.clone().add(V(-.6,1.2,0)).sub(BB).normalize();
+  for(const [at,width,mat] of [[42,3,M.accent],[46,1.1,M.plinth]]){
+    bar(BB.clone().addScaledVector(axis,at),BB.clone().addScaledVector(axis,at+width),1.79,mat,g,28);
   }
   // seat post + saddle
   const stDir = ST_TOP.clone().sub(BB).normalize();

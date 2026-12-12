@@ -1,6 +1,6 @@
 // Domestic diaphragm gas meter (pressed-steel case, moulded index housing, brass unions, copper pipes with a yellow
 // emergency control valve), with my ESP32 camera clamped on in a printed arm. cm; the meter faces +z.
-import { THREE, RoundedBoxGeometry, M, std, add, flatGeo, rrectPts, circlePts, tube, bar, blob, canvasTex, V, hash } from './kit.js';
+import { THREE, RoundedBoxGeometry, M, std, add, flatGeo, rrectPts, circlePts, tube, bar, blob, canvasTex, V, hash, pilotLight } from './kit.js';
 
 export const MW = 20, MH = 26, MD = 15, PLH = 3;
 export const IDX = V(0, PLH + 20.6, MD / 2 + 2.05);      // index window centre (meter local)
@@ -125,6 +125,29 @@ function drumGeo(r, w) {
     tube([[back.x, back.y - 1.5, back.z], [back.x + 0.8, back.y + 1.5, back.z + 1.2], [cx + 2.2, topY + 5.5, MD / 2 + 2], [cx + 3.2, topY + 3.2, -2], [cx + 4, topY - 2, -MD / 2 - 1.4],
       [cx + 4.5, PLH + 6, -MD / 2 - 2.2], [cx + 6, PLH + 0.5, -MD / 2 - 4.5], [cx + 22, 0.25, -MD / 2 - 9], [cx + 60, 0.25, -MD / 2 - 14]], 0.22, M.usb, rig, 90);
   }
+  // Back of the PCB, seen at macro distance on the way to Anima.
+  const silk=canvasTex(810,1200,g=>{
+    g.fillStyle='#19212a';g.fillRect(0,0,810,1200);
+    g.lineWidth=6;g.strokeStyle='#37404b';
+    for(let i=0;i<8;i++){
+      const y=198+i*126;
+      for(const sign of [-1,1]){
+        const pin=405+sign*345, via=405+sign*(35+i*12);
+        g.beginPath();g.moveTo(pin,y);g.lineTo(via+sign*52,y);
+        g.lineTo(via,y-52);g.lineTo(via,y-84);g.stroke();
+        g.fillStyle='#bb9556';g.beginPath();g.arc(via,y-84,9,0,2*Math.PI);g.fill();
+        g.fillStyle='#090c11';g.beginPath();g.arc(via,y-84,5,0,2*Math.PI);g.fill();
+      }
+    }
+    g.fillStyle='#dedcd2';g.font='bold 34px monospace';
+    g.fillText('PWR',270,267);
+    g.font='bold 46px monospace';g.fillText('ESP32-CAM',124,420);
+    g.strokeStyle='#b6b7af';g.lineWidth=3;g.strokeRect(144,200,96,110);
+  });
+  const board=add(new THREE.PlaneGeometry(2.65,3.95),std('#ffffff',.47,.12,{map:silk}),cam,{cast:false});
+  board.rotation.y=Math.PI;
+  board.position.z=-.463;
+  meter.userData.light=pilotLight(cam,V(.71,1.15,-.55),.17,true);
   meter.userData.camLensLocal = V(0, -0.55, 0.6);
   blob(50, 40, meter, 0.05);
 }

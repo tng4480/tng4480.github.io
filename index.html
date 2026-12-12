@@ -8,14 +8,16 @@
 <meta name="description" content="Tejas Gharat: hardware and software, each shown as a working model.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;800&family=Geist+Mono:wght@400;500&display=block" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin>
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="bridge" aria-hidden="true" hidden></canvas>
 <canvas id="xf" aria-hidden="true"></canvas>
 <div class="vig"></div>
+<div id="spot" hidden aria-hidden="true"></div>
 <svg id="leaders" aria-hidden="true"></svg>
 <svg id="overlay" aria-hidden="true"></svg>
 <div id="labels"></div>
@@ -40,56 +42,79 @@
 </div>
 
 <header>
-  <div class="name">Tejas Gharat</div>
+  <button id="home" aria-label="Tejas Gharat, home">
+    <svg width="44" height="28" viewBox="0 0 44 28" aria-hidden="true"><path fill="currentColor" d="M6 2H26L23 8H17L9 26H2L10 8H3ZM27 2H44L41 8H31L25 20H31L32 17H29L31 12H41L35 26H15Z"/></svg>
+  </button>
   <nav class="switch" aria-label="Checkpoints">
-    <i id="pill"></i>
-    <button id="goHW" class="on">Hardware</button>
+    <button id="goHW">Hardware</button>
     <button id="goSW">Software</button>
   </nav>
-  <div class="where mono" id="where" role="status" aria-live="polite"><b>00</b> Hello</div>
+  <div class="tools">
+    <button id="tour" aria-label="Play tour"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M3 1 15 8 3 15Z"/><path d="M3 2H7V14H3ZM10 2H14V14H10Z"/></svg><span>Play</span></button>
+    <button hidden id="speed" aria-label="Tour speed 1×" title="Change speed">1×</button>
+    <button id="sound" aria-label="Mechanical sound" aria-pressed="false"><svg width="23" height="20" viewBox="0 0 23 20" aria-hidden="true"><path d="M2 8v4m5-8v12m5-15v18m5-14v10m5-7v4" stroke="currentColor" stroke-width="1.6"/><path d="M2 19L21 1" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button id="indexBtn" aria-haspopup="dialog">Index <span aria-hidden="true">☰</span></button>
+  </div>
 </header>
+<dialog id="index" aria-labelledby="indexTitle">
+  <aside id="cover" aria-hidden="true">
+    <div class="mono">Tejas Gharat &nbsp; / &nbsp; <span id="coverNo"></span></div>
+    <svg viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65"><path id="drawing"/></svg>
+    <div><div class="mono" id="coverSubtitle"></div><strong id="coverTitle"></strong></div>
+  </aside>
+  <div id="directory">
+    <div><h2 id="indexTitle">Index</h2><button id="closeIndex" aria-label="Close index">×</button></div>
+    <nav id="chapters" aria-label="All chapters"></nav>
+  </div>
+</dialog>
+<nav class="where mono" aria-label="Tour">
+  <span id="where" role="status" aria-live="polite"></span>
+  <button id="prev" aria-label="Previous scene">↑</button>
+  <button id="next" aria-label="Next scene">↓</button>
+</nav>
 
 <section class="copy hello" id="copyHello">
-  <h1 class="big">Tejas Gharat</h1>
-  <p class="lede">I build hardware and software. Here are the things I've made, each one shown doing its job.</p>
-  <p class="pick mono">Pick one, or scroll</p>
+  <h1>Tejas Gharat</h1>
+  <p class="lede">I build hardware and software.<br>Here’s how it works.</p>
+  <button id="start">Play tour <span>▶</span></button>
+  <button id="explore" class="mono">Explore manually ↓</button>
 </section>
 
 <section class="copy" id="copyWheel">
-  <div class="kicker mono"><b>Hardware</b><span>01 · Sim wheel</span></div>
-  <h2>A racing sim wheel.</h2>
-  <div class="facts">
-    <div class="fact now"><div class="k mono">Wheel</div><div class="v">I built it, based on the 3DRAP GT3 wheel. It plugs into a wheelbase I bought.</div></div>
-    <div class="fact"><div class="k mono">Inside</div><div class="v">My electronics and code. It reports to the PC 1000 times a second.</div></div>
-  </div>
+  <div class="kicker mono"><b>Hardware</b><span>01 · Sim racing</span></div>
+  <h2>Sim wheel</h2>
+  <p class="summary">I bought the direct-drive base and built my own wheel around the 3DRAP GT3.</p>
+  <p class="detail">My electronics and firmware send the wheel’s inputs to the PC 1,000 times a second.</p>
+  <p class="cutNote mono">Backing · circuit board · faceplate · controls<br>Illustrative assembly</p>
+  <button id="splitWheel" class="action">See the layers <span>↗</span></button>
+  <button id="rev" class="action"><span>Test the rev lights</span><i id="tach" aria-hidden="true"></i></button>
 </section>
 
 <section class="copy" id="copyQB">
-  <div class="kicker mono"><b>Hardware</b><span>02 · QBikes</span></div>
-  <h2>QBikes. Bike sharing, with a lock I built.</h2>
-  <div class="facts">
-    <div class="fact now"><div class="k mono">Company</div><div class="v">I co-founded it. Owners share their bikes with other riders from an app. We had a busy waitlist.</div></div>
-    <div class="fact"><div class="k mono">Mine</div><div class="v">The lock's electronics and firmware, and the phone app. Low-power Bluetooth: the owner sends a key, the rider's phone opens the lock.</div></div>
-  </div>
+  <div class="kicker mono"><b>Hardware</b><span>02 · Bike sharing</span></div>
+  <h2>QBikes</h2>
+  <p class="summary">I co-founded QBikes so people could lend a bike without handing over a physical key.</p>
+  <p class="detail">I built the app and the lock’s electronics and firmware. The lock had to use very little power while waiting for a phone to connect over Bluetooth.</p>
+  <p class="cutNote mono">Low-power Bluetooth · control board<br>Illustrative cutaway</p>
+  <button id="unlockBike" class="action">Send the key <span>→</span></button>
 </section>
 
 <section class="copy" id="copyWing">
-  <div class="kicker mono"><b>Hardware</b><span>03 · Drones, part 1</span></div>
-  <h2>Two autonomous drones. First, a fixed wing.</h2>
-  <div class="facts">
-    <div class="fact now"><div class="k mono">Control</div><div class="v">My code on an ESP32 sits between the radio receiver and the servos (it intercepts the CRSF link). Classical control first, then state estimation.</div></div>
-    <div class="fact"><div class="k mono">Design</div><div class="v">I designed the airframe and the wing section.
-      <div class="foilrow"><svg id="foil" width="232" height="44" viewBox="0 0 232 44"></svg><span class="mono">Wing section<br>illustrative</span></div></div></div>
-  </div>
+  <div class="kicker mono"><b>Hardware</b><span>03 · Autonomous flight</span></div>
+  <h2>Fixed wing</h2>
+  <p class="summary">I designed the airframe and aerofoil, then wrote the flight software for an ESP32.</p>
+  <p class="detail">My code intercepts the CRSF signal between the receiver and servos. I started with classical control and added state estimation.</p>
+  <div class="foilrow"><svg id="foil" width="232" height="44" viewBox="0 0 232 44"></svg><span class="mono">Wing section<br>illustrative</span></div>
+  <label id="incidence" class="mono">Pitch <input id="pitch" type="range" min="-6" max="10" value="0" step="1"><output id="degrees">0°</output></label>
+  <button id="openWing" class="action">Look inside <span>→</span></button>
 </section>
 
 <section class="copy" id="copyA">
-  <div class="kicker mono"><b>Hardware</b><span>04 · Drones, part 2</span></div>
-  <h2>Then a quad, under 250 g.</h2>
-  <div class="facts">
-    <div class="fact now"><div class="k mono">Quad</div><div class="v">5-inch, with a camera. It streams video to my laptop, where a control policy picks a target and the quad follows it.</div></div>
-    <div class="fact"><div class="k mono">Frame</div><div class="v">My design. <em>Fitting everything under 250 g was the hard part.</em></div></div>
-  </div>
+  <div class="kicker mono"><b>Hardware</b><span>04 · Tracking quad</span></div>
+  <h2>Under 250 g</h2>
+  <p class="summary">The hard part was squeezing a camera, five-inch props and a battery into a build under 250 g. That weight limit shaped my frame design.</p>
+  <p class="detail">My laptop picks a target from the camera feed and tells the quad how to follow it.</p>
+  <button id="launch" class="action">Lift off <span>↑</span></button>
 </section>
 
 <div class="readout" id="readA">
@@ -100,63 +125,89 @@
 </div>
 
 <div class="caption" id="cap1"><span class="mono">Quad</span>The quad's camera streams to my laptop. The control policy there picks out the cyclist, and the quad follows.</div>
-<div class="caption" id="cap2"><span class="mono">Melete</span>The same idea, pointed at a meter. An ESP32 camera reads it remotely. Raw OCR is erratic when the light changes and the digits roll, so I clean the readings into the right one.</div>
-<div class="slop" id="slop"><span class="mono">Software</span>Software, not slopware.</div>
+<div class="caption" id="cap2"><span class="mono">Melete</span>As the digits turn, the camera can mistake a number for a letter. Compare the raw readings with the cleaned result.<button id="returnMeter">See the meter →</button></div>
+<div class="slop" id="slop"><span class="mono">Software</span>From pixels to readings</div>
 
 <section class="copy" id="copyB">
-  <div class="kicker mono"><b>Software</b><span>05 · Melete</span></div>
-  <h2>Melete. A scholarship, then an internship.</h2>
-  <div class="facts">
-    <div class="fact now"><div class="k mono">Boilers</div><div class="v">We found boilers that were oversized for what they heat: about <b>£3M</b> in potential savings.</div></div>
-    <div class="fact"><div class="k mono">Cameras</div><div class="v">Remote ESP32 cameras that read meters reliably despite bad OCR: image preprocessing, then a Viterbi pass over the readings. Also RAG pipelines for optimised control.</div></div>
-  </div>
+  <div class="kicker mono"><b>Software</b><span>05 · Energy monitoring</span></div>
+  <h2>Melete</h2>
+  <p class="summary">We spotted oversized boilers and identified about <b>£3M</b> in potential savings.</p>
+  <p class="detail">I built remote meter readers with ESP32 cameras. Glare and moving digits confused the text recognition, so I used a Viterbi algorithm to recover the readings.</p>
+  <button class="action" id="seeFeed">Inspect the camera feed <span>↗</span></button>
 </section>
 
 <section class="copy" id="copyAn">
-  <div class="kicker mono"><b>Software</b><span>06 · Anima</span></div>
-  <h2>Anima. A clinical scribe, rebuilt from scratch.</h2>
-  <div class="facts">
-    <div class="fact now"><div class="k mono">Rebuilt</div><div class="v">My first internship. I rebuilt the scribe from the ground up and own its engineering. The whole pipeline is faster and cheaper, and transcripts are more accurate.</div></div>
-    <div class="fact"><div class="k mono">Notes</div><div class="v">I tuned how it writes notes and redesigned how it picks clinical codes. Now I'm back, building agent loops on top.</div></div>
+  <div class="kicker mono"><b>Software</b><span>06 · Clinical scribe</span></div>
+  <h2>Anima</h2>
+  <div class="facts modelSteps" role="group" aria-label="Explore Anima">
+    <button class="fact" data-stop="animaIn"><span class="k mono">Voice</span><span class="v">I rebuilt Anima’s clinical scribe. It turns a doctor’s conversation with a patient into a draft note.</span></button>
+    <button class="fact" data-stop="anima"><span class="k mono">Note</span><span class="v">I tuned how the scribe writes so doctors can scan the note and review it quickly.</span></button>
+    <button class="fact" data-stop="agent"><span class="k mono">Codes</span><span class="v">I redesigned how we suggest clinical codes. Here, an agent checks them against the note.</span></button>
   </div>
 </section>
-
-<section class="copy" id="copyEf">
-  <div class="kicker mono"><b>Software</b><span>07 · Ergoflow</span></div>
-  <h2>Ergoflow. A model router, built in six days.</h2>
-  <div class="facts">
-    <div class="fact now"><div class="k mono">Company</div><div class="v">I co-founded it. Each request goes to a model that suits it, instead of the biggest one every time.</div></div>
-    <div class="fact"><div class="k mono">Six days</div><div class="v">Built at FORA's invitational hacker house. A couple of users, then <b>5th at CUE demo day</b>, six days after we started.</div></div>
+<div id="animaDemo" hidden>
+  <div id="animaQuote">
+    <div class="mono"><i></i> Patient · Synthetic excerpt</div>
+    <q><span>My throat’s been sore</span> <span>for three days,</span> <span>and I’ve got a bit of a cough.</span></q>
   </div>
+  <article id="animaSheet">
+    <div class="mono">Anima &nbsp; / &nbsp; Synthetic example</div>
+    <h3>Patient history</h3>
+    <div class="noteRow"><b>Symptom</b><span><mark>Sore throat</mark></span></div>
+    <div class="noteRow"><b>Duration</b><span>Three days</span></div>
+    <div class="noteRow"><b>Also reported</b><span>Mild <mark>cough</mark></span></div>
+    <div id="animaCheck">
+      <div class="mono">Agent &nbsp; / &nbsp; Suggested codes</div>
+      <div><b>R07.0</b> Pain in throat</div>
+      <div><b>R05</b> Cough</div>
+    </div>
+  </article>
+</div>
+
+<canvas id="handoff" width="660" height="420" aria-hidden="true" hidden></canvas>
+<section class="copy" id="copyEf">
+  <div class="kicker mono"><b>Software</b><span>07 · Model routing</span></div>
+  <h2>Ergoflow</h2>
+  <div class="facts">
+    <div class="fact now"><div class="k mono">Company</div><div class="v">I co-founded Ergoflow. It scores models for each prompt, balancing quality and risk against cost and speed.</div></div>
+    <div class="fact"><div class="k mono">Six days</div><div class="v">Built at FORA's invitational hacker house. Six days after starting, we placed <b>5th at CUE demo day</b>.</div></div>
+  </div>
+  <div id="routeCaption" aria-live="polite">
+    <div class="mono">Example prompt <span id="promptNo"></span></div>
+    <q id="promptText"></q>
+    <b id="selectedModel"></b>
+  </div>
+  <div id="burstCount" class="mono" aria-live="off"></div>
+  <button class="action" id="routeDemo">Route three requests <span>↻</span></button>
+  <button class="action" id="burst">Run a batch of 24</button>
 </section>
 
 <section class="copy" id="copyTl">
-  <div class="kicker mono"><b>Software</b><span>08 · tldr</span></div>
-  <h2>tldr. Read the words that matter.</h2>
-  <div class="facts">
-    <div class="fact now"><div class="k mono">Extension</div><div class="v">A reading extension. It uses NLP to find the words you actually need in a page of text, and highlights them.</div></div>
-    <div class="fact"><div class="k mono">RSVP</div><div class="v">Speed reading: words flash one at a time in one place, with the key phrases in bold.</div></div>
-  </div>
+  <div class="kicker mono"><b>Software</b><span>08 · Reading extension</span></div>
+  <h2>tldr</h2>
+  <p class="summary">I built a reading extension that finds the key phrases on a page and highlights them.</p>
+  <p class="detail">In speed reading mode, each word appears in the same spot. The important phrases stay bold.</p>
+  <button id="readDemo" class="action">Try speed reading <span>→</span></button>
 </section>
 
 <section class="copy" id="copyHb">
-  <div class="kicker mono"><b>Software</b><span>09 · huggingbox</span></div>
-  <h2>huggingbox. Open models, ready to run.</h2>
-  <div class="facts">
-    <div class="fact now"><div class="k mono">Browse</div><div class="v">A desktop app for Hugging Face. Find a model, see whether it fits your machine, and download it.</div></div>
-    <div class="fact"><div class="k mono">Run</div><div class="v">It writes the starter code and runs the model locally, with live logs. Then you can test and fine-tune it.</div></div>
+  <div class="kicker mono"><b>Software</b><span>09 · Local AI</span></div>
+  <h2>huggingbox</h2>
+  <div class="facts modelSteps" role="group" aria-label="Laptop demo">
+    <button class="fact"><span class="k mono">Browse</span><span class="v">I built a desktop app to find Hugging Face models that fit your machine.</span></button>
+    <button class="fact"><span class="k mono">Run</span><span class="v">It downloads the model, writes starter code and runs it locally with live logs.</span></button>
+    <button class="fact"><span class="k mono">Fine-tune</span><span class="v">Train on your own examples and watch the loss curves. The chart here is illustrative.</span></button>
   </div>
   <a class="ghlink mono" href="https://github.com/tng4480/huggingbox" target="_blank" rel="noopener">GitHub ↗ <span>tng4480/huggingbox</span></a>
 </section>
 
 <!-- the showcase: small projects (front tier) and prizes (top tier), each a working model under a cloche; the visitor opens one instead of scrolling through them -->
 <section class="copy" id="copyShow">
-  <div class="kicker mono"><b>Showcase</b><span>10 · Projects and prizes</span></div>
-  <h2>Smaller projects, and a few prizes.</h2>
-  <div class="facts">
-    <div class="fact now"><div class="k mono">Front</div><div class="v">Side projects and experiments. Each one is a small working model.</div></div>
-    <div class="fact"><div class="k mono">Top shelf</div><div class="v">Prizes, mostly won with a team. Open any of them.</div></div>
-  </div>
+  <div class="kicker mono"><b>Showcase</b><span>11 · Projects and prizes</span></div>
+  <h2>On the shelf</h2>
+  <p class="summary">A few experiments and prizes, each in its own display case.</p>
+  <p class="detail">Pick a case to see the model in motion. The projects are in front, with prizes on the shelf above.</p>
+  <button class="action" id="openFirst">Open the robot arm <span>↗</span></button>
 </section>
 <div id="shelf" role="group" aria-label="Small projects and prizes"></div>
 <section class="copy item" id="copyItem" role="dialog" aria-modal="false" aria-labelledby="itT">
@@ -166,35 +217,35 @@
   <div class="itrow">
     <a id="itGh" class="ghlink mono" target="_blank" rel="noopener">GitHub ↗ <span></span></a>
     <span id="itNo" class="mono nolink">No public code yet</span>
+    <button id="itReplay" class="mono" aria-label="Replay exhibit">↻ Replay</button>
     <button id="itClose" class="closebtn mono" aria-keyshortcuts="Escape">Back to the shelf <i aria-hidden="true">×</i></button>
   </div>
 </section>
 
 <!-- CU Robotics: a Minibots track and the society's noticeboard. Public facts only; see brief/small-projects.md -->
 <section class="copy" id="copyRob">
-  <div class="kicker mono"><b>Roles</b><span>11 · CU Robotics</span></div>
-  <h2>CU Robotics. President, 2026–27.</h2>
-  <div class="facts">
-    <div class="fact now"><div class="k mono">Society</div><div class="v">Cambridge University Robotics, 70+ members: combat robots, a drone, a humanoid, and Minibots for first robots.</div></div>
-    <div class="fact"><div class="k mono">Running it</div><div class="v">Socials and events, funding and sponsorship, hackathons and career opportunities.</div></div>
-  </div>
+  <div class="kicker mono"><b>Society</b><span>10 · President, 2026–27</span></div>
+  <h2>CU Robotics</h2>
+  <p class="summary">At Cambridge University Robotics, 70+ members build minibots, combat robots, a drone and a humanoid.</p>
+  <p class="detail">As president, I organise events and hackathons and work with sponsors. New members can build their first robot with Minibots.</p>
+  <button class="action" id="driveDemo">Run the minibot <span>↻</span></button>
 </section>
 
 <section class="copy" id="copyContact">
-  <div class="kicker mono"><b>Contact</b><span>13 · Say hello</span></div>
-  <h2>That's everything, for now.</h2>
-  <p class="lede">The code and the longer stories are on GitHub. I'm happy to talk about any of it.</p>
+  <div class="kicker mono"><b>Contact</b><span>12 · Tejas Gharat</span></div>
+  <h2>Say hello</h2>
+  <p class="lede">Curious about a build? Find the code on GitHub or get in touch on LinkedIn.</p>
   <div class="contacts">
-    <a class="cbtn" href="https://github.com/tng4480" target="_blank" rel="noopener"><span class="mono">GitHub</span>github.com/tng4480 <i aria-hidden="true">↗</i></a>
-    <a class="cbtn" href="https://www.linkedin.com/in/tejas-gharat-359629237/" target="_blank" rel="noopener"><span class="mono">LinkedIn</span>in/tejas-gharat <i aria-hidden="true">↗</i></a>
+    <a class="cbtn" href="https://github.com/tng4480" target="_blank" rel="noopener">GitHub <span class="mono">@tng4480</span> <i aria-hidden="true">↗</i></a>
+    <a class="cbtn" href="https://www.linkedin.com/in/tejas-gharat-359629237/" target="_blank" rel="noopener">LinkedIn <span class="mono">Tejas Gharat</span> <i aria-hidden="true">↗</i></a>
   </div>
 </section>
 
-<div class="ba" id="baB"><b>Before</b><span class="mono">the answer as printed</span></div>
-<div class="ba after" id="baA"><b>After</b><span class="mono">tldr: the words that matter</span></div>
+<div class="ba" id="baB"><b>Before</b></div>
+<div class="ba after" id="baA"><b>After</b></div>
 <div class="rsvp" id="rsvp" aria-hidden="true">
   <div class="rsvp-w" id="rsvpW"></div>
-  <div class="rsvp-k mono"><span>RSVP · key phrases in bold</span><span class="ill">shown, not live</span></div>
+  <div class="rsvp-k mono"><span>Speed reading · key phrases in bold</span></div>
 </div>
 
 <div class="chart" id="chart">
@@ -202,8 +253,8 @@
   <div class="chart-key mono"><span><i class="dot"></i>raw OCR</span><span><i class="ln"></i>cleaned</span><span class="ill">illustrative</span></div>
 </div>
 
-<div class="hint mono" id="hint"><i></i>Scroll</div>
-<div class="tag mono">Work in progress · placeholder copy</div>
+
+
 
 <div id="rail" aria-hidden="true"></div>
 
