@@ -20,7 +20,7 @@
   <header class="hero">
     <h1>Side projects</h1>
     <p>I trained a robot arm in simulation to pick things up.</p>
-    <p class="small">Drag a project into place or tap it. The arm will try to pick it up.</p>
+    <p class="small">The arm here follows set paths, not the trained policy.</p>
   </header>
   <div class="captions">
     <section data-piece="0">
@@ -49,7 +49,7 @@
     <section data-piece="4">
       <h2>Robot arm</h2>
       <p>I trained a simulated seven-axis arm in MuJoCo. It learnt to pick up a cube from demonstrations, then from a camera.</p>
-      <p class="small">Drag a miniature to try the pickup policy I trained from demonstrations.</p>
+      <p class="small">This model shows the task.</p>
       <p class="links">Code not public yet</p>
     </section>
   </div>
@@ -60,7 +60,7 @@
     <button type="button" data-pick="3">AssettoGPT</button>
     <button type="button" data-pick="4">Robot arm</button>
   </nav>
-  <label class="turn"><span>Drag a project to move it</span><input id="turn" aria-label="Turn the piece" type="range" min="-180" max="180" step="3" value="0"></label>
+  <label class="turn"><span>Drag to turn</span><input id="turn" aria-label="Turn the piece" type="range" min="-180" max="180" step="3" value="0"></label>
 </main>
 <div class="track" aria-hidden="true"></div>
 <script type="module" src="src/main.js"></script>
