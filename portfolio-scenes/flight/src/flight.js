@@ -2,7 +2,7 @@
 // banking, and goes back to level when you let go. It also looks a second ahead and lifts itself over what it can.
 // Map axes: x east, z south, y up. Heading 0 is north, positive to the right. Positive bank is right wing down.
 const { sin, cos, tan, exp, min, max, abs, PI, atan2, sign, pow } = Math, clamp = (x, a, b) => min(b, max(a, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, wrap = a => a - 2 * PI * Math.round(a / (2 * PI)), G = 9.81;
-export const START = { x: 40, y: 66, z: -640, psi: PI - .13 }, SLOW = 17, FAST = 60;
+export const START = { x: 40, y: 66, z: -640, psi: PI - .13 }, SLOW = 17, FAST = 60, CENTRE = { x0: -1800, x1: 1800, z0: -1800, z1: 1800 };
 export function createFlight(world) {
   const f = { x: 0, y: 0, z: 0, V: 32, psi: 0, bank: 0, pitch: 0, p: 0, r: 0, turn: 0, ail: 0, elev: 0, sx: 0, sy: 0, sw: 0, roll: 0, rolling: 0, rollDir: 1, lift: 0, bump: 0, t: 0, crashed: false, clear: 99 }, trail = []; let mark = 0;
   const land = (x, z) => max(0, world.land.at(x, z)), solid = (x, z) => max(land(x, z), world.top.at(x, z));
@@ -13,8 +13,8 @@ export function createFlight(world) {
   f.step = (dt, i) => {
     if (f.crashed) return; f.t += dt; const e = k => 1 - exp(-dt * k); f.sx += (i.x - f.sx) * e(13); f.sy += (i.y - f.sy) * e(12); f.sw += (i.yaw - f.sw) * e(8);
     let bank = sign(f.sx) * pow(abs(f.sx), 1.2) * 1.08, climb = f.sy * (f.sy > 0 ? .66 : .74);
-    const edge = smooth(1690 - f.V * 4, 1880 - f.V * 3, max(abs(f.x), abs(f.z))); // the map runs out: come about
-    if (edge > 0) { const home = wrap(atan2(-f.x, f.z) - f.psi); bank = bank * (1 - edge) + clamp(home * 1.6, -.95, .95) * edge; }
+    const { x0, x1, z0, z1 } = world.bounds || CENTRE, edge = smooth(110 + f.V * 4, f.V * 3 - 80, min(f.x - x0, x1 - f.x, f.z - z0, z1 - f.z)); // the map runs out: come about, and head back in from this edge
+    if (edge > 0) { const home = wrap(atan2(clamp(f.x, x0 + 1200, x1 - 1200) - f.x, f.z - clamp(f.z, z0 + 1200, z1 - 1200)) - f.psi); bank = bank * (1 - edge) + clamp(home * 1.6, -.95, .95) * edge; }
     climb = min(climb, .7 * (1 - smooth(300, 400, f.y)) - .12 * smooth(380, 440, f.y));
     // look ahead along the way it is going
     let want = 0; { let h = f.psi, X = f.x, Z = f.z; const n = 9, s = .13; for (let k = 1; k <= n; k++) { h += f.turn * s; X += sin(h) * f.V * s; Z -= cos(h) * f.V * s; const over = solid(X, Z) + 2.2 - (f.y + sin(f.pitch) * f.V * s * k); if (over > 0) want = max(want, over / (f.V * s * k)); } } f.lift += (clamp(want * 1.5, 0, .85) - f.lift) * e(want > f.lift ? 16 : 5); climb = max(climb, f.lift > .02 ? f.lift : -9);

@@ -1,5 +1,5 @@
 // How the town is painted: the opening chapter's stone, leaf, grass, water and sky, extended to a whole measured city.
-// Heights are metres above the river, x is east, z is south. Shadows, shelter and reflections come from plans drawn once at load (world.js).
+// Heights are metres above the river, x is east, z is south. Shadows, shelter and reflections come from plans that follow the aircraft (plans.js).
 export const SKY_GLSL = /* glsl */`
 uniform sampler2D tNoise; uniform vec3 uSun; uniform float uTime;
 const vec3 SUNC = vec3(1.0,.77,.50);
@@ -18,19 +18,20 @@ vec3 cloudy(vec3 d, vec3 c){ // mackerel streaks, lit from below on the sunward 
 }`;
 const COMMON = /* glsl */`
 precision highp float; precision highp sampler2D;
-uniform sampler2D tSunlit, tHeight, tGround; uniform float uTap, uLight, uClear; uniform vec3 uPlane; uniform vec2 uWing;
+uniform sampler2D tSunlit, tHeight, tGround; uniform float uTap, uLight, uClear; uniform vec3 uPlane; uniform vec2 uWing, uMid; uniform vec4 uLand;
 ${SKY_GLSL}
 const float SIZE=3600.;
-vec2 plan(vec2 p){ return p/SIZE+.5; }
-float ground(vec3 T){ return textureLod(tGround,(plan(T.xz)*300.+.5)/301.,0.).r; }
+vec2 plan(vec2 p){ return p/SIZE+.5; } // the plans repeat; they are true within 1.8 km of uMid
+float known(vec2 p){ p=abs(p-uMid); return 1.-smoothstep(1500.,1680.,max(p.x,p.y)); }
+float ground(vec3 T){ return textureLod(tGround,((T.xz-uLand.xy)/uLand.z+.5)/uLand.w,0.).r; }
 float sunlit(vec3 T, float bias){ // is anything on the way to the sun taller than the ray is here?
-  vec2 uv=plan(T.xz-uSun.xz/uSun.y*T.y); if(uv.x<.002||uv.x>.998||uv.y<.002||uv.y>.998) return 1.; float s=0.; float r=.62/SIZE;
+  vec2 q=T.xz-uSun.xz/uSun.y*T.y, uv=plan(q); float kn=known(q); if(kn<=0.) return 1.; float s=0.; float r=.62/SIZE;
   vec3 e=T-cameraPosition; float near=1.-smoothstep(60.,240.,length(e)); // softer edges close to, where the plan's own grid would show; fewer looks far off
-  if(uLight>.5||near<=0.){ for(int i=0;i<4;i++){ vec2 o=vec2(i&1,i>>1)*1.3-.65; s+=1.-smoothstep(.0,.8,textureLod(tSunlit,uv+o*r*uTap,0.).r-T.y-bias); } return s*.25; }
-  for(int i=0;i<9;i++){ vec2 o=vec2(float(i%3)-1.,float(i/3)-1.); s+=1.-smoothstep(near*.4,.8+near*1.4,textureLod(tSunlit,uv+o*r*uTap*(1.+near*.7),0.).r-T.y-bias); } return s/9.; }
+  if(uLight>.5||near<=0.){ for(int i=0;i<4;i++){ vec2 o=vec2(i&1,i>>1)*1.3-.65; s+=1.-smoothstep(.0,.8,textureLod(tSunlit,uv+o*r*uTap,0.).r-T.y-bias); } return mix(1.,s*.25,kn); }
+  for(int i=0;i<9;i++){ vec2 o=vec2(float(i%3)-1.,float(i/3)-1.); s+=1.-smoothstep(near*.4,.8+near*1.4,textureLod(tSunlit,uv+o*r*uTap*(1.+near*.7),0.).r-T.y-bias); } return mix(1.,s/9.,kn); }
 float under(vec3 T){ // the shadow of the aircraft
   vec3 d=uPlane-T; float t=dot(d,uSun); if(t<0.||t>160.) return 1.; vec3 p=d-t*uSun; float k=dot(p,p); if(k>9.) return 1.; vec2 w=uWing; vec2 q=vec2(p.x*w.x+p.z*w.y,p.x*-w.y+p.z*w.x); float soft=.06+t*.012; q=abs(q); float a=smoothstep(soft,-soft,max(q.x-.83,q.y-.16)), b=smoothstep(soft,-soft,max(q.x-.06,q.y-.62)); return 1.-.8*max(a,b)*smoothstep(160.,40.,t); }
-float shut(vec3 T){ vec2 uv=plan(T.xz); if(abs(uv.x-.5)>.499||abs(uv.y-.5)>.499) return 1.; float a=textureLod(tHeight,uv,2.).r, b=textureLod(tHeight,uv,4.).r; return 1.-.42*smoothstep(0.,9.,a-T.y)-.26*smoothstep(0.,12.,b-T.y); }
+float shut(vec3 T){ vec2 uv=plan(T.xz); float kn=known(T.xz); if(kn<=0.) return 1.; float a=textureLod(tHeight,uv,2.).r, b=textureLod(tHeight,uv,4.).r; return 1.-kn*(.42*smoothstep(0.,9.,a-T.y)+.26*smoothstep(0.,12.,b-T.y)); }
 vec3 skylight(vec3 n){ float s=.5+.5*dot(n,normalize(vec3(uSun.x,.25,uSun.z))); vec3 c=mix(vec3(.40,.52,.70),vec3(.90,.78,.66),s*s); return c*(.55+.45*n.y)+vec3(.16,.14,.07)*max(-n.y*.5+.4,0.); }
 vec4 haze(vec3 P, vec3 cam){ // even haze, thickening with distance, and the mist that lies on the river and the meadows until about seven
   vec3 v=P-cam; float t=length(v); vec3 d=v/t; float tau=t/(8200.*uClear)+pow(t/(1480.*uClear),2.5); float H=9., a=exp(-max(P.y,0.)/H), b=exp(-max(cam.y,0.)/H), dy=cam.y-P.y, m=t*(abs(dy)>.5?(a-b)*H/dy:a);
@@ -38,9 +39,9 @@ vec4 haze(vec3 P, vec3 cam){ // even haze, thickening with distance, and the mis
 vec3 hazed(vec3 c, vec3 P, vec3 cam){ vec4 h=haze(P,cam); return c*h.a+h.rgb; }
 `;
 const VPLAN = /* glsl */`
-uniform int uBake; uniform vec3 uSunV; varying vec3 vT, vP;
+uniform int uBake; uniform vec3 uSunV, uWin; varying vec3 vT, vP;
 void land(vec3 t, vec3 world){ vT=t; vP=world; if(uBake==0){ gl_Position=projectionMatrix*viewMatrix*vec4(world,1.); return; }
-  vec2 g=t.xz; if(uBake==1) g-=uSunV.xz/uSunV.y*t.y; gl_Position=vec4(g/1800.,.9-(t.y+6.)/60.,1.); }`;
+  vec2 g=t.xz; if(uBake==1) g-=uSunV.xz/uSunV.y*t.y; gl_Position=vec4((g-uWin.xy)*uWin.z,.9-(t.y+6.)/60.,1.); }`;
 const BAKE = 'if(uBake==1||uBake==2){ gl_FragColor=vec4(vT.y,0.,0.,1.); return; }';
 
 export const STONE = { vertexShader: `${VPLAN} attribute vec3 tint, uvm; varying vec3 vN,vC,vU; void main(){ vN=mat3(modelMatrix)*normal; vC=tint; vU=uvm; vec3 w=(modelMatrix*vec4(position,1.)).xyz; land(w,w); }`,
@@ -144,18 +145,32 @@ export const LEAVES = { vertexShader: /* glsl */`${COMMON} ${VPLAN} attribute ve
 
 
 export const GROUND = { vertexShader: `${VPLAN} varying vec3 vN; void main(){ vN=normal; land(position,position); }`,
-  fragmentShader: /* glsl */`${COMMON} uniform int uBake; uniform sampler2D tMap, tWater, tWaves, tTop; varying vec3 vP,vT,vN;
+  fragmentShader: /* glsl */`${COMMON} uniform int uBake; uniform sampler2D tMap, tWater, tWaves, tTop, tFar, tWide; uniform vec4 uWide, uRun; uniform vec2 uRunL; varying vec3 vP,vT,vN;
+  float seg(vec2 p,vec2 c,vec2 h){ p=abs(p-c)-h; return max(p.x,p.y); }
+  float digit(vec2 p,int n){ // painted figures, 3 m wide and 9 m long, as seven strokes
+    float d=1e3; bool a=n!=4&&n!=1, b=n!=5&&n!=6, c=n!=2, e=n==2||n==6||n==8||n==0, f=n!=1&&n!=2&&n!=3&&n!=7, g=n!=0&&n!=1&&n!=7, h=n!=1&&n!=4&&n!=7;
+    if(a) d=min(d,seg(p,vec2(0.,4.1),vec2(1.5,.4))); if(g) d=min(d,seg(p,vec2(0.),vec2(1.5,.4))); if(h) d=min(d,seg(p,vec2(0.,-4.1),vec2(1.5,.4)));
+    if(b) d=min(d,seg(p,vec2(1.1,2.),vec2(.4,2.5))); if(c) d=min(d,seg(p,vec2(1.1,-2.),vec2(.4,2.5))); if(f) d=min(d,seg(p,vec2(-1.1,2.),vec2(.4,2.5))); if(e) d=min(d,seg(p,vec2(-1.1,-2.),vec2(.4,2.5))); return d; }
+  float paint(vec2 r){ // the marks on the runway: r.x along it from the middle, r.y across. -> metres outside the nearest one
+    float d=1e3, L=uRunL.x-abs(r.x), s=sign(r.x), y=r.y*-s, w=abs(r.y); // L metres in from the end; y to the right of someone landing there
+    d=min(d,abs(w-21.6)-.45); d=min(d,max(max(abs(mod(r.x,50.)-25.)-15.,w-.45),75.-L)); d=min(d,abs(L-1.2)-.9);
+    float k=clamp(floor((w-1.8)/3.6),0.,4.); d=min(d,max(abs(L-21.)-15.,abs(w-1.8-k*3.6-1.8)-.9)); // piano keys
+    d=min(d,max(abs(L-400.)-25.,abs(w-9.)-4.)); d=min(d,max(abs(L-150.)-11.,abs(w-10.)-1.5)); d=min(d,max(abs(L-600.)-11.,abs(w-10.)-1.5));
+    vec2 q=vec2(y,L-56.); bool east=s>0.; d=min(d,digit(q+vec2(2.6,0.),east?2:0)); d=min(d,digit(q-vec2(2.6,0.),east?3:5)); return d; }
   void main(){ if(uBake==1||uBake==2){ gl_FragColor=vec4(vT.y,0.,0.,1.); return; } vec3 T=vP, V=normalize(cameraPosition-vP); vec2 q=T.xz; float dist=length(cameraPosition-vP), px=max(fwidth(q.x),fwidth(q.y));
-    vec4 n1=texture2D(tNoise,q*(9./1180.)), n2=texture2D(tNoise,q*(55./1180.)+n1.r*.2), n3=texture2D(tNoise,q*(366./1180.)), n4=texture2D(tNoise,q*(2242./1180.)); vec2 uv=plan(q+(n3.rg-.5)*.5); bool off=uv.x<.001||uv.x>.999||uv.y<.001||uv.y>.999; vec4 m=texture2D(tMap,uv); m.a=texture2D(tWater,uv).r; if(off) m=vec4(1.,0.,1.,1.);
+    vec4 n1=texture2D(tNoise,q*(9./1180.)), n2=texture2D(tNoise,q*(55./1180.)+n1.r*.2), n3=texture2D(tNoise,q*(366./1180.)), n4=texture2D(tNoise,q*(2242./1180.)); vec2 qj=q+(n3.rg-.5)*.5, uv=plan(qj), wv=(qj-uWide.xy)/uWide.z; bool home=uv.x>.001&&uv.x<.999&&uv.y>.001&&uv.y<.999, off=!home&&(uWide.w<.5||wv.x<.001||wv.x>.999||wv.y<.001||wv.y>.999); vec4 m; // the centre has its own drawing, the rest of the survey is drawn as it comes near, and past that are fields
+    vec2 gx=dFdx(q)/SIZE, gy=dFdy(q)/SIZE; if(home){ m=textureGrad(tMap,uv,gx,gy); m.a=textureGrad(tWater,uv,gx,gy).r; } else if(!off){ m=mix(vec4(.35,.2,.75,1.),textureGrad(tFar,uv,gx,gy),known(q)); m.a=textureLod(tWide,wv,0.).r; } else m=vec4(1.,0.,1.,1.);
     float sd=(m.a-.5)*32.+(n3.r-.5)*.5, wet=1.-smoothstep(-.08-px*.4,.08+px*.4,sd); vec3 c;
-    float sun=sunlit(T,.3), ao=off?1.:shut(T); vec3 N=normalize(vN*1.2+vec3((n4.r-.5)*.5+(n3.r-.5)*.35,1.,(n4.g-.5)*.5+(n3.g-.5)*.35)); vec3 light=SUNC*6.4*max(dot(N,uSun),0.)*sun*under(T)+skylight(vec3(0.,1.,0.))*.66*ao;
+    float sun=sunlit(T,.3), ao=shut(T); vec3 N=normalize(vN*1.2+vec3((n4.r-.5)*.5+(n3.r-.5)*.35,1.,(n4.g-.5)*.5+(n3.g-.5)*.35)); vec3 light=SUNC*6.4*max(dot(N,uSun),0.)*sun*under(T)+skylight(vec3(0.,1.,0.))*.66*ao;
     { float r=smoothstep(.38,.62,m.r), g=smoothstep(.38,.62,m.g), b=smoothstep(.38,.62,m.b), lawn=r*(1.-g)*(1.-b), path=g*(1.-r)*(1.-b), road=r*g*(1.-b), mead=b*(1.-r)*(1.-g), farm=r*b*(1.-g), pave=g*b*(1.-r), rail=r*g*b;
       vec3 yard=mix(vec3(.085,.125,.036),mix(vec3(.17,.15,.105),vec3(.24,.21,.165),n4.g),smoothstep(.50,.60,n2.g*.62+n3.r*.42))*(.72+.5*n3.g); c=yard; // back gardens: grass, beds, a bit of patio
       float grass=(.72+.40*n2.r+.26*(n3.g-.5)+.30*(n4.b-.5)*(1.-smoothstep(.1,.6,px)));
       vec3 tall=mix(vec3(.105,.140,.036),vec3(.205,.195,.070),smoothstep(.36,.66,n1.r*.55+n2.g*.5))*grass; tall=mix(tall,vec3(.33,.29,.10),smoothstep(.62,.72,n3.b*n2.g*1.6)*.35); c=mix(c,tall,mead);
       float str=sin(q.x*3.14159/2.6); str=str/(abs(str)+.18+px*2.); vec3 mown=vec3(.105,.175,.038)*(.90+.13*str*(1.-smoothstep(.8,2.6,px)))*(.84+.32*n2.r+.10*(n4.g-.5)); mown=mix(mown,vec3(.165,.180,.060),smoothstep(.5,.75,n1.b)*.5); c=mix(c,mown,lawn);
-      vec3 gravel=vec3(.42,.355,.255)*(.82+.24*n3.r+.2*n4.r); c=mix(c,gravel,path); c=mix(c,vec3(.125,.12,.118)*(.85+.3*n3.r),road); { vec2 cell=floor(q/vec2(210.,170.)+n1.rg*.25+vec2(0.,floor(q.x/210.)*.37)); float k=fract(sin(dot(cell,vec2(12.98,78.23)))*43758.5), a=k*3.14; float rows=sin(dot(q,vec2(cos(a),sin(a)))*3.14159/1.6); rows*=1.-smoothstep(.3,1.3,px); vec3 crop=k<.3?vec3(.235,.205,.085):k<.65?vec3(.115,.150,.040):k<.85?vec3(.185,.185,.066):vec3(.175,.140,.095); crop*=(.80+.36*n2.r)*(1.+.10*rows); c=mix(c,crop,farm); }
+      vec3 gravel=vec3(.42,.355,.255)*(.82+.24*n3.r+.2*n4.r); c=mix(c,gravel,path); c=mix(c,vec3(.125,.12,.118)*(.90+.10*n3.r+.18*(n2.r-.35)),road); { vec2 cell=floor(q/vec2(210.,170.)+n1.rg*.25+vec2(0.,floor(q.x/210.)*.37)); float k=fract(sin(dot(cell,vec2(12.98,78.23)))*43758.5), a=k*3.14; float rows=sin(dot(q,vec2(cos(a),sin(a)))*3.14159/1.6); rows*=1.-smoothstep(.3,1.3,px); vec3 crop=k<.3?vec3(.235,.205,.085):k<.65?vec3(.115,.150,.040):k<.85?vec3(.185,.185,.066):vec3(.175,.140,.095); crop*=(.80+.36*n2.r)*(1.+.10*rows); c=mix(c,crop,farm); }
       { vec2 s=q*vec2(1.25,1.6); float j=1.-smoothstep(.04,.09+px,min(abs(fract(s.x)-.5),abs(fract(s.y+.5*floor(s.x))-.5))*.7); c=mix(c,vec3(.33,.295,.235)*(.80+.3*n3.r+.10*n4.r)*(1.-.16*j*(1.-smoothstep(.1,.5,px))),pave); c=mix(c,vec3(.27,.235,.20)*(.7+.6*n4.r),rail); }
+      if(uRunL.x>0.&&!home){ vec2 e=q-uRun.xy, r=vec2(dot(e,uRun.zw),dot(e,vec2(-uRun.w,uRun.z))); float edge=max(abs(r.x)-uRunL.x,abs(r.y)-uRunL.y); if(edge<8.){ float on=1.-smoothstep(-px*.5,px*.5+.1,edge); vec2 sl=abs(fract(r/vec2(7.5,7.5))-.5); float jt=(1.-smoothstep(.0,.012+px*.1,.5-max(sl.x,sl.y)))*(1.-smoothstep(.2,1.,px)), rub=exp(-pow((uRunL.x-abs(r.x)-380.)/190.,2.))*exp(-r.y*r.y/46.);
+        vec3 slab=vec3(.255,.25,.235)*(.80+.24*n2.r+.18*n3.r)*(1.-.22*jt)*(1.-.55*rub*(.6+.6*n4.r)); float pw=max(px,.12); slab=mix(slab,vec3(.80,.79,.75)*(.86+.2*n4.g),clamp(.5-paint(r)/pw,0.,1.)*(1.-.4*rub)); c=mix(c,slab,on); lawn*=1.-on; mead*=1.-on; farm*=1.-on; } }
       c=mix(c,vec3(.10,.085,.05),smoothstep(1.4,.2,sd)*(1.-wet)*.65);
       float dew=(lawn+mead+farm*.6)*pow(1.-max(V.y,0.),4.)*.55; c=c*light; c+=air(vec3(-V.x,.25,-V.z))*dew*.16*ao+SUNC*dew*sun*pow(max(dot(normalize(V+uSun),vec3(0.,1.,0.)),0.),5.)*.5; }
     if(wet>0.){ // the river: green-brown, slow, and mostly made of what stands beside it

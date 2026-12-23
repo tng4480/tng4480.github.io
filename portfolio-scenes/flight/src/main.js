@@ -38,7 +38,7 @@ async function start() {
   const cam = { psi: 0, pitch: 0, roll: 0, lead: 0, d: 3.2, view: 0, shake: 0 }, settle = () => { cam.psi = f.psi; cam.pitch = f.pitch; cam.roll = cam.lead = 0; }; settle();
   const e = new THREE.Euler(0, 0, 0, 'YXZ'), eye = new THREE.Vector3(), aim = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4(); aside.position.set(0, 0, 1e3); aside.rotation.y = PI; const blur = []; plane.root.traverse(o => { if (!o.frustumCulled && !o.castShadow) blur.push(o); }); let time = 0, fade = 1, lit = 1, crash = 0, awake = false;
   const again = () => { crash = 0; f.reset(); settle(); fade = 1; hud.restart(); };
-  input.on('restart', again); input.on('view', () => { cam.view ^= 1; }); input.on('roll', d => { if (!calm) f.spin(d); }); input.on('sound', () => hud.sound(hum.toggle())); input.on('wake', () => { awake = true; });
+  input.on('restart', again); input.on('view', () => { cam.view ^= 1; }); input.on('roll', d => { if (!calm) f.spin(d); }); input.on('sound', () => hud.sound(hum.toggle())); input.on('map', () => hud.open()); input.on('wake', () => { awake = true; });
   function advance(dt) {
     time += dt; const i = input.read(dt); let left = min(dt, .1); while (left > 1e-5) { const s = min(left, 1 / 120); f.step(s, i); left -= s; }
     if (f.crashed) { crash += dt; fade = max(fade, smooth(0, .22, crash)); if (crash > .34) { f.recover(); settle(); crash = 0; fade = 1; } } else fade = max(0, fade - dt / (crash ? .5 : .9));
@@ -69,5 +69,6 @@ async function start() {
   let times = 0; revive = async () => { const mine = lost; clearTimeout(lost); if (++times > 3) return fail(); // it keeps being taken away
     try { quality.ease(); settleFor(); await world.restore(); if (lost !== mine) return; scene.environment = world.environment(); await compile(); if (lost !== mine || gone) return; lost = 0; fade = 1; draw(0); doc.classList.add('ready'); } catch (err) { console.error(err); if (lost === mine) fail(); } };
   window.focus(); say('flight:ready'); if (!Qy.has('manual')) requestAnimationFrame(tick);
+  S.wide = world.outskirts().then(head => { if (head && !gone) hud.widen(head); return !!head; }); // the rest of the map comes along once the flight has begun
 }
 start().catch(err => { console.error(err); doc.classList.add('failed'); });

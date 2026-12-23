@@ -17,6 +17,9 @@
 <link rel="modulepreload" href="src/landmarks.js">
 <link rel="modulepreload" href="src/shade.js">
 <link rel="modulepreload" href="src/town.js">
+<link rel="modulepreload" href="src/plans.js">
+<link rel="modulepreload" href="src/outland.js">
+<link rel="modulepreload" href="src/outposts.js">
 <link rel="modulepreload" href="src/kit.js">
 <link rel="modulepreload" href="src/traffic.js">
 <link rel="modulepreload" href="src/trees.js">
@@ -44,12 +47,12 @@
 </header>
 <p class="place" aria-live="polite"></p>
 <div class="hint">
-  <p class="keys">Steer with the mouse or arrow keys<span>Shift for speed, Space to slow down. Double-tap left or right to roll.</span></p>
-  <p class="thumbs">Drag anywhere to steer<span>Let go and it levels itself.</span></p>
+  <p class="keys">Steer with the mouse or arrow keys<span>Shift for speed, Space to slow down. N opens the map.</span></p>
+  <p class="thumbs">Drag anywhere to steer<span>Let go and it levels itself. Tap the map to open it.</span></p>
 </div>
-<aside><canvas class="map" aria-hidden="true"></canvas><p class="count"></p></aside>
+<button type="button" class="chart" data-do="map" aria-expanded="false" aria-label="Whole map"><canvas class="map" aria-hidden="true"></canvas><span class="count"></span></button>
 <button type="button" class="fast" data-fast>Faster</button>
 <div class="stick" aria-hidden="true"><i></i></div>
-<p class="credit">Map <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>. Heights: Environment Agency, OGL.</p>
+<p class="credit">Map <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>. Heights: Environment Agency LIDAR, OGL v3.</p>
 </body>
 </html>

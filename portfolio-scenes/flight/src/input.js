@@ -8,7 +8,7 @@ export function createInput(el, coarse) {
   const wake = () => { if (!woke) { woke = true; fire('wake'); } }, MAP = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', KeyQ: 'yl', KeyE: 'yr', ShiftLeft: 'fast', ShiftRight: 'fast', Space: 'slow' };
   const codes = {};
   for (const [code, action] of Object.entries(MAP)) (codes[action] ??= []).push(code);
-  addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; const k = MAP[e.code]; if (k) { if (e.code === 'Space' && e.target.closest?.('button,a')) return; e.preventDefault(); wake(); if (k.length === 1) mouse.on = false; if (!e.repeat && !down(k) && (k === 'l' || k === 'r')) { const d = k === 'l' ? -1 : 1, t = performance.now(); if (tap.k === d && t - tap.t < 260) fire('roll', d); tap = { k: d, t }; } keys.add(e.code); return; } if (e.repeat) return; if (e.code === 'KeyR') fire('restart'); if (e.code === 'KeyC') fire('view'); if (e.code === 'KeyM') fire('sound'); });
+  addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; const k = MAP[e.code]; if (k) { if (e.code === 'Space' && e.target.closest?.('button,a')) return; e.preventDefault(); wake(); if (k.length === 1) mouse.on = false; if (!e.repeat && !down(k) && (k === 'l' || k === 'r')) { const d = k === 'l' ? -1 : 1, t = performance.now(); if (tap.k === d && t - tap.t < 260) fire('roll', d); tap = { k: d, t }; } keys.add(e.code); return; } if (e.repeat) return; if (e.code === 'KeyR') fire('restart'); if (e.code === 'KeyC') fire('view'); if (e.code === 'KeyM') fire('sound'); if (e.code === 'KeyN') fire('map'); });
   addEventListener('keyup', e => { keys.delete(e.code); });
   function clear() {
     keys.clear();
