@@ -80,3 +80,10 @@
  #overview .still::before{transform:none;inset:0}
  #overview .plates .still:first-child,#overview .words{position:static}
 }
+/* Screen content and labels need the full frame at any viewport ratio. */
+#overview :is([data-project="qbikes"],[data-project="ergoflow"],[data-project="anima-room"],[data-project="huggingbox"]) .plates .still{
+ height:auto;aspect-ratio:1320/1000
+}
+#overview :is([data-project="qbikes"],[data-project="ergoflow"],[data-project="anima-room"],[data-project="huggingbox"]) .plates .still::before{
+ inset:0;transform:none
+}
