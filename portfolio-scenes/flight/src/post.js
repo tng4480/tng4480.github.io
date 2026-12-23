@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const VS = 'varying vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }';
 export function createPost(renderer, small, samples = 4) {
   const opt = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
-  const main = new THREE.WebGLRenderTarget(4, 4, { ...opt, depthBuffer: true, samples }), L = small ? 5 : 6, pyr = Array.from({ length: L }, () => new THREE.WebGLRenderTarget(4, 4, opt)), up = Array.from({ length: L - 1 }, () => new THREE.WebGLRenderTarget(4, 4, opt));
+  const main = new THREE.WebGLRenderTarget(4, 4, { ...opt, depthBuffer: true, samples, resolveDepthBuffer: false }), L = small ? 5 : 6, pyr = Array.from({ length: L }, () => new THREE.WebGLRenderTarget(4, 4, opt)), up = Array.from({ length: L - 1 }, () => new THREE.WebGLRenderTarget(4, 4, opt));
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   const mk = (fs, u) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
   const down = mk(`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float first;
@@ -23,6 +23,8 @@ export function createPost(renderer, small, samples = 4) {
   return {
     main, warm, uniforms: out.uniforms,
     size(w, h) { main.setSize(w, h); for (let i = 0; i < L; i++) { const a = max(w >> i + 1), b = max(h >> i + 1); pyr[i].setSize(a, b); if (i < L - 1) up[i].setSize(a, b); } out.uniforms.asp.value = w / h; },
+    /** Draws into main without averaging its samples down yet: more is about to be drawn on top. */
+    unresolved(draw) { main.samples = 0; draw(); main.samples = samples; },
     render(time) {
       let s = main; for (let i = 0; i < L; i++) { down.uniforms.t.value = s.texture; down.uniforms.px.value.set(1 / s.width, 1 / s.height); down.uniforms.first.value = i ? 0 : 1; pass(down, pyr[i]); s = pyr[i]; }
       for (let i = L - 2; i >= 0; i--) { upm.uniforms.t.value = s.texture; upm.uniforms.b.value = pyr[i].texture; upm.uniforms.px.value.set(1 / s.width, 1 / s.height); pass(upm, up[i]); s = up[i]; }

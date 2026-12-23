@@ -32,9 +32,10 @@ float under(vec3 T){ // the shadow of the aircraft
   vec3 d=uPlane-T; float t=dot(d,uSun); if(t<0.||t>160.) return 1.; vec3 p=d-t*uSun; float k=dot(p,p); if(k>9.) return 1.; vec2 w=uWing; vec2 q=vec2(p.x*w.x+p.z*w.y,p.x*-w.y+p.z*w.x); float soft=.06+t*.012; q=abs(q); float a=smoothstep(soft,-soft,max(q.x-.83,q.y-.16)), b=smoothstep(soft,-soft,max(q.x-.06,q.y-.62)); return 1.-.8*max(a,b)*smoothstep(160.,40.,t); }
 float shut(vec3 T){ vec2 uv=plan(T.xz); if(abs(uv.x-.5)>.499||abs(uv.y-.5)>.499) return 1.; float a=textureLod(tHeight,uv,2.).r, b=textureLod(tHeight,uv,4.).r; return 1.-.42*smoothstep(0.,9.,a-T.y)-.26*smoothstep(0.,12.,b-T.y); }
 vec3 skylight(vec3 n){ float s=.5+.5*dot(n,normalize(vec3(uSun.x,.25,uSun.z))); vec3 c=mix(vec3(.40,.52,.70),vec3(.90,.78,.66),s*s); return c*(.55+.45*n.y)+vec3(.16,.14,.07)*max(-n.y*.5+.4,0.); }
-vec3 hazed(vec3 c, vec3 P, vec3 cam){ // even haze, thickening with distance, and the mist that lies on the river and the meadows until about seven
+vec4 haze(vec3 P, vec3 cam){ // even haze, thickening with distance, and the mist that lies on the river and the meadows until about seven
   vec3 v=P-cam; float t=length(v); vec3 d=v/t; float tau=t/(8200.*uClear)+pow(t/(1480.*uClear),2.5); float H=9., a=exp(-max(P.y,0.)/H), b=exp(-max(cam.y,0.)/H), dy=cam.y-P.y, m=t*(abs(dy)>.5?(a-b)*H/dy:a);
-  tau+=m*.00038; float T=exp(-tau); vec3 f=air(normalize(vec3(d.x,.03*length(d.xz),d.z))); return mix(f*.93,c,T); }
+  tau+=m*.00038; float T=exp(-tau); vec3 f=air(normalize(vec3(d.x,.03*length(d.xz),d.z))); return vec4(f*.93*(1.-T),T); }
+vec3 hazed(vec3 c, vec3 P, vec3 cam){ vec4 h=haze(P,cam); return c*h.a+h.rgb; }
 `;
 const VPLAN = /* glsl */`
 uniform int uBake; uniform vec3 uSunV; varying vec3 vT, vP;
@@ -133,9 +134,10 @@ export const LEAVES = { vertexShader: /* glsl */`${COMMON} ${VPLAN} attribute ve
     vUv=(corner.xy*.47+.5)*.5+.5*vec2(mod(corner.z,2.),floor(corner.z*.5));
     float K=kind.x; vec3 g=K<.5?vec3(.085,.122,.030):K<1.5?vec3(.135,.160,.058):K<2.5?vec3(.066,.098,.030):K<3.5?vec3(.080,.125,.036):K<4.5?vec3(.052,.026,.022):vec3(.080,.120,.034);
     vC=mix(g,g*(K>3.5&&K<4.5?vec3(1.3):vec3(1.28,1.10,1.0)),kind.y*kind.y)*(.82+.36*fract(kind.y*5.7)); land(w,w); vSunny=vSky=vFog=vec3(0.); vClear=1.; if(uBake==1||uBake==2) return;
+    if(uBake==0){ float m=length(k)*3.+.5; if(any(greaterThan(abs(gl_Position.xy),gl_Position.ww+m*2.5))) return; } // a card wholly off the picture needs no light
     bool wood=vA<0.; vec3 N=normalize(vN), V=normalize(cameraPosition-w), Rf=reflect(-V,N); float ao=wood?.5:vA*(.62+.38*smoothstep(0.,7.,up)), sun=sunlit(w+N*.5,1.3), nl=dot(N,uSun), wrap=pow(max(nl*.72+.28,0.),1.25), back=pow(max(dot(-V,uSun),0.),3.);
     vSunny=SUNC*5.6*wrap*sun*mix(.30,1.,ao)+skylight(N)*.72*ao*(.5+.5*shut(w+vec3(0.,4.,0.))); vSky=wood?vec3(0.):vec3(1.12,1.18,.42)*SUNC*(1.3*back+.32*max(-nl,0.))*sun;
-    if(uBake==0){ vFog=hazed(vec3(0.),w,cameraPosition); vClear=hazed(vec3(1.),w,cameraPosition).r-vFog.r; vFog+=wood?vec3(0.):air(vec3(Rf.x,abs(Rf.y),Rf.z))*.011*ao*vClear; } }`,
+    if(uBake==0){ vec4 fog=haze(w,cameraPosition); vFog=fog.rgb; vClear=fog.a; vFog+=wood?vec3(0.):air(vec3(Rf.x,abs(Rf.y),Rf.z))*.011*ao*vClear; } }`,
   fragmentShader: /* glsl */`precision highp float; uniform int uBake; uniform sampler2D tLeaf; varying vec3 vT,vP,vC,vSunny,vSky,vFog; varying vec2 vUv; varying float vA,vClear;
   void main(){ float a=1., tone=.5; vec3 c=vC; if(vA<0.) c=vec3(.10,.078,.055); else { vec4 t=texture2D(tLeaf,vUv); vec2 px=fwidth(vUv)*512.; float lod=max(0.,log2(max(px.x,px.y))); a=t.a*(1.+lod*.30); a=clamp((a-.42)/max(fwidth(a),.08)+.5,0.,1.); if(a<.04) discard; tone=t.r; }
     ${BAKE} c*=.22+1.5*tone*tone+.35*tone; vec3 L=c*(vSunny+vSky*(.4+.6*tone)); if(uBake==3){ gl_FragColor=vec4(L,1.); return; } gl_FragColor=vec4(max(L*vClear+vFog,0.),a); }` };
