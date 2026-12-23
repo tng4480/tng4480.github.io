@@ -54,5 +54,8 @@ a:focus-visible, button:focus-visible, .turn:has(input:focus-visible) { outline:
   nav { left: 10px; right: 10px; }
   nav button { font-size: 11.8px; }
 }
+.try-arm {pointer-events:auto;background:#fffaf0;color:#182a29;text-shadow:none;padding:.66em 1.1em;border-radius:32px;margin-top:.85em;font-size:max(15px,.92em);font-weight:550;min-height:44px}
+.try-arm span {margin-left:.55em}
+.try-arm:hover {background:#ffe3c6}
 }
 #projects{background:transparent;text-shadow:0 1px 6px #0009} .stage.projects{cursor:default}.stage.projects.turnable{cursor:ew-resize}.stage.projects.over{cursor:pointer}
