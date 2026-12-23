@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Fly over Cambridge</title>
+<meta name="theme-color" content="#d5c9b9">
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "../slipstream/vendor/three.module.js" } }</script>
+<script type="module" src="src/main.js"></script>
+<link rel="modulepreload" href="../slipstream/vendor/three.module.js">
+<link rel="modulepreload" href="../slipstream/vendor/three.core.js">
+<link rel="modulepreload" href="src/world.js">
+<link rel="modulepreload" href="src/aircraft.js">
+<link rel="modulepreload" href="src/landmarks.js">
+<link rel="modulepreload" href="src/shade.js">
+<link rel="modulepreload" href="src/town.js">
+<link rel="modulepreload" href="src/kit.js">
+<link rel="modulepreload" href="src/traffic.js">
+<link rel="modulepreload" href="src/trees.js">
+<link rel="modulepreload" href="src/input.js">
+<link rel="modulepreload" href="src/foliage.js">
+<link rel="modulepreload" href="src/flight.js">
+<link rel="modulepreload" href="src/post.js">
+<link rel="modulepreload" href="src/hud.js">
+<link rel="modulepreload" href="src/hum.js">
+<link rel="preload" href="assets/town.dat" as="fetch" crossorigin>
+<link rel="preload" href="assets/ground.png" as="fetch" crossorigin>
+<link rel="preload" href="assets/waves.png" as="fetch" crossorigin>
+<link rel="preload" href="assets/noise.png" as="fetch" crossorigin>
+<link rel="preload" href="assets/water.png" as="fetch" crossorigin>
+</head>
+<body>
+<canvas aria-label="A white foam-board aircraft flying over Cambridge in early sunlight. Steer with the mouse, the arrow keys or by dragging."></canvas>
+<div class="veil"><p class="wait">Setting out Cambridge</p><i></i><p class="sorry">This needs WebGL, and it could not start here.</p></div>
+<header>
+  <button type="button" data-do="sound" aria-pressed="false">Sound off</button>
+  <button type="button" data-do="restart">Restart</button>
+  <button type="button" data-exit>Exit</button>
+</header>
+<p class="place" aria-live="polite"></p>
+<div class="hint">
+  <p class="keys">Steer with the mouse or arrow keys<span>Shift for speed, Space to slow down. Double-tap left or right to roll.</span></p>
+  <p class="thumbs">Drag anywhere to steer<span>Let go and it levels itself.</span></p>
+</div>
+<aside><canvas class="map" aria-hidden="true"></canvas><p class="count"></p></aside>
+<button type="button" class="fast" data-fast>Faster</button>
+<div class="stick" aria-hidden="true"><i></i></div>
+<p class="credit">Map <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>. Heights: Environment Agency, OGL.</p>
+</body>
+</html>
