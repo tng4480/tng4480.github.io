@@ -1956,10 +1956,6 @@ function update(){
 // Keep a direct manipulation (e.g. rolling the tldr lens) and native scrolling in step.
 addEventListener('message',({origin,source,data})=>{
   if(origin!==window.origin || !source)return;
-  if(data?.type==='portfolio:arm-lab' && source===lab?.frame?.contentWindow && lastActiveId==='collection'){
-    openActivity('arm-lab',lab.frame);
-    return;
-  }
   if(data?.type==='portfolio:cue'){
     const owner={bank:'slipstream',shift:'wheel',reader:'tldr',unlock:'qbikes',model:'huggingbox'}[data.name];
     if(owner===lastActiveId && Number.isFinite(data.value) &&
@@ -2017,49 +2013,39 @@ function offerFlight(){
   button.textContent='Fly over Cambridge';
   button.setAttribute('aria-haspopup','dialog');
   signoff.querySelector('a[href="#slipstream"]').before(button);
-  button.onclick=()=>openActivity('flight',button);
-}
-function openActivity(id,launcher){
-  if(document.documentElement.classList.contains('flying'))return;
-  const arm=id==='arm-lab',y=scrollY;
-  const view=document.createElement('dialog'),game=document.createElement('iframe');
-  view.id=id;
-  game.title=arm?'Pick up a project':'Fly over Cambridge';
-  view.setAttribute('aria-label',game.title);
-  if(!arm)game.allow='fullscreen; autoplay; gamepad';
-  document.documentElement.classList.add('flying');
-  // Keep the workshop state on return. At most one scene shares the GPU with the lab.
-  for(const e of entries)if(e.frame){
-    if(arm && e===lab)post(e,{type:'portfolio:visibility',visible:false});
-    else unmount(e);
-  }
-  setPlayback();
-  if(window.origin!=='null')game.onload=()=>game.contentWindow?.addEventListener('keydown',e=>{
-    if(e.key==='Escape' && !e.defaultPrevented)view.close();
-  });
-  if(bundled)game.srcdoc=pageHtml(id);
-  else game.src=sceneRoot+id+'/index.html';
-  const exit=e=>{
-    if(e.source===game.contentWindow && e.origin===window.origin && e.data?.type===id+':exit')view.close();
+  const view=document.createElement('dialog');
+  view.id='flight';
+  view.setAttribute('aria-label','Cambridge free flight');
+  document.body.append(view);
+  let game=null,y=0;
+  button.onclick=()=>{
+    if(game)return;
+    y=scrollY;
+    game=document.createElement('iframe');
+    game.title='Fly over Cambridge';
+    game.allow='fullscreen; autoplay; gamepad';
+    document.documentElement.classList.add('flying');
+    // Release the tour's GPU contexts before the map starts building.
+    for(const e of entries)if(e.frame)unmount(e);
+    setPlayback();
+    if(window.origin!=='null')game.onload=()=>game?.contentWindow.addEventListener('keydown',e=>{
+      if(e.key==='Escape' && !e.defaultPrevented)view.close();
+    });
+    if(bundled)game.srcdoc=pageHtml('flight');
+    else game.src=sceneRoot+'flight/index.html';
+    view.append(game);
+    view.showModal();
+    game.focus();
   };
-  addEventListener('message',exit);
   view.onclose=()=>{
-    removeEventListener('message',exit);
-    view.remove();
+    game?.remove();game=null;
     document.documentElement.classList.remove('flying');
     if(enabled && !score)score=createScore();
-    scrollTo(0,y);update();setPlayback();
-    if(arm && lab?.frame)sendVisibility(lab);
-    launcher.focus({preventScroll:true});
+    scrollTo(0,y);update();setPlayback();button.focus({preventScroll:true});
   };
-  view.append(game);document.body.append(view);view.showModal();game.focus();
-}
-const labLink=overview.querySelector('[data-project="collection"]');
-if(labLink && lab){
-  const launch=document.createElement('button');
-  launch.textContent='Try the arm';launch.setAttribute('aria-haspopup','dialog');
-  launch.onclick=()=>openActivity('arm-lab',launch);
-  labLink.append(launch);
+  addEventListener('message',e=>{
+    if(game && e.source===game.contentWindow && e.origin===window.origin && e.data?.type==='flight:exit')view.close();
+  });
 }
 if(!bundled || document.getElementById('p-flight'))offerFlight();
 addEventListener('scroll',update,{passive:true});
