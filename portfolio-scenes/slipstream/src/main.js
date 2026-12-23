@@ -49,7 +49,6 @@ async function start() {
     if (data?.type !== 'portfolio:progress' || !Number.isFinite(data.progress)) return;
     doc.classList.add('embedded');
     external = clamp(data.progress);
-    if (external > .02 && !doc.classList.contains("past-opening")) doc.classList.add("past-opening");
   });
   const target = () => fixed ?? external ?? clamp(scrollY / Math.max(1, doc.scrollHeight - innerHeight));
   function advance(dt) {

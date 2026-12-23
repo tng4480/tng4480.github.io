@@ -4,26 +4,15 @@
 html { background: #d5c9b9; -webkit-text-size-adjust: 100%; }
 body { font: 400 17px/1.4 "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif; color: var(--paper); touch-action: pan-y pinch-zoom; overflow-x: hidden; }
 /* First frame rendered by the same camera as the live flight. */
-.first-light,.finder { position:fixed; pointer-events:none; }
-.first-light { inset:0; background:center / cover no-repeat url("assets/opening.jpg"); }
-.finder { z-index:1; color:white; left:55%; top:50%; width:clamp(240px,35vmin,510px); transform:translate(-50%,-50%); filter:drop-shadow(0 1px 2px #15261988); }
-.finder svg { display:block; width:100%; overflow:visible; }
+.first-light { position:fixed; pointer-events:none; inset:0; background:center / cover no-repeat url("assets/opening.jpg"); }
 @media (orientation:portrait) {
   .first-light { background-image:url("assets/phone.jpg"); }
-  .finder { left:50%; width:55vw; }
 }
 @keyframes acquire { from { filter:blur(5px); transform:scale(1.035) } to { filter:blur(0); transform:scale(1) } }
-@keyframes level { from { transform:rotate(-23deg) } to { transform:rotate(0) } }
-@keyframes frame-plane { from { transform:scale(1.58) } to { transform:scale(1) } }
 @media (prefers-reduced-motion:no-preference) {
   .first-light { animation:acquire .52s cubic-bezier(.22,.64,.3,1) both; }
-  .bank { animation:level .58s cubic-bezier(.22,.64,.3,1) both; }
-  .sights { animation:frame-plane .48s cubic-bezier(.22,.64,.3,1) both; }
-  .ready .finder { opacity:0; transition:opacity .24s .08s; }
-  .ready .sights { color:#ff712d; transition:color .1s; }
 }
-@media (prefers-reduced-motion:reduce) { .finder { display:none } }
-.ready .first-light,.still .first-light,.still .finder,.past-opening .finder { display:none; }
+.ready .first-light,.still .first-light { display:none; }
 canvas { position: fixed; inset: 0; width: 100%; height: 100lvh; display: block; opacity: 0; }
 .ready canvas { opacity: 1; }
 main { position: relative; height: 700lvh; pointer-events: none; }
