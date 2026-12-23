@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Side projects · Tejas Gharat</title>
-<meta name="description" content="Four side projects by Tejas Gharat: a word game bot, a search server for notes, an interface library and a robot arm trained in simulation.">
+<meta name="description" content="Five side projects by Tejas Gharat, from a word game bot to a custom championship generator for Assetto Corsa.">
 <meta name="theme-color" content="#262622">
 <link rel="icon" href="data:,">
 <link rel="preload" href="../instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
@@ -14,7 +14,7 @@
 </head>
 <body>
 <div class="stage">
-  <canvas id="view" role="img" aria-label="A white seven-axis robot arm on a dark stone bench. It takes one of four small models from a shelf and sets it down on a lit turntable."></canvas>
+  <canvas id="view" role="img" aria-label="A white seven-axis robot arm on a dark stone bench. It takes one of five small models from a shelf and sets it down on a lit turntable."></canvas>
 </div>
 <main>
   <header class="hero">
@@ -42,6 +42,11 @@
       <p class="links"><a href="https://tng4480.github.io/design-demo/">Open the library</a><a href="https://github.com/tng4480/design-demo">Code on GitHub</a></p>
     </section>
     <section data-piece="3">
+      <h2>AssettoGPT</h2>
+      <p>Describe the series you want to race. AssettoGPT builds an Assetto Corsa championship from the cars and tracks you already have.</p>
+      <p class="small">I added a Stripe checkout for credits and made my first two sales.</p>
+    </section>
+    <section data-piece="4">
       <h2>Robot arm</h2>
       <p>I trained a simulated seven-axis arm in MuJoCo. It learnt to pick up a cube from demonstrations, then from a camera.</p>
       <p class="small">This model shows the task.</p>
@@ -52,7 +57,8 @@
     <button type="button" data-pick="0">Krillion bot</button>
     <button type="button" data-pick="1">acadmem</button>
     <button type="button" data-pick="2">UI Atlas</button>
-    <button type="button" data-pick="3">Robot arm</button>
+    <button type="button" data-pick="3">AssettoGPT</button>
+    <button type="button" data-pick="4">Robot arm</button>
   </nav>
   <label class="turn"><span>Drag to turn</span><input id="turn" aria-label="Turn the piece" type="range" min="-180" max="180" step="3" value="0"></label>
 </main>

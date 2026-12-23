@@ -17,6 +17,9 @@ section{height:calc(100svh * var(--screens));position:relative}
 .runway{position:absolute;inset:-100dvh 0;pointer-events:none}
 section:first-child .runway{top:0}
 section:last-child .runway{bottom:0}
+.stage>.preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:1}
+.stage>.preview[hidden]{display:none}
+.stage.waiting>span{position:absolute;bottom:7%;left:5%;z-index:2;text-shadow:0 1px 6px #000;color:white}
 .stage span{font-size:clamp(28px,4vw,62px);letter-spacing:-.045em}
 iframe{border:0;width:100%;height:100%;position:absolute;inset:0;background:#101110}
 button{cursor:pointer;font:inherit;color:inherit;border:0}
@@ -37,9 +40,13 @@ dialog::backdrop{background:#0b0d0f88}
 header,footer,nav a{display:flex;align-items:center;justify-content:space-between}
 header{margin-bottom:7vh}
 header button{background:none;padding:12px 0 12px 12px}
-#sound{display:block;padding:12px 0; margin-top:12px;background:none;text-align:left}
-#sound:hover{text-decoration:underline}
-#sound:disabled{display:none}
+#sound{position:fixed;z-index:2;right:max(12px,env(safe-area-inset-right));top:calc(50% + 54px);transform:translateY(-50%);width:46px;height:46px;display:grid;place-items:center;border-radius:50%;background:#121412cc;padding:0}
+#sound svg{position:static;width:21px;height:21px;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.7}
+#sound[aria-pressed="false"] .waves,#sound[aria-pressed="true"] .cross,#sound:disabled,#overview:not([hidden])~#sound{display:none}
+#menu.closing+#sound{top:auto;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 54px);transform:none}
+#sound:hover,#menu:hover{background:#121412}
+#sound:focus-visible,#menu:focus-visible{outline:2px solid #ff936f;outline-offset:3px}
+@media(max-width:600px){#sound{right:max(6px,env(safe-area-inset-right));width:40px;height:40px;top:calc(50% + 48px)}#menu.closing+#sound{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 48px)}}
 #milestones.approach{background:transparent;pointer-events:none}
 .return-view{isolation:isolate;background:#273840}
 #milestones.approach .return-view{transform:translateY(var(--shift));clip-path:inset(var(--window));pointer-events:none}
@@ -53,7 +60,6 @@ dialog{--pad:clamp(22px,4vw,46px);padding:max(var(--pad),env(safe-area-inset-top
 @media(pointer:coarse){
   header{margin-bottom:2svh}footer{margin-top:2svh}
   nav a{font-size:clamp(20px,2.6svh,24px);min-height:44px}
-  #sound{margin-top:0}
 }
 #read,#retry{display:block;background:none;text-decoration:underline;text-underline-offset:.25em;padding:12px 0}
 #recovery:not([hidden]){position:fixed;z-index:3;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;background:#14191df5;color:#fff;padding:10px 16px;border-radius:12px;display:flex;align-items:center;gap:14px;font-size:15px}
@@ -67,7 +73,7 @@ dialog{--pad:clamp(22px,4vw,46px);padding:max(var(--pad),env(safe-area-inset-top
 </style>
 <link rel="preload" href="instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="closing.css">
-</head>
+<link rel="preload" as="image" href="./portfolio-scenes/previews/slipstream-wide.webp" media="(orientation:landscape)"><link rel="preload" as="image" href="./portfolio-scenes/previews/slipstream-tall.webp" media="(orientation:portrait)"></head>
 <body>
 <div id="overview">
 <h1>Tejas Gharat</h1>
@@ -83,55 +89,1245 @@ dialog{--pad:clamp(22px,4vw,46px);padding:max(var(--pad),env(safe-area-inset-top
 <article data-project="huggingbox"><h2>huggingbox</h2><p>I built a desktop app to find, download, run and fine-tune AI models that fit in your computer’s memory. <a href="https://github.com/tng4480/huggingbox">Code on GitHub</a></p></article>
 <article data-project="tldr"><h2>tldr</h2><p>My reading tool picks out key phrases on your computer. You can also read one word at a time without moving your eyes. <a href="https://github.com/tng4480/tldr">Code on GitHub</a></p></article>
 <article data-project="robotics"><h2>Cambridge University Robotics</h2><p>I’m president of a society of over 70 robot builders. I organise workshops and hackathons and bring in sponsors.</p></article>
-<article data-project="collection"><h2>Side projects</h2><p>I trained a simulated robot arm to pick up a cube. I also built a <a href="https://github.com/tng4480/krillion-bot">word game bot</a>, a <a href="https://github.com/tng4480/obsidian-knowledge">search tool for my notes</a> and <a href="https://tng4480.github.io/design-demo/">UI Atlas</a>.</p></article>
+<article data-project="collection"><h2>Side projects</h2><p>I trained a simulated robot arm to pick up a cube. I also built a <a href="https://github.com/tng4480/krillion-bot">word game bot</a>, a <a href="https://github.com/tng4480/obsidian-knowledge">search tool for my notes</a> and <a href="https://tng4480.github.io/design-demo/">UI Atlas</a>. I made my first two sales with AssettoGPT, which builds custom Assetto Corsa championships using the cars and tracks you already have.</p></article>
 <article data-project="milestones"><h2>Milestones &amp; contact</h2><p><strong>IMC Prosperity 4</strong> · Our team placed 62nd out of 22,000 in the qualifiers and 13th in the UK.</p><p><strong>Melete Foundation</strong> · I received a scholarship and joined the foundation as an intern.</p><p><strong>CUE Demo Day</strong> · We placed fifth with Ergoflow, six days after we started building it.</p><p><strong>Palantir Brew and Build</strong> · We won the hackathon by running the most profitable simulated coffee shop in Foundry.</p><p><strong>QES Steve Jobs Prize</strong> · I won for my pitch and demo of Amphora.</p></article>
 <a href="#overview">↑ Back to the start</a>
 </div>
 <main></main>
 <div id="recovery" hidden role="status"><span></span><button>Retry scene</button></div>
 <button id="menu" aria-label="Project index" aria-haspopup="dialog"><svg viewBox="0 0 44 44" aria-hidden="true"><circle id="arc" cx="22" cy="22" r="20" pathLength="100"/><path d="M14 18h16m-16 5h16m-16 5h11"/></svg></button>
+<button id="sound" type="button" title="Turn on sound" aria-label="Turn on sound" aria-pressed="false">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="cross" d="m16 10 5 5m0-5-5 5"/><path class="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg>
+</button>
 <dialog aria-label="Project index">
 <header>Tejas Gharat<button>Close</button></header>
 <button id="read">Read without 3D</button>
 <nav></nav>
-<button id="sound" aria-pressed="false">Mechanical sounds · Off</button>
 <footer><a href="https://github.com/tng4480">GitHub</a><a href="https://www.linkedin.com/in/tejas-gharat-359629237/">LinkedIn</a></footer>
 </dialog>
+<script>// Procedural sound for the portfolio. No samples, no requests, no music.
+//
+//   const sound = createPortfolioSound(audioContext, gainNode);
+//   sound.update({id, progress, enter, exit, scroll, velocity});   // every frame
+//   sound.event('bank' | 'unlock' | 'shift' | 'pick' | 'model' | 'reader', value);
+//   sound.dispose();
+//
+// Two kinds of sound. Hits are short contact sounds, worked out once into small buffers and
+// fired when the picture crosses the moment they belong to. Beds (air, rotors, motors, rubbing)
+// follow the speed of the thing on screen and fall silent when it stops.
+// If update() stops being called, the beds fade out by themselves within half a second.
+(() => {
+'use strict';
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const mix = (a, b, t) => a + (b - a) * t;
+const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const quint = (x) => { const t = clamp(x); return t * t * t * (t * (t * 6 - 15) + 10); };
+// the scenes' own smooth track, so that counting along it lands on the same frame as the picture
+const track = (keys) => {
+  const n = keys.length, h = [], g = [], m = new Array(n).fill(0);
+  for (let i = 0; i < n - 1; i++) { h[i] = keys[i + 1][0] - keys[i][0]; g[i] = (keys[i + 1][1] - keys[i][1]) / h[i]; }
+  for (let i = 1; i < n - 1; i++) if (g[i - 1] * g[i] > 0) { const a = 2 * h[i] + h[i - 1], b = h[i] + 2 * h[i - 1]; m[i] = (a + b) / (a / g[i - 1] + b / g[i]); }
+  return (x) => {
+    if (x <= keys[0][0]) return keys[0][1]; if (x >= keys[n - 1][0]) return keys[n - 1][1];
+    let i = 0; while (x > keys[i + 1][0]) i++; const t = (x - keys[i][0]) / h[i], a = t * t, b = a * t;
+    return (2 * b - 3 * a + 1) * keys[i][1] + (b - 2 * a + t) * h[i] * m[i] + (3 * a - 2 * b) * keys[i + 1][1] + (b - a) * h[i] * m[i + 1];
+  };
+};
+const lerpKeys = (keys, x) => {
+  if (x <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) if (x <= keys[i][0]) {
+    const [a, u] = keys[i - 1], [b, v] = keys[i];
+    return mix(u, v, (x - a) / (b - a));
+  }
+  return keys[keys.length - 1][1];
+};
+const TAU = Math.PI * 2;
+
+// ---------------------------------------------------------------- contact sounds
+// m: resonances [Hz, seconds to fall 60 dB, level]. n: noise [level, seconds, low Hz, high Hz].
+// soft: contact time in seconds, longer is duller. at: seconds into the sample.
+const HITS = {
+  // Enter, seen from above: a deep cap, bottoming out on foam
+  key: { len: .20, takes: 5, parts: [
+    { at: 0, soft: .0012, m: [[1720, .020, .16], [2650, .012, .08]], n: [.16, .010, 900, 5200] },
+    { at: .011, soft: .0022, m: [[172, .085, .75], [318, .060, .42], [610, .034, .24], [1240, .018, .10]], n: [.30, .020, 250, 2600] }] },
+  keyUp: { len: .12, takes: 4, parts: [
+    { at: 0, soft: .0013, m: [[410, .030, .26], [930, .020, .20], [2100, .011, .10]], n: [.22, .012, 700, 4600] }] },
+  type: { len: .10, takes: 7, parts: [
+    { at: 0, soft: .0014, m: [[265, .034, .34], [560, .024, .22], [1480, .012, .11]], n: [.28, .012, 500, 4200] }] },
+  // a pawl dropping off a ratchet tooth inside an alloy hub
+  pawl: { len: .045, takes: 14, spread: .11, parts: [
+    { at: 0, soft: .0006, m: [[690, .010, .12], [1240, .009, .17], [2190, .007, .19], [3420, .005, .10]], n: [.30, .005, 900, 5600] }] },
+  // magnetic paddle: lever leaves the magnet, then meets its stop
+  paddle: { len: .20, takes: 4, parts: [
+    { at: 0, soft: .0009, m: [[820, .022, .22], [1900, .013, .14]], n: [.20, .008, 700, 5000] },
+    { at: .013, soft: .0011, m: [[232, .075, .62], [505, .048, .42], [1130, .028, .24], [2380, .013, .10]], n: [.34, .012, 400, 4400] }] },
+  paddleUp: { len: .14, takes: 3, parts: [
+    { at: 0, soft: .0012, m: [[300, .045, .36], [710, .030, .26], [1540, .015, .12]], n: [.22, .010, 500, 3800] }] },
+  relay: { len: .08, up: 1.25, takes: 4, parts: [
+    { at: 0, soft: .0006, m: [[1350, .016, .26], [2500, .010, .15]], n: [.14, .006, 900, 5600] },
+    { at: .006, soft: .0008, m: [[640, .026, .20], [1700, .010, .10]], n: [.08, .006, 700, 3600] }] },
+  // small stop in a control or a printed dial
+  detent: { len: .06, up: 1.35, takes: 5, parts: [
+    { at: 0, soft: .0012, m: [[540, .022, .30], [1160, .014, .20], [2050, .008, .08]], n: [.12, .006, 500, 3600] }] },
+  // nylon number wheel dropping into the next digit
+  digit: { len: .08, takes: 7, parts: [
+    { at: 0, soft: .0010, m: [[720, .024, .30], [1390, .017, .20], [2620, .008, .08]], n: [.16, .007, 600, 4200] },
+    { at: .009, soft: .0016, m: [[390, .032, .20], [880, .018, .12]], n: [.07, .006, 400, 2400] }] },
+  // all five wheels carrying together
+  carry: { len: .26, takes: 2, parts: [0, .017, .031, .049, .064].map((at, i) => (
+    { at, soft: .0012, m: [[640 - i * 48, .030, .30], [1270 - i * 70, .019, .18], [265 + i * 9, .060, .22 + i * .05]], n: [.16, .009, 420, 3600] })) },
+  // the lock: a geared motor takes up slack, and a steel bolt lands in its housing
+  bolt: { len: .34, takes: 3, parts: [
+    { at: 0, soft: .0010, m: [[940, .030, .16], [1760, .018, .12]], n: [.14, .010, 600, 4200] },
+    { at: .052, soft: .0012, m: [[196, .110, .66], [438, .085, .44], [1015, .060, .24], [1890, .044, .14], [2960, .026, .06]], n: [.34, .014, 300, 4600] },
+    { at: .079, soft: .0014, m: [[455, .050, .16], [1240, .034, .10]], n: [.08, .008, 500, 3000] }] },
+  // a steel eye sliding off its post
+  eye: { len: .30, takes: 4, parts: [
+    { at: 0, soft: .0008, m: [[1460, .100, .16], [2310, .080, .11], [3570, .050, .05]], n: [.12, .008, 900, 5200] },
+    { at: .038, soft: .0009, m: [[1510, .080, .09], [2390, .060, .06]], n: [.06, .006, 900, 4600] }] },
+  stand: { len: .36, takes: 2, parts: [
+    { at: 0, soft: .0014, m: [[610, .060, .16], [1330, .050, .10]], n: [.10, .014, 500, 3400] },
+    { at: .046, soft: .0014, m: [[228, .100, .56], [540, .090, .34], [1180, .070, .18], [2070, .050, .08]], n: [.28, .012, 300, 3800] },
+    { at: .088, soft: .0016, m: [[560, .060, .12], [1210, .040, .06]], n: [.05, .008, 400, 2600] }] },
+  // carbon skids on the plastic pan of a kitchen scale, then its spring
+  touchdown: { len: .34, takes: 2, parts: [
+    { at: 0, soft: .0024, m: [[205, .090, .40], [470, .050, .26], [980, .026, .12]], n: [.22, .014, 300, 2800] },
+    { at: .036, soft: .0026, m: [[214, .080, .26], [510, .044, .16]], n: [.12, .012, 300, 2400] },
+    { at: .044, soft: .0060, m: [[118, .220, .22], [342, .160, .05]] }] },
+  // something light set down on felt or timber
+  set: { len: .24, takes: 4, parts: [
+    { at: 0, soft: .0034, m: [[152, .090, .60], [288, .060, .34], [560, .030, .14]], n: [.20, .018, 180, 1700] }] },
+  // rubber fingertips closing
+  grip: { len: .10, takes: 4, parts: [
+    { at: 0, soft: .0030, m: [[335, .034, .34], [690, .022, .18]], n: [.18, .014, 300, 2200] }] },
+  // a glazed tile landing on others like it
+  plate: { len: .20, takes: 7, parts: [
+    { at: 0, soft: .0012, m: [[690, .055, .26], [1310, .040, .18], [2140, .024, .09], [262, .050, .26]], n: [.18, .009, 500, 4200] }] },
+  // a memory module: rocking home, then both latches
+  latch: { len: .26, takes: 2, parts: [
+    { at: 0, soft: .0020, m: [[245, .060, .42], [520, .036, .24]], n: [.26, .020, 300, 2600] },
+    { at: .044, soft: .0008, m: [[980, .026, .26], [1950, .016, .15]], n: [.16, .007, 800, 4800] },
+    { at: .071, soft: .0008, m: [[1090, .024, .22], [2080, .015, .12]], n: [.13, .007, 800, 4600] }] },
+  // pencil touching paper
+  pencil: { len: .09, up: 1.7, takes: 7, parts: [
+    { at: 0, soft: .0022, m: [[430, .020, .14], [920, .012, .08]], n: [.22, .018, 700, 4200] },
+    { at: .014, soft: .0040, n: [.10, .034, 1400, 5000] }] },
+  // thick glass set on paper
+  glass: { len: .30, takes: 3, parts: [
+    { at: 0, soft: .0020, m: [[212, .070, .36], [905, .080, .10], [1630, .060, .05]], n: [.14, .014, 300, 2400] }] },
+  // a sheet settling
+  paper: { len: .46, up: 1.7, takes: 4, sweep: [.20, .42, 700, 3400] },
+  cloth: { len: .30, up: 1.5, takes: 3, sweep: [.18, .26, 220, 1300] },
+};
+
+function hash(text) { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+function random(seed) { // mulberry32
+  return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const onepole = (hz, rate) => 1 - Math.exp(-TAU * hz / rate);
+
+function renderHit(ctx, name, take) {
+  const spec = HITS[name], rate = ctx.sampleRate, n = Math.ceil(spec.len * rate), buffer = ctx.createBuffer(1, n, rate), out = buffer.getChannelData(0), r = random(hash(name) + take * 7919);
+  const vary = (k) => 1 + (r() * 2 - 1) * k;
+  for (const p of spec.parts || []) {
+    const start = Math.round((p.at * vary(.12)) * rate), soft = Math.max(2, Math.round(p.soft * vary(.2) * rate));
+    for (const [hz, fall, level] of p.m || []) { // each take is struck in a slightly different place
+      const f = hz * vary(spec.spread || .022), a = level * vary(.28), k = Math.exp(-6.9 / (fall * 2.2 * vary(.15) * rate)), w = TAU * f / rate;
+      let env = a;
+      for (let i = start; i < n; i++) { const j = i - start; out[i] += Math.sin(w * j) * env * (j < soft ? .5 - .5 * Math.cos(Math.PI * j / soft) : 1); env *= k; if (env < 1e-5) break; }
+    }
+    if (p.n) {
+      const [level, fall, lo, hi] = p.n, k = Math.exp(-6.9 / (fall * 2 * rate)), a = onepole(hi, rate), b = onepole(lo, rate); let env = level * 2.2, x = 0, y = 0, z = 0;
+      for (let i = start; i < n; i++) { const j = i - start; x += ((r() * 2 - 1) - x) * a; z += (x - z) * a; y += (z - y) * b; out[i] += (z - y) * env * Math.min(1, j / soft); env *= k; if (env < 1e-5) break; }
+    }
+  }
+  if (spec.sweep) { // fibres catching and letting go
+    const [level, len, lo, hi] = spec.sweep, m = Math.round(len * rate); let x = 0, y = 0, z = 0, g = 0, to = 0;
+    for (let i = 0; i < m; i++) { const t = i / m; if (i % 190 === 0) to = .35 + .65 * r() * r(); g += (to - g) * .012;
+      const a = onepole(mix(lo * 2, hi, Math.sin(Math.PI * t)), rate), b = onepole(lo, rate); x += ((r() * 2 - 1) - x) * a; z += (x - z) * a; y += (z - y) * b; out[i] += (z - y) * level * 1.8 * g * Math.sin(Math.PI * Math.sqrt(t)) ** 2; }
+  }
+  const fade = Math.min(n, Math.round(.006 * rate)); let dc = 0;
+  for (let i = 0; i < n; i++) { dc += (out[i] - dc) * .0022; out[i] -= dc; if (i >= n - fade) out[i] *= (n - i) / fade; }
+  return buffer;
+}
+
+// Long stereo noise whose end runs into its beginning. colour: 0 white, 1 pink.
+function noiseBuffer(ctx, seconds, colour, seed) {
+  const rate = ctx.sampleRate, n = Math.round(seconds * rate), over = Math.round(.5 * rate), b = ctx.createBuffer(2, n, rate);
+  for (let c = 0; c < 2; c++) {
+    const r = random(seed + c * 101), d = new Float32Array(n + over), q = [0, 0, 0]; let sum = 0;
+    for (let i = 0; i < d.length; i++) { const w = r() * 2 - 1;
+      if (colour) { q[0] = .99765 * q[0] + w * .0990460; q[1] = .96300 * q[1] + w * .2965164; q[2] = .57000 * q[2] + w * 1.0526913; d[i] = q[0] + q[1] + q[2] + w * .1848; } else d[i] = w; }
+    const out = b.getChannelData(c);
+    for (let i = 0; i < n; i++) { const t = i < over ? i / over : 1; out[i] = t < 1 ? d[i] * Math.sqrt(t) + d[n + i] * Math.sqrt(1 - t) : d[i]; sum += out[i] * out[i]; }
+    const k = .22 / Math.sqrt(sum / n); for (let i = 0; i < n; i++) out[i] *= k;
+  }
+  return b;
+}
+// A slow wander in -1..1, used to keep anything pitched from holding still.
+function driftBuffer(ctx, seconds, seed) {
+  const rate = 8000, n = seconds * rate, b = ctx.createBuffer(1, n, rate), d = b.getChannelData(0), r = random(seed), waves = Array.from({ length: 22 }, () => [1 + Math.floor(r() * seconds * 5), r() * TAU]);
+  for (let i = 0; i < n; i++) { let v = 0; for (const [k, p] of waves) v += Math.sin(TAU * k * i / n + p); d[i] = v / 5.5; } // whole cycles only, so it loops
+  return b;
+}
+
+// ---------------------------------------------------------------- what each scene does, and when
+const EASING = { slipstream: .143, quad: .07, qbikes: .07, wheel: .07, carry: .07, huggingbox: .07, tldr: .07, robotics: .07, collection: .08 }; // each scene's own catch-up time
+const PLATES = [3, 6, 11, 18, 24]; // gigabytes the five models take, one red plate each
+const METER = track([[1.4, 99998.9], [2.7, 99999.5], [8.75, 99999.5], [9.7, 100000.4], [10.8, 100003]]);
+const MINIBOT = track([[0, 0], [.18, 1.5], [.8, 6], [1.5, 34], [3, 88]]), AWAY = track([[0, 0], [.16, .035], [.62, .70], [.80, .90], [.90, .968], [1, 1]]);
+const PARTS = [.135, .04, .19, .04, .13, .04, .22, .04, .165], STOW = [.17, .06, .36, .06, .35];
+const SCORE = [[1, 0], [.75], [.8, 1], [.45], [.8, 2], [.45], [.8, 3], [.45], [.8, 4], [.40]]; // [length, piece on its way]
+const SWAPS = []; { let u = 0; SCORE.forEach(([len, to]) => { if (to) SWAPS.push([u, len, to]); u += len; }); }
+const stages = (parts) => { let u = 0; return parts.map((p) => u += p); };
+const DONE = stages(PARTS), STOWED = stages(STOW);
+// how far the arm's joints have travelled, t in 0..1 of one exchange: even parts move, odd parts work the fingers
+const travelled = (parts, t) => { let u = t, sum = 0; for (let k = 0; k < parts.length; k++) { if (k % 2 === 0) sum += quint(u / parts[k]) * (.4 + parts[k] * 3); u -= parts[k]; } return sum; };
+const ARM_AT = [[0, 'grip'], [1, 'set'], [2, 'grip'], [3, 'set']];
+
+// Moments: [axis, where, going forwards, going back]. A sound is [hit, level, pan, room, speed].
+// Leave out the last entry and going back repeats the first, quieter. null is silence.
+const p = 'p', enter = 'enter', exit = 'exit';
+const CUES = {
+  quad: [
+    [p, .113, ['touchdown', .52, -.05, .35], ['cloth', .12]],
+    [p, .497, ['detent', .16, .12, .2], null], [p, .524, ['relay', .17, .12, .2], null], // the laptop has the cyclist
+    [p, .938, ['cloth', .30, -.05, .3], null], [p, .947, ['set', .24, -.08, .35], null],
+  ],
+  qbikes: [
+    [p, .043, ['bolt', .34, .06, .4], ['bolt', .30, .06, .4]],
+    [p, .088, ['eye', .20, .12, .4]], [p, .171, ['eye', .26, .04, .4]],
+    [p, .196, ['eye', .30, .04, .4]], [p, .226, ['bolt', .44, .05, .45], ['bolt', .4, .05, .45]],
+    [p, .47, ['detent', .15, .05, .15], null], [p, .49, ['detent', .12, .08, .15], null], [p, .523, ['relay', .16, .06, .2], null], // shared from the phone
+    [p, .636, 'unlock', ['bolt', .46, .05, .45]], [p, .690, 'eyes', ['eye', .22, .04, .4]], [p, .6975, 'eyes', null],
+    [p, .806, ['stand', .42, -.12, .4], ['stand', .28, -.12, .4]],
+  ],
+  wheel: [
+    [p, .302, ['paddleUp', .24, -.05, .25, .82], ['set', .3, 0, .25]], // the front lifts away from its board
+    [p, .523, ['paddle', .44, -.32, .25], ['paddleUp', .26, -.32, .25]],
+    [p, .675, ['detent', .12, .15, .15], null], [p, .715, ['relay', .20, .08, .2], null], // the PC has it
+    [p, .777, ['paddleUp', .28, -.32, .25], ['paddle', .3, -.32, .25]],
+    [p, .831, ['set', .40, 0, .3], ['paddleUp', .2, 0, .25, .82]],
+  ],
+  carry: [
+    [enter, .3, ['set', .15, 0, .3], null],
+    [p, .478, ['relay', .13, -.25, .2], null], [p, .492, ['relay', .13, .25, .2], null], // the reading before, the reading after
+    [p, .678, ['detent', .24, 0, .2], null], // only one answer fits
+  ],
+  'anima-room': [
+    [p, .127, ['pencil', .16, -.25, .3], null], [p, .177, ['pencil', .16, .25, .3], null], [p, .252, ['pencil', .16, -.25, .3], null], [p, .297, ['pencil', .16, .25, .3], null], [p, .352, ['pencil', .16, .25, .3], null],
+    [p, .455, ['paper', .20, 0, .35], ['paper', .13, 0, .35]],
+    [p, .604, ['pencil', .12, -.12, .2], null], [p, .630, ['pencil', .14, .1, .2], null], [p, .655, ['pencil', .12, -.05, .2], null], [p, .680, ['pencil', .14, .12, .2], null], [p, .704, ['pencil', .12, 0, .2], null],
+    [p, .735, ['set', .12, 0, .3, 1.3], ['paper', .1, 0, .3]], [p, .95, ['pencil', .16, 0, .25], null],
+    [exit, .5, ['relay', .22, 0, .4, .8], ['relay', .15, 0, .4, .9]], // the screen goes off
+  ],
+  ergoflow: [
+    [enter, .36, ['relay', .08, 0, .3, .8], null],
+    [p, .243, ['key', .44, .16, .28], ['keyUp', .34, .16, .28]], [p, .280, ['keyUp', .36, .16, .28], ['key', .34, .16, .28]],
+    [p, .478, ['pencil', .13, -.1, .15], null], [p, .515, ['pencil', .11, .08, .15], null],
+    [p, .585, 'choose', 'choose'], [p, .612, ['pencil', .12, -.12, .15], null], [p, .634, ['pencil', .11, .05, .15], null],
+    [p, .672, 'choose', 'choose'], [p, .704, ['pencil', .12, -.1, .15], null], [p, .732, ['pencil', .11, .02, .15], null], [p, .766, ['pencil', .12, .1, .15], null],
+    [exit, .10, ['cloth', .14, 0, .2], null], [exit, .24, ['keyUp', .28, .1, .35, .8], ['key', .26, .1, .35]],
+  ],
+  huggingbox: [
+    [p, .455, ['cloth', .14, -.1, .2], null], [p, .515, ['latch', .46, -.08, .3], ['latch', .28, -.08, .3, .9]],
+    [p, .869, ['key', .28, 0, .2, 1.12], null], [exit, .158, ['key', .26, 0, .2, 1.12], null],
+  ],
+  tldr: [
+    [enter, .10, ['paper', .17, 0, .3], null], [p, .80, ['glass', .14, 0, .25], null],
+    [exit, .30, ['pencil', .18, -.2, .2], null], [exit, .81, ['detent', .13, .3, .2], null], // the marker, down and up
+  ],
+  robotics: [
+    [exit, .255, ['set', .15, -.05, .3, 1.4], ['set', .1, 0, .3, 1.4]], [exit, .30, ['set', .13, -.1, .3, 1.5], null], // over the edge of the board
+  ],
+  collection: [
+    [enter, .53, ['grip', .13, .1, .3], null], [enter, .64, ['grip', .17, .1, .3], null], [enter, .72, ['grip', .13, .1, .3], null], // it wakes, and tries its fingers
+    [exit, .62 * STOWED[1], ['grip', .18, -.06, .35]], [exit, .62 * STOWED[2], ['set', .28, .18, .35]], // the last piece goes home
+  ],
+};
+// the arm's hands, once for every exchange on the way through
+for (const [u, len] of SWAPS) for (const [k, hit] of ARM_AT) { // closes, sets down, closes, sets down
+  const at = (u + len * (hit === 'grip' ? DONE[1 + 4 * (k / 2)] : DONE[2 + 4 * ((k - 1) / 2)]) - 1.25) / 5.45, pan = k < 2 ? .18 : -.06;
+  CUES.collection.push([p, at, [hit, hit === 'set' ? .30 : .19, pan, .35], [hit, hit === 'set' ? .2 : .14, pan, .35]]);
+}
+
+const KEPT = new WeakMap(); // buffers outlive a mute, so turning the sound back on is instant
+window.createPortfolioSound = function createPortfolioSound(ctx, outputNode) {
+  const offline = typeof ctx.startRendering === 'function', chance = random(20260), later = [];
+  const hold = (param, v) => { param.value = v; return param; };
+  const gain = (v = 1) => { const g = ctx.createGain(); g.gain.value = v; return g; };
+  const filter = (type, hz, q = .7) => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = hz; f.Q.value = q; return f; };
+  const panner = (v = 0) => { if (!ctx.createStereoPanner) { const g = gain(); g.pan = null; return g; } const s = ctx.createStereoPanner(); s.pan.value = v; return s; };
+
+  // ---- the way out: everything rounded off a little at the top, and a safety net that normally does nothing
+  const out = gain(0), limiter = ctx.createDynamicsCompressor(), top = filter('highshelf', 5200), low = filter('highpass', 45, .5), beds = gain(0), hits = gain(.86), send = gain(1), wet = gain(.55);
+  top.gain.value = -4; hold(limiter.threshold, -9); hold(limiter.knee, 6); hold(limiter.ratio, 8); hold(limiter.attack, .002); hold(limiter.release, .12);
+  beds.connect(low); hits.connect(low); wet.connect(low); low.connect(top).connect(limiter).connect(out).connect(outputNode);
+  // a DynamicsCompressor adds makeup gain of its own (4.7 dB at these settings): .58 takes it back out
+  out.gain.setValueAtTime(0, ctx.currentTime); out.gain.linearRampToValueAtTime(.58, ctx.currentTime + .03);
+  const room = ctx.createConvolver(); { // one small furnished room
+    const rate = ctx.sampleRate, n = Math.round(.42 * rate), b = ctx.createBuffer(2, n, rate), r = random(77);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let y = 0;
+      for (let i = 0; i < n; i++) { const t = i / rate; y += ((r() * 2 - 1) - y) * mix(.42, .08, clamp(t / .25)); d[i] = y * Math.exp(-t * 15) * ss(.002, .012, t); }
+      for (const [t, a] of [[.0061, .5], [.0098, .38], [.0147, .3], [.0213, .22]]) d[Math.round((t + c * .0013) * rate)] += a * (r() < .5 ? -1 : 1) * .5; }
+    room.buffer = b;
+  }
+  send.connect(room).connect(wet);
+
+  // ---- shared material
+  let kept = KEPT.get(ctx); if (!kept) KEPT.set(ctx, kept = { takes: {}, model: 2 });
+  const pink = () => kept.pink ??= noiseBuffer(ctx, 9, 1, 11), white = () => kept.white ??= noiseBuffer(ctx, 5, 0, 23), wander = () => kept.wander ??= driftBuffer(ctx, 13, 5);
+  pink(); white(); wander();
+  const loop = (buffer, rate = 1) => { const s = ctx.createBufferSource(); s.buffer = buffer; s.loop = true; s.playbackRate.value = rate; s.start(ctx.currentTime, chance() * buffer.duration); return s; };
+  const waves = {}; const wave = (name, parts) => waves[name] ??= ctx.createPeriodicWave(new Float32Array(parts.length + 1), new Float32Array([0, ...parts]));
+
+  // ---- beds. Each is built when first heard and taken apart a moment after it goes quiet.
+  // build(add) returns the parameters it can be steered by; level is always there.
+  const BUILD = {
+    wind(add) { // air over the ear: a broad low wash, and a narrower band that comes and goes
+      const a = add(loop(pink())), b = add(loop(pink(), .81)), lo = add(filter('lowpass', 420, .4)), hi = add(filter('bandpass', 760, .55)), ga = add(gain(.9)), gb = add(gain(.25)), pan = add(panner());
+      a.connect(lo).connect(ga).connect(pan); b.connect(hi).connect(gb).connect(pan);
+      return { out: pan, cut: lo.frequency, tone: hi.frequency, gust: gb.gain, pan: pan.pan };
+    },
+    prop: (add) => rotors(add, [[0, 0]], .85),
+    quad: (add) => rotors(add, [[-31, -.45], [12, .38], [38, -.18], [-9, .5]], .5),
+    road(add) { // tyres: a low roll and a little surface hiss
+      const a = add(loop(pink(), .7)), b = add(loop(pink(), 1.13)), lo = add(filter('lowpass', 260, .5)), hi = add(filter('bandpass', 1150, .6)), gb = add(gain(.2)), sum = add(gain());
+      a.connect(lo).connect(sum); b.connect(hi).connect(gb).connect(sum);
+      return { out: sum, cut: lo.frequency, hiss: gb.gain };
+    },
+    engine(add) { // the simulator's car, heard from small speakers behind the wheel
+      const o = add(ctx.createOscillator()), d = add(loop(wander(), 1.7)), depth = add(gain(14)), lp = add(filter('lowpass', 520, .5)), hp = add(filter('highpass', 120, .5));
+      o.setPeriodicWave(wave('engine', [.5, .62, .34, .42, .16, .2, .08, .09])); d.connect(depth).connect(o.detune); o.start(); o.connect(hp).connect(lp);
+      return { out: lp, hz: o.frequency, cut: lp.frequency };
+    },
+    fan(add) { // a slow case fan: moving air, no note
+      const a = add(loop(pink(), .9)), b = add(filter('bandpass', 330, .45)), c = add(filter('lowpass', 1500, .4)), pan = add(panner());
+      a.connect(c).connect(b).connect(pan); return { out: pan, tone: b.frequency, pan: pan.pan };
+    },
+    motor: (add) => motor(add, [.5, .16, .22, .07, .08], 1700),
+    servo: (add) => motor(add, [.34, .22, .10, .12, .05, .04], 2300),
+    rub(add) { // one surface along another
+      const a = add(loop(white())), b = add(filter('bandpass', 900, .7)), c = add(filter('lowpass', 3400, .4)), g = add(gain(.75)), d = add(loop(wander(), 4.3)), depth = add(gain(.4)), pan = add(panner());
+      d.connect(depth).connect(g.gain); a.connect(b).connect(c).connect(g).connect(pan);
+      return { out: pan, tone: b.frequency, pan: pan.pan };
+    },
+  };
+  function rotors(add, list, air) { // blades passing: a soft hum each, and the air they chop
+    const sum = add(gain()), soft = add(filter('lowpass', 900, .4)), hz = [], noise = add(loop(pink(), 1.07)), band = add(filter('bandpass', 1250, .5)), chop = add(gain(.55 * air)), all = add(panner());
+    list.forEach(([cents, side], i) => {
+      const o = add(ctx.createOscillator()), d = add(loop(wander(), .8 + i * .23)), depth = add(gain(26)), g = add(gain(.30 / Math.sqrt(list.length))), side_ = add(panner(side)), beat = add(gain(.24 * air / list.length));
+      o.setPeriodicWave(wave('rotor', [.62, .30, .13, .10, .04, .03])); o.detune.value = cents; d.connect(depth).connect(o.detune); o.start(); hz.push(o.frequency);
+      o.connect(g).connect(side_).connect(sum); o.connect(beat).connect(chop.gain);
+    });
+    noise.connect(band).connect(chop).connect(sum); sum.connect(soft).connect(all);
+    return { out: all, hz, cut: soft.frequency, pan: all.pan };
+  }
+  function motor(add, partials, bright) { // a tiny brushed motor through nylon gears
+    const o = add(ctx.createOscillator()), g = add(gain(.24)), d = add(loop(wander(), 3.1)), depth = add(gain(46)), n = add(loop(white(), .9)), nb = add(filter('bandpass', bright, 1.1)), ng = add(gain(.62)), lp = add(filter('lowpass', bright, .5)), pan = add(panner());
+    o.setPeriodicWave(wave('motor' + bright, partials)); d.connect(depth).connect(o.detune); o.start(); o.connect(g).connect(lp); n.connect(nb).connect(ng).connect(lp); lp.connect(pan);
+    return { out: pan, hz: o.frequency, pan: pan.pan };
+  }
+  const live = new Map(), TAU_UP = .06;
+  const steer = (bed, key, v, tau = .06) => { // only write a parameter when it has somewhere to go
+    const target = bed.at[key]; if (target !== undefined && Math.abs(target - v) <= Math.abs(target) * .004 + 1e-6) return;
+    const q = bed.p[key]; if (!q) return; const t = ctx.currentTime, first = target === undefined; bed.at[key] = v;
+    for (const one of Array.isArray(q) ? q : [q]) if (first && key !== 'level') one.setValueAtTime(v, t); else one.setTargetAtTime(v, t, tau);
+  };
+  function bed(name, level, set) {
+    let b = live.get(name);
+    if (!b) { if (level < .0008) return; const nodes = [], made = BUILD[name]((n) => (nodes.push(n), n)), g = gain(0); made.out.connect(g).connect(beds); nodes.push(g); b = { nodes, p: { ...made, level: g.gain }, at: {}, quiet: 0 }; live.set(name, b); }
+    b.seen = true; if (level >= .0008) b.quiet = 0; else level = 0;
+    steer(b, 'level', level, level > (b.at.level || 0) ? TAU_UP : name === 'road' || name === 'engine' ? .24 : .15); for (const k in set) steer(b, k, set[k]);
+  }
+  function stopBed(name, b) { for (const n of b.nodes) { try { n.stop?.(); } catch { /* already stopped */ } n.disconnect(); } live.delete(name); }
+
+  // ---- hits
+  const takes = kept.takes, lastTake = {}, lastTime = {}, voices = new Set(); let near = 1;
+  function buffer(name) { const list = takes[name] ??= [], n = HITS[name].takes; let i = Math.floor(chance() * n); if (i === lastTake[name]) i = (i + 1) % n; lastTake[name] = i; return list[i] ??= renderHit(ctx, name, i); }
+  function hit(name, level = .3, pan = 0, wetness = .2, rate = 1, delay = 0) {
+    if (!offline && ctx.state !== 'running') return;
+    const now = ctx.currentTime, when = now + delay, gap = name === 'pawl' ? .012 : .022; level *= near * (HITS[name].up || 1) * (1 + (chance() - .5) * .22);
+    if (level < .004 || voices.size >= 26 || Math.abs(when - (lastTime[name] ?? -9)) < gap) return; lastTime[name] = when;
+    const s = ctx.createBufferSource(), g = gain(level), q = panner(clamp(pan + (chance() - .5) * .05, -1, 1)), w = gain(wetness); s.buffer = buffer(name); s.playbackRate.value = rate * (1 + (chance() - .5) * .05);
+    s.connect(g).connect(q).connect(hits); q.connect(w).connect(send); const voice = { s, nodes: [s, g, q, w] }; voices.add(voice);
+    s.onended = () => { voices.delete(voice); for (const n of voice.nodes) n.disconnect(); }; s.start(when);
+  }
+  const todo = offline ? [] : Object.keys(HITS).flatMap((name) => Array.from({ length: HITS[name].takes }, (_, i) => [name, i]));
+  const warm = () => { if (disposed) return; const from = performance.now(); while (todo.length && performance.now() - from < 3) { const [name, i] = todo.shift(); (takes[name] ??= [])[i] ??= renderHit(ctx, name, i); } if (todo.length) setTimeout(warm, 24); };
+  // Anything with its own clock waits here, so leaving the scene can still cancel it.
+  const wait = (delay, run) => later.push({ at: ctx.currentTime + delay, run });
+
+  // ---- state
+  let id = null, last = -9, raw = 0, model = kept.model, bank = 0, bankRate = 0, bankAt = -9, reading = false, opened = false, pinned = null, pinUntil = -9, gear = null, revs = .55, now = 0, dt = .016, breath = 0;
+  let is = { p: 0, enter: 1, exit: 0 }, was = is, rates = {}, counts = {}, armJob = null;
+  function rate(name, value) { const r = rates[name] ??= { v: value, s: 0 }; r.s += ((value - r.v) / dt - r.s) * (1 - Math.exp(-dt / .05)); r.v = value; return r.s; }
+  // one call for every `size` travelled, spread evenly over the frame it happened in. n is signed.
+  function each(name, value, size, run) { const k = Math.floor(value / size), n = k - (counts[name] ?? k); counts[name] = k; if (!n) return; const m = Math.min(4, Math.abs(n)), over = Math.min(dt, .05); for (let i = 0; i < m; i++) run(over * i / m, Math.sign(n), k); }
+  const reset = () => { rates = {}; counts = {}; };
+
+  let disposed = false; warm();
+
+  const ACTIONS = {
+    unlock(quick = 0) { if (opened) return; hit('bolt', .50, .05, .45); if (quick) { wait(.60, () => eye(.30)); wait(.68, () => eye(.26)); wait(.80, () => hit('cloth', .12, .1, .3)); } },
+    eyes() { if (!opened) eye(.30); },
+    choose() { hit('detent', .22, .05, .15); },
+  };
+  const eye = (level) => hit('eye', level, .05, .4);
+  const cue = (c, quieter = 1) => { if (!c) return; if (typeof c === 'string') return ACTIONS[c](); hit(c[0], c[1] * quieter, c[2], c[3], c[4]); };
+  function cues() {
+    for (const c of CUES[id] || []) { const a = was[c[0]], b = is[c[0]]; if (a < c[1] && b >= c[1]) { if (c[0] !== p || pinned === null) cue(c[2]); } else if (a >= c[1] && b < c[1] && (c[0] !== p || pinned === null)) cue(c.length > 3 ? c[3] : c[2], c.length > 3 ? 1 : .6); }
+  }
+
+  // ---- the scenes
+  const gusts = (k = 1) => 1 + k * (.26 * Math.sin(breath * .61) * Math.sin(breath * .23 + 1) + .15 * Math.sin(breath * 1.37 + 2 * Math.sin(breath * .19)));
+  function air(level, bright = 0, pan = 0) { const g = gusts(); bed('wind', level * g, { cut: 330 + 260 * bright + 120 * g, tone: 560 + 420 * bright + 170 * g, gust: .16 + .30 * bright * g, pan: clamp(pan + .16 * Math.sin(breath * .31), -.6, .6) }); }
+  function minibot(name, cm, level, pan) { const v = Math.abs(rate(name, cm)), k = 1 - Math.exp(-v / 16); bed('motor', level * k, { hz: 104 + 104 * (1 - Math.exp(-v / 45)), pan }); bed('road', level * .5 * k, { cut: 480, hiss: .34 }); }
+  function arm(travel, level, pan = .1) { const v = Math.abs(rate('arm', travel)), k = 1 - Math.exp(-v / .55); bed('servo', level * k, { hz: 142 + 74 * (1 - Math.exp(-v / 1.5)), pan }); }
+  function rub(level, tone, pan = 0) { bed('rub', level, { tone, pan }); }
+  function freewheel(metres, level, pan) { // a hub only talks while the wheel runs ahead of the pedals: forwards
+    const v = rate('bike', metres); each('pawl', metres, .105, (delay, way) => { if (way > 0) hit('pawl', level * mix(1, .55, ss(1, 6, v)), pan, .22, 1, delay); });
+    bed('road', .13 * level * ss(.2, 5, Math.abs(v)) * 3, { cut: 340, hiss: .42 });
+  }
+
+  const SCENES = {
+    slipstream(x) {
+      const close = ss(.10, .23, x) * (1 - ss(.56, .68, x)), servo = ss(.12, .22, x) * (1 - .55 * ss(.36, .47, x)) * (1 - ss(.56, .64, x)), told = now - bankAt < 1;
+      const roll = told ? Math.abs(bankRate) : .10 + .16 * Math.abs(Math.cos(breath * 2.1)), load = told ? clamp(Math.abs(bank) / .8) : .2, dive = ss(.90, 1, x);
+      air(mix(.20, .145, close) * (1 + .35 * load) * (1 - .35 * dive), .45 + .4 * load - .3 * close, told ? clamp(bank * .4, -.35, .35) : 0);
+      bed('prop', lerpKeys([[0, .115], [.23, .075], [.5, .07], [.68, .115], [.78, .07], [.9, .03], [1, .012]], x), { hz: 148 + 11 * load + 3 * Math.sin(breath * .7), cut: mix(820, 460, close), pan: mix(.12, -.05, close) });
+      const come = ss(.755, .88, x); bed('quad', .125 * come * (1 - .55 * ss(.95, 1, x)), { hz: mix(262, 226, ss(.76, .93, x)), cut: mix(420, 1050, come), pan: mix(.75, 0, ss(.755, .92, x)) }); // it climbs through from the right
+      const k = 1 - Math.exp(-roll / .35); bed('servo', .042 * servo * k, { hz: 210 + 170 * k, pan: .16 });
+    },
+    quad(x) {
+      const spin = clamp(1 - ss(.105, .138, x) + ss(.167, .241, x)), hz = 60 + 172 * Math.sqrt(spin), climb = ss(.25, .272, x) * (1 - ss(.30, .34, x));
+      const inside = ss(.36, .394, x) * (1 - ss(.56, .60, x)) + ss(.69, .715, x) * (1 - ss(.722, .79, x)), desk = ss(.56, .63, x) * (1 - ss(.67, .715, x)), ride = ss(.725, .79, x), gone = ss(.866, .93, x);
+      const level = .125 * ss(0, .03, spin) * mix(.45, 1, ss(0, .02, x)) * (1 + .3 * climb) * (1 - .45 * inside) * (1 - .82 * desk) * (1 - .62 * ride) * (1 - gone);
+      bed('quad', level, { hz: hz * (1 + .05 * climb) * (1 + .012 * Math.sin(breath * 1.9)), cut: lerpKeys([[0, 1050], [.33, 1050], [.394, 620], [.56, 620], [.62, 380], [.69, 620], [.79, 780], [1, 600]], x) * mix(.4, 1, spin), pan: mix(0, .5, gone) });
+      const outside = 1 - ss(.03, .105, x) * (1 - ss(.25, .36, x)) * .72; air((.20 + .08 * inside) * outside * (1 - .75 * desk) * (1 - .45 * ss(.88, .95, x)), .25 + .35 * inside);
+      const rolling = ride * (1 - ss(.865, .943, x)); bed('road', .16 * rolling, { cut: 300, hiss: .46 }); // the cyclist, until the brakes
+      const braking = ss(.866, .885, x) * (1 - ss(.92, .943, x)); rub(.040 * braking * clamp(Math.abs(rate('stop', x)) * 14), 1250, -.05);
+    },
+    qbikes(x) {
+      const night = ss(.243, .30, x) * (1 - ss(.39, .425, x)), t = clamp((x - .81) / .19), metres = 5.132 * t * t + 10.25 * is.exit;
+      air((.085 - .045 * night) * (1 + .8 * is.exit), .1 - .1 * night);
+      const cable = x < .25 ? 1 - ss(.081, .173, x) : ss(.746, .806, x), v = Math.abs(rate('cable', cable)); // braid drawn through the wheel
+      const k = 1 - Math.exp(-v / 1.1); rub(.085 * k, 1500 + 700 * k, .1); each('spoke', cable, .13, () => hit('eye', .055, .15, .3, 1.25));
+      freewheel(metres, .30, -.1 + .2 * is.exit);
+    },
+    wheel(x) {
+      const e = is.enter, off = is.exit;
+      if (e < 1) freewheel(10.25 * Math.min(1, (e * .87 + .13) / .76), .24 * (1 - ss(.43, .72, e)), -.3); // still in the mirror
+      const free = ss(.55, 1, e), hero = (1 - ss(.03, .10, x)) * free, go = ss(.90, .97, x), scrub = clamp(Math.abs(rate('car', ss(.05, .33, x) + .7 * ss(.78, .955, x) + .6 * off + .6 * ss(.1, 1, e))) * 1.4);
+      const flow = Math.max(hero, go, scrub * .8) * (1 - ss(.45, .92, off)) * ss(.2, .6, e), slow = ss(.12, .33, x) * (1 - ss(.80, .97, x)), board = ss(.29, .43, x) * (1 - ss(.755, .835, x));
+      revs = clamp(revs + dt * (flow > .1 ? .075 * (slow > .5 ? -1.4 : 1) : 0), .34, .82);
+      bed('road', .20 * flow * (1 - .7 * board), { cut: 210 + 120 * flow, hiss: .13 + .1 * flow });
+      bed('engine', .060 * flow * (1 - .8 * board), { hz: 58 + 62 * revs + 10 * off, cut: 330 + 230 * revs });
+      bed('fan', .040 * board, { tone: 300, pan: .2 });
+    },
+    carry(x) {
+      const tenths = METER(1.4 + 9.6 * x) - 98 * (1 - is.enter) ** 3, v = Math.abs(rate('drum', tenths)); // the last wheel, and the one it drags round
+      each('digit', tenths, 1, (delay, way, k) => { if (k === 100000 && way > 0) return hit('carry', .56, 0, .3, 1, delay); if (k === 99999 && way < 0) return hit('carry', .36, 0, .3, .95, delay); const ten = k % 10 === 0; hit('digit', (ten ? .30 : .19) * mix(1, .5, ss(8, 60, v)), .22, .25, ten ? .86 : 1, delay); });
+      rub(.048 * (1 - Math.exp(-v / 2.5)) + .055 * ss(.62, .82, is.exit), is.exit > .5 ? 420 : 880, .12); // drums; then water in the pipes
+      bed('fan', .034 + .066 * ss(.05, .4, is.exit), { tone: mix(260, 210, is.exit), pan: -.1 }); // the plant room
+    },
+    'anima-room'(x) {
+      const pipes = 1 - ss(.30, .68, is.enter), inside = ss(.45, .9, is.enter); bed('fan', .075 * pipes, { tone: 210, pan: -.1 });
+      air(.080 * inside * (1 - ss(.15, .55, is.exit)), .05, -.35); // the open air beyond the window, going as the light does
+      const slide = Math.abs(rate('sheet', ss(.45, .72, x))); rub(Math.max(.050 * pipes, .024 * clamp(slide * 1.2)), pipes > .01 ? 420 : 1700, .1);
+    },
+    ergoflow(x) {
+      bed('fan', .030 * (1 - ss(.55, .8, is.exit)), { tone: 290, pan: .2 });
+      each('plate', clamp((is.exit - .10) / .5) * PLATES[model], 1, (delay, way) => hit('plate', .10, .05, .25, way > 0 ? 1.12 : 1, delay)); // peeling off the glass
+      air(.13 * ss(.6, .95, is.exit), .1);
+    },
+    huggingbox(x) {
+      const s = 4 * x, e = is.enter, n = PLATES[model], lag = Math.min(.045, .17 / (n - 1)); air(.13 * (1 - ss(.12, .48, e)), .1);
+      each('land', clamp((e - .585) / lag + n, 0, n), 1, (delay, way) => hit('plate', way > 0 ? .27 : .12, -.05, .32, .94, delay)); // each on the one below
+      const close = ss(.5, 1.35, s) * (1 - ss(2.45, 2.86, s)), work = ss(3.46, 3.6, s); bed('fan', (.042 + .040 * close + .014 * work) * ss(.25, .6, e) * (1 - .7 * ss(.3, .9, is.exit)), { tone: 300 + 40 * close + 30 * work, pan: .15 - .3 * close });
+      const typed = clamp((s - 3.26) / .2) * 13 + ss(.045, .15, is.exit) * 13; each('typed', typed, 1, (delay, way) => { if (way > 0) hit('type', .17, (chance() - .5) * .4, .2, 1, delay); });
+      each('scrolled', ss(.72, .90, is.exit) * 9, 1, (delay) => hit('detent', .08, .15, .15, 1.15, delay));
+    },
+    tldr(x) {
+      const v = Math.abs(rate('rod', clamp(x / .8))), ink = Math.abs(rate('ink', clamp((is.enter - .12) / .5))), mark = Math.abs(rate('mark', ss(.30, .80, is.exit) ** 2)), hush = reading ? .25 : 1;
+      if (is.exit > .28) rub(.072 * (1 - Math.exp(-mark / .8)), 1750, clamp(-.5 + 1.1 * is.exit, -.5, .5)); // felt marker
+      else rub(Math.max(.09 * (1 - Math.exp(-v / .45)) * hush, .070 * clamp(ink)), 620, 0); // a glass rod rolling down the page
+      bed('fan', .030 * hush, { tone: 240, pan: 0 }); // a library at night is not quite silent
+    },
+    robotics(x) {
+      const lead = 17 * (1 - quint((is.enter - .05) / .95)), away = 258 * AWAY(is.exit);
+      minibot('bot', MINIBOT(3 * x) - lead + away, .055, mix(-.08, -.22, is.exit)); bed('fan', .020, { tone: 280, pan: .3 });
+    },
+    collection(x) {
+      const u = 1.25 + 5.45 * x, a = Math.min(1, is.enter / .86); minibot('bot', 92 * a * (1 + a - a * a), .046 * (1 - ss(.7, .95, is.enter)), mix(-.2, -.7, a));
+      let travel = 1.5 * quint((is.enter - .08) / .86), playing = false;
+      if (armJob) { const t = (now - armJob.at) / 3.6; if (t >= 1) { armJob = null; delete rates.arm; } else { playing = true; travel = travelled(PARTS, t); } }
+      if (!playing) { if (pinned === null) for (const [from, len] of SWAPS) travel += travelled(PARTS, clamp((u - from) / len)); travel += travelled(STOW, clamp(is.exit / .62)); }
+      arm(travel, .032);
+      const act = (from, len) => clamp((u - from) / len), quiet = pinned === null ? 1 : 0; // what each piece does once it is on the stand
+      each('word', clamp((act(1, .32) - .045) / .075, 0, 6), 1, (delay, way) => { if (way > 0) hit('type', .16 * quiet, 0, .25, 1, delay); });
+      const sheet = Math.abs(rate('note', act(2.55, .306))), tile = Math.abs(rate('tile', act(3.8, .306))), cars = Math.abs(rate('cars', act(5.05, .306)));
+      rub(quiet * .045 * (1 - Math.exp(-(sheet + tile) / 1.2)) + quiet * .024 * (1 - Math.exp(-cars / 1.2)), cars > .05 ? 1100 : 2100, 0);
+      bed('fan', .020 * (1 - is.exit), { tone: 280, pan: .3 }); air(.17 * ss(.55, 1, is.exit), .1);
+    },
+    milestones(x) { const rest = 1 - .82 * ss(.05, .6, x); air(.19 * rest, .15); bed('prop', .026 * rest, { hz: 141 + 2 * Math.sin(breath * .4), cut: 420, pan: .35 }); },
+  };
+  SCENES['anima-tape'] = SCENES['anima-room']; CUES['anima-tape'] = CUES['anima-room'];
+
+  function update(state) {
+    if (disposed || !state || (!offline && ctx.state !== 'running')) return;
+    const t = ctx.currentTime, progress = clamp(+state.progress || 0), next = { p: progress, enter: clamp(state.enter ?? 1), exit: clamp(state.exit ?? 0) };
+    const fresh = state.id !== id || t - last > .6; if (!fresh && t - last < .004) return; // the audio clock moves in steps
+    dt = fresh ? .016 : t - last; last = now = t; breath += dt;
+    const seek = !fresh && (Math.abs(progress - raw) > .12 || t < pinUntil && Math.abs(progress - raw) > 1e-4);
+    if (state.id !== id) { opened = reading = false; pinned = armJob = null; later.length = 0; id = state.id; if (id === 'wheel') revs = .55; }
+    if (pinned !== null && !seek && Math.abs(progress - pinned) > .008) { pinned = null; reset(); }
+    if (pinned !== null && seek) pinned = progress;
+    const k = EASING[id] && next.enter >= 1 && next.exit <= 0 ? 1 - Math.exp(-dt / EASING[id]) : 1; // hear it when it is seen: scenes catch up with the scroll
+    raw = progress; if (!fresh && !seek) next.p = Math.abs(progress - is.p) < 2e-5 ? progress : is.p + (progress - is.p) * k;
+    if (fresh || seek) { was = next; reset(); } else was = is; is = next;
+    if (opened && (is.p < .542 || is.p > .739)) opened = false;
+    near = 1 - .85 * ss(3.5, 9, Math.abs(+state.velocity || 0)); // flying past: do not machine-gun
+    for (const b of live.values()) b.seen = false;
+    cues(); SCENES[id]?.(is.p);
+    for (let i = later.length - 1; i >= 0; i--) if (later[i].at <= t) later.splice(i, 1)[0].run();
+    for (const [name, b] of live) { if (!b.seen) steer(b, 'level', 0, .16); if (b.at.level === 0) { if (!b.quiet) b.quiet = t; else if (t - b.quiet > 1.6) stopBed(name, b); } }
+    // a dead man's switch: these two lines are renewed every frame, and the second only takes hold if they stop
+    beds.gain.cancelScheduledValues(t); beds.gain.setTargetAtTime(1, t, .05); beds.gain.setTargetAtTime(0, t + .22, .09);
+  }
+
+  function event(name, value) {
+    if (disposed || (name !== 'model' && !offline && ctx.state !== 'running')) return; const t = ctx.currentTime; // the model is worth knowing even before the clock starts
+    if (name === 'bank') { if (!Number.isFinite(value)) return; const d = t - bankAt; if (d < .004) return; const v = d < .3 ? (value - bank) / d : 0; bankRate += (clamp(v, -3, 3) - bankRate) * (1 - Math.exp(-d / .06)); bank = value; bankAt = t; }
+    else if (name === 'unlock') { if (value && !opened) { ACTIONS.unlock(1); opened = true; } }
+    else if (name === 'shift') { // only while driving: with the board lifted out, the paddle on screen has its own cues
+      if (!Number.isFinite(value)) return; const up = gear === null ? value > 2 : value > gear, same = value === gear; gear = value; if (same || id !== 'wheel' || (is.p > .33 && is.p < .84) || is.exit > .5) return;
+      const side = up ? .34 : -.34; hit('paddle', .46, side, .25); wait(.10, () => hit('paddleUp', .20, side, .25)); revs = clamp(revs + (up ? -.24 : .20), .34, .82);
+    }
+    else if (name === 'pick') { // chosen by hand: the arm makes the exchange in its own time
+      if (id !== 'collection' || !Number.isInteger(value)) return; hit('detent', .14, 0, .12);
+      const u = 1.25 + 5.45 * is.p; let at = 0; for (const [from, len, to] of SWAPS) if (u > from + len / 2) at = to; if (armJob ? armJob.to === value : pinned === null && at === value) return;
+      later.length = 0; armJob = { at: t, to: value }; delete rates.arm; pinned = raw; pinUntil = t + .15;
+      for (const [k, name_, level, pan] of [[1, 'grip', .19, -.06], [2, 'set', .30, .18], [5, 'grip', .19, .18], [6, 'set', .32, -.06]]) wait(3.6 * DONE[k], () => hit(name_, level, pan, .35));
+    }
+    else if (name === 'model') { if (!Number.isInteger(value) || value < 0 || value > 4) return; const same = value === model, from = PLATES[model], to = PLATES[value]; model = kept.model = value; delete counts.plate; delete counts.land; if (!same && (id === 'ergoflow' || id === 'huggingbox')) ACTIONS.choose();
+      if (!same && id === 'huggingbox') { later.length = 0; const n = Math.abs(to - from); for (let i = 0; i < n; i++) wait((to > from ? .22 : .06) + i * (to > from ? .094 : .098), () => hit('plate', to > from ? .20 : .09, -.05, .3, to > from ? .94 : 1.1)); } }
+    else if (name === 'reader') { const on = !!value; if (on === reading) return; reading = on; if (id === 'tldr') hit('glass', on ? .30 : .20, 0, .28, on ? 1 : 1.08); }
+  }
+
+  function dispose() {
+    if (disposed) return; disposed = true; later.length = 0; const t = ctx.currentTime; out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(0, t, .012);
+    const end = () => { for (const [name, b] of [...live]) stopBed(name, b); for (const v of voices) { try { v.s.stop(); } catch { /* not started */ } for (const n of v.nodes) n.disconnect(); } voices.clear(); for (const n of [beds, hits, send, room, wet, low, top, limiter, out]) n.disconnect(); };
+    if (offline) end(); else setTimeout(end, 90);
+  }
+  return { update, event, dispose };
+};
+})();
+</script>
+<script>// Passive parent-side performance controller:
+// - Adaptive preloading & desktop download restraint based on actual passive timings
+// - Strict 2-frame GPU context budget, directional retention, fling & hash-jump handling
+// - Passive slow-connection detection (foreground load/ready timings + Save-Data / connection hints)
+// - Passive rendering quality tier ('full' | 'light') via steady-state rAF pacing & context-loss tracking
+// No device fingerprinting, no hardware probing, no synthetic benchmarks, zero idle rAF loops.
+(() => {
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const ema = (prev, next, alpha) => (prev === null ? next : prev * (1 - alpha) + next * alpha);
+  const quantile = (sorted, q) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))];
+
+  const reverseLead = (entry) => (entry?.match ? 0.85 : 1.85);
+  const cutOffset = (id) => (id === 'milestones' ? 1.0 : id === 'wheel' ? 0.87 : 0.5);
+  const minAhead = (id) => (id === 'milestones' ? 1.25 : id === 'wheel' ? 1.15 : 1.05);
+
+  function createPortfolioPerformance({
+    entries = [],
+    isBundled = false,
+    onChange = () => {},
+    onQuality = () => {},
+  } = {}) {
+    // --- Foreground-only clock (background tabs never inflate load timings) ---
+    let visibleMs = 0;
+    let visibleSince = document.hidden ? null : performance.now();
+    const visibleNow = () => {
+      if (visibleSince === null) return visibleMs;
+      return visibleMs + (performance.now() - visibleSince);
+    };
+
+    // --- Per-entry passive timing metadata ---
+    const meta = new WeakMap();
+    const info = (entry) => {
+      let m = meta.get(entry);
+      if (!m) {
+        m = {
+          mountAt: null,
+          loadAt: null,
+          readyAt: null,
+          everLoaded: false,
+          coldReadyMs: null,
+          warmReadyMs: null,
+          lastReadyMs: null,
+        };
+        meta.set(entry, m);
+      }
+      return m;
+    };
+
+    let loadEmaMs = null;
+    let readyEmaMs = null;
+    let warmReadyEmaMs = null;
+    let coldSamples = 0;
+    let contextFailures = 0;
+    let lastLifecycleAt = performance.now();
+
+    // --- Passive network state (foreground timings + optional declarative hints) ---
+    const net = typeof navigator !== 'undefined' ? navigator.connection || null : null;
+    let saveData = Boolean(net?.saveData);
+    let hintConn = 'normal';
+    const readNetHints = () => {
+      saveData = Boolean(net?.saveData);
+      const eff = net?.effectiveType;
+      hintConn =
+        eff === 'slow-2g' || eff === '2g'
+          ? 'very-slow'
+          : eff === '3g'
+            ? 'slow'
+            : 'normal';
+    };
+    readNetHints();
+    const onNetChange = () => {
+      readNetHints();
+      onChange();
+    };
+    net?.addEventListener?.('change', onNetChange);
+
+    const activeInFlightMs = () => {
+      if (isBundled || document.hidden) return 0;
+      let worst = 0;
+      const nowV = visibleNow();
+      for (const e of entries) {
+        if (!e.frame || e.ready || e.failed || !e.active) continue;
+        const m = meta.get(e);
+        if (m && m.mountAt !== null && !m.everLoaded) {
+          worst = Math.max(worst, nowV - m.mountAt);
+        }
+      }
+      return worst;
+    };
+
+    function connection() {
+      if (isBundled) return 'normal';
+      const inFlight = activeInFlightMs();
+      if (
+        (loadEmaMs !== null && loadEmaMs >= 4500) ||
+        (readyEmaMs !== null && readyEmaMs >= 8000) ||
+        inFlight >= 7500 ||
+        (!coldSamples && hintConn === 'very-slow')
+      ) {
+        return 'very-slow';
+      }
+      if (
+        (loadEmaMs !== null && loadEmaMs >= 1600) ||
+        (readyEmaMs !== null && readyEmaMs >= 3200) ||
+        inFlight >= 4000 ||
+        (!coldSamples && hintConn === 'slow')
+      ) {
+        return 'slow';
+      }
+      return 'normal';
+    }
+
+    // --- Passive rendering quality tier ('full' | 'light') ---
+    // Default is always 'full'. Downgrade only on sustained slow steady-state
+    // rendering (>=42 ms median, strictly below 30 Hz) or repeated WebGL context loss.
+    let currentTier = 'full';
+    let lockedLight = false;
+    let changedAt = 0;
+    let upgrades = 0;
+    const frameDeltas = [];
+    let rafId = 0;
+    let lastRaf = 0;
+    let pacingUntil = 0;
+    let settleTimer = 0;
+
+    function setTier(next, lock = false) {
+      if (lock) lockedLight = true;
+      if (next === currentTier) return;
+      currentTier = next;
+      changedAt = performance.now();
+      frameDeltas.length = 0;
+      if (next === 'full') upgrades++;
+      onQuality(currentTier);
+    }
+
+    const loadingCount = () => {
+      let n = 0;
+      for (const e of entries) if (e.frame && !e.ready && !e.failed) n++;
+      return n;
+    };
+
+    const hasReadyActive = () => entries.some((e) => e.active && e.frame && e.ready);
+
+    function evaluatePacing(now) {
+      const n = frameDeltas.length;
+      if (currentTier === 'full' && n >= 16) {
+        const sorted = frameDeltas.slice().sort((a, b) => a - b);
+        const median = quantile(sorted, 0.5);
+        if (median >= 42) setTier('light');
+      } else if (
+        currentTier === 'light' &&
+        !lockedLight &&
+        upgrades < 1 &&
+        n >= 24 &&
+        now - changedAt >= 10000
+      ) {
+        const sorted = frameDeltas.slice().sort((a, b) => a - b);
+        const p75 = quantile(sorted, 0.75);
+        if (p75 <= 22) setTier('full');
+      }
+    }
+
+    function stopPacing() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      lastRaf = 0;
+    }
+
+    function pacingTick(now) {
+      rafId = 0;
+      if (document.hidden || now > pacingUntil) {
+        lastRaf = 0;
+        return;
+      }
+      if (
+        lastRaf > 0 &&
+        hasReadyActive() &&
+        loadingCount() === 0 &&
+        now - lastLifecycleAt >= 450
+      ) {
+        const dt = now - lastRaf;
+        if (dt >= 4 && dt <= 250) {
+          frameDeltas.push(dt);
+          if (frameDeltas.length > 24) frameDeltas.shift();
+          evaluatePacing(now);
+        }
+      }
+      lastRaf = now;
+      rafId = requestAnimationFrame(pacingTick);
+    }
+
+    function bumpPacing(durationMs = 750) {
+      if (document.hidden) return;
+      pacingUntil = Math.max(pacingUntil, performance.now() + durationMs);
+      if (!rafId) {
+        lastRaf = 0;
+        rafId = requestAnimationFrame(pacingTick);
+      }
+    }
+
+    // --- Visibility handling ---
+    const onVisibilityChange = () => {
+      const now = performance.now();
+      if (document.hidden) {
+        if (visibleSince !== null) {
+          visibleMs += now - visibleSince;
+          visibleSince = null;
+        }
+        stopPacing();
+      } else {
+        visibleSince = now;
+        lastLifecycleAt = now;
+        lastRaf = 0;
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    // --- Scroll kinematics & fling deferral ---
+    const phoneQuery =
+      typeof matchMedia === 'function' ? matchMedia('(pointer:coarse)') : { matches: false };
+    let initialized = false;
+    let lastScrollY = 0;
+    let lastScrollAt = 0;
+    let highWater = 0;
+    let backwards = false;
+    let speedVps = 0;
+    let forwardTravel = 0;
+    let backwardTravel = 0;
+    let flingCount = 0;
+    let isFlinging = false;
+    let flingTimer = 0;
+
+    function clearFlingTimer() {
+      if (flingTimer) {
+        clearTimeout(flingTimer);
+        flingTimer = 0;
+      }
+    }
+
+    function updateKinematics(scrollY, h) {
+      const now = performance.now();
+      if (!initialized) {
+        initialized = true;
+        lastScrollY = scrollY;
+        highWater = scrollY;
+        lastScrollAt = now;
+        return;
+      }
+      const dy = (scrollY - lastScrollY) / Math.max(1, h);
+      if (Math.abs(dy) > 0.001) {
+        const dtSec = Math.max(0.008, (now - lastScrollAt) / 1000);
+        if (Math.abs(dy) >= 2.2) {
+          // Hash navigation / menu jump / chapter scrollIntoView: settle immediately.
+          clearFlingTimer();
+          speedVps = 0;
+          flingCount = 0;
+          isFlinging = false;
+          forwardTravel = 0;
+          backwardTravel = 0;
+          highWater = scrollY;
+          backwards = false;
+        } else {
+          if (backwards ? scrollY < highWater : scrollY > highWater) {
+            highWater = scrollY;
+          } else if (Math.abs(scrollY - highWater) > h * 0.045) {
+            backwards = !backwards;
+            highWater = scrollY;
+            if (backwards) forwardTravel = 0;
+            else backwardTravel = 0;
+          }
+          if (dy > 0) forwardTravel += dy;
+          else backwardTravel += -dy;
+
+          const instVps = Math.min(20, Math.abs(dy) / dtSec);
+          if (dtSec > 0.35) {
+            speedVps = instVps * 0.5;
+            flingCount = 0;
+            isFlinging = false;
+          } else {
+            speedVps = speedVps * 0.65 + instVps * 0.35;
+            if (instVps > 7.5 && dtSec < 0.12) flingCount++;
+            else flingCount = 0;
+            isFlinging = flingCount >= 4 && speedVps > 7.5;
+          }
+          if (isFlinging) {
+            clearFlingTimer();
+            flingTimer = setTimeout(() => {
+              flingTimer = 0;
+              isFlinging = false;
+              flingCount = 0;
+              speedVps *= 0.3;
+              onChange();
+            }, 140);
+          }
+          bumpPacing(750);
+        }
+        lastScrollY = scrollY;
+        lastScrollAt = now;
+      } else if (now - lastScrollAt > 400) {
+        speedVps = 0;
+        flingCount = 0;
+        if (isFlinging) {
+          isFlinging = false;
+          clearFlingTimer();
+        }
+      }
+    }
+
+    function estimatedReadySec(entry) {
+      const m = meta.get(entry);
+      const ms = m?.everLoaded
+        ? (m.warmReadyMs ?? warmReadyEmaMs ?? (isBundled ? 650 : 500))
+        : (m?.lastReadyMs ?? readyEmaMs ?? (isBundled ? 900 : 1050));
+      return clamp(ms / 1000, 0.35, 2.8);
+    }
+
+    // --- Lifecycle callbacks from parent ---
+    function onMount(entry) {
+      const m = info(entry);
+      m.mountAt = visibleNow();
+      m.loadAt = null;
+      m.readyAt = null;
+      lastLifecycleAt = performance.now();
+    }
+
+    function onLoad(entry) {
+      const m = info(entry);
+      if (m.mountAt === null) return;
+      const nowV = visibleNow();
+      m.loadAt = nowV;
+      const loadMs = Math.max(0, nowV - m.mountAt);
+      if (!isBundled && !m.everLoaded) {
+        loadEmaMs = ema(loadEmaMs, loadMs, 0.35);
+      }
+    }
+
+    function onReady(entry) {
+      const m = info(entry);
+      const nowV = visibleNow();
+      m.readyAt = nowV;
+      if (m.mountAt !== null) {
+        const readyMs = Math.max(0, nowV - m.mountAt);
+        m.lastReadyMs = readyMs;
+        if (!m.everLoaded) {
+          m.coldReadyMs = readyMs;
+          readyEmaMs = ema(readyEmaMs, readyMs, 0.35);
+          if (!isBundled) coldSamples++;
+        } else {
+          m.warmReadyMs = readyMs;
+          warmReadyEmaMs = ema(warmReadyEmaMs, readyMs, 0.4);
+        }
+      }
+      m.everLoaded = true;
+      lastLifecycleAt = performance.now();
+      // Brief passive post-ready pacing window (stops automatically; zero idle rAF).
+      if (entry.active && !document.hidden) {
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(() => {
+          settleTimer = 0;
+          if (!document.hidden && entry.active && entry.ready) bumpPacing(650);
+        }, 320);
+      }
+    }
+
+    function onFail(entry) {
+      const m = info(entry);
+      m.mountAt = null;
+      contextFailures++;
+      lastLifecycleAt = performance.now();
+      if (contextFailures >= 2) setTier('light', true);
+    }
+
+    function onUnmount(entry) {
+      const m = info(entry);
+      m.mountAt = null;
+      m.loadAt = null;
+      lastLifecycleAt = performance.now();
+    }
+
+    // --- Frame lifecycle & adaptive preload planner ---
+    function plan({ states, rects, h, activeEntry, labIndex = -1, scrollY }) {
+      updateKinematics(scrollY, h);
+      const now = performance.now();
+      const conn = connection();
+      const coarse = phoneQuery.matches;
+      const activeIdx = activeEntry ? states.findIndex((s) => s.entry === activeEntry) : -1;
+
+      for (let i = 0; i < states.length; i++) {
+        const s = states[i];
+        if (labIndex >= 0 && i === labIndex + 1) {
+          s.inRange = false;
+          s.canMount = false;
+          continue;
+        }
+        const entry = s.entry;
+        const rect = s.rect;
+
+        if (s.active || s.visible) {
+          s.inRange = true;
+          s.canMount = true;
+          continue;
+        }
+
+        const prevRect = i > 0 ? rects[i - 1] : null;
+        const nextIdx = labIndex >= 0 && i === labIndex ? labIndex + 2 : i + 1;
+        const nextRect = nextIdx < rects.length ? rects[nextIdx] : null;
+        const prev2 = i >= 2 ? entries[i - 2] : null;
+
+        const retained = prev2?.id === 'carry' ? 1.55 : 0.85;
+        const behindRetain = entry.id === 'carry' ? 1.55 : 0.85;
+        const maxAhead = coarse && (saveData || speedVps < 1.3)
+          ? 2.1
+          : i === 1 && entry.id === 'quad' && isBundled
+            ? rects[0].height / h + 0.01
+            : prevRect
+              ? Math.min(4.6, prevRect.height / h - retained - 0.05)
+              : 2;
+        const maxBehind = nextRect
+          ? Math.max(.85, Math.min(entry.match ? 4.6 : 3.6, nextRect.height / h - reverseLead(entry) - 0.05))
+          : 0.85;
+        const revTop = reverseLead(prev2);
+
+        const geoInRange = backwards
+          ? rect.top <= h * revTop && rect.bottom >= -h * maxBehind
+          : rect.top <= h * maxAhead && rect.bottom >= -h * behindRetain;
+
+        if (!geoInRange) {
+          s.inRange = false;
+          s.canMount = false;
+          continue;
+        }
+
+        // Cancel in-flight unready offscreen preloads moving away from the viewport.
+        if (entry.frame && !entry.ready) {
+          const movingAway = backwards ? rect.top >= h : rect.bottom <= 0;
+          if (movingAway) {
+            s.inRange = false;
+            s.canMount = false;
+            continue;
+          }
+        }
+
+        // Retain already-mounted frames inside the 2-frame retention envelope.
+        if (entry.frame) {
+          s.inRange = true;
+          s.canMount = true;
+          continue;
+        }
+
+        // Not yet mounted and offscreen: apply adaptive preload restraint.
+        const visited = Boolean(meta.get(entry)?.everLoaded);
+        const isAhead = activeIdx >= 0 ? i > activeIdx : rect.top > 0;
+        const isBehind = activeIdx >= 0 ? i < activeIdx : rect.bottom <= h;
+
+        if (!backwards) {
+          if (isBehind) {
+            // Never speculatively download an unmounted previous scene after a hash jump
+            // unless it overlaps the viewport boundary.
+            const keep = rect.bottom > 0.01 * h;
+            s.inRange = keep;
+            s.canMount = keep;
+            continue;
+          }
+          if (isAhead) {
+            const dist = rect.top / h;
+            const floor = minAhead(entry.id);
+            let preloadAhead = floor;
+
+            if (isBundled) {
+              preloadAhead = maxAhead;
+            } else if (dist <= floor) {
+              preloadAhead = floor;
+            } else if (saveData) {
+              preloadAhead = floor;
+            } else {
+              const recentlyMoving = now - lastScrollAt < 1800;
+              const committed = forwardTravel >= (visited ? 0.20 : 0.32);
+              if (recentlyMoving && committed) {
+                // A cold quad is the slowest scene. Give slow connections
+                // more runway once scrolling starts, within the GPU budget.
+                const leadSec = Math.max(estimatedReadySec(entry) + .35,
+                  entry.id==='quad' && !visited ? 2.6 : conn==='normal' ? .9 : 1.6);
+                const runway = cutOffset(entry.id) + Math.max(speedVps,.85) * leadSec;
+                preloadAhead = Math.min(maxAhead, Math.max(floor, runway));
+              }
+            }
+            const allow = dist <= preloadAhead;
+            s.inRange = allow;
+            s.canMount = allow;
+            continue;
+          }
+        } else {
+          if (isAhead) {
+            const keep = rect.top < 0.99 * h;
+            s.inRange = keep;
+            s.canMount = keep;
+            continue;
+          }
+          if (isBehind) {
+            const behindDist = -rect.bottom / h;
+            const floor = 1.15;
+            let preloadBehind = floor;
+            if (isBundled || visited) {
+              preloadBehind = maxBehind;
+            } else if (saveData) {
+              preloadBehind = floor;
+            } else {
+              const leadSec = estimatedReadySec(entry) + 0.3;
+              const effSpeed = Math.max(speedVps, backwardTravel >= 0.45 ? 1.2 : 0);
+              preloadBehind = Math.min(maxBehind, Math.max(floor, 0.5 + effSpeed * leadSec));
+            }
+            const allow = behindDist <= preloadBehind;
+            s.inRange = allow;
+            s.canMount = allow;
+            continue;
+          }
+        }
+
+        s.inRange = false;
+        s.canMount = false;
+      }
+
+      // --- Enforce strict 2-frame GPU context budget & serialized preloading ---
+      const kept = [];
+      const requiredUnmounted = [];
+      const preloadCandidates = [];
+
+      for (const s of states) {
+        if (!s.inRange) continue;
+        if (s.entry.frame) kept.push(s);
+        else if (s.active || s.visible) requiredUnmounted.push(s);
+        else if (s.canMount) preloadCandidates.push(s);
+      }
+
+      // Evict farthest offscreen frame first if mounting active/visible would exceed 2 frames.
+      while (kept.length + requiredUnmounted.length > 2) {
+        let victimIdx = -1;
+        let victimScore = -1;
+        for (let k = 0; k < kept.length; k++) {
+          const s = kept[k];
+          if (s.active || s.visible) continue;
+          const dist = Math.min(Math.abs(s.rect.top), Math.abs(s.rect.bottom)) / Math.max(1, h);
+          const score = (s.entry.ready ? 0 : 100) + dist;
+          if (score > victimScore) {
+            victimScore = score;
+            victimIdx = k;
+          }
+        }
+        if (victimIdx < 0) break;
+        const [victim] = kept.splice(victimIdx, 1);
+        victim.inRange = false;
+        victim.canMount = false;
+      }
+
+      const slots = Math.max(0, 2 - (kept.length + requiredUnmounted.length));
+      const busyLoads =
+        kept.filter((s) => !s.entry.ready && !s.entry.failed).length + requiredUnmounted.length;
+      const allowOffscreen =
+        !document.hidden &&
+        (!activeEntry || (activeEntry.ready && !activeEntry.failed)) &&
+        (!isFlinging || speedVps < 12) &&
+        busyLoads === 0 &&
+        slots > 0;
+
+      if (!allowOffscreen || preloadCandidates.length === 0) {
+        for (const s of preloadCandidates) {
+          s.inRange = false;
+          s.canMount = false;
+        }
+      } else if (preloadCandidates.length > 1) {
+        // Start at most one offscreen preload at a time (closest to viewport).
+        preloadCandidates.sort((a, b) => {
+          const da = Math.min(Math.abs(a.rect.top), Math.abs(a.rect.bottom));
+          const db = Math.min(Math.abs(b.rect.top), Math.abs(b.rect.bottom));
+          return da - db;
+        });
+        for (let k = 1; k < preloadCandidates.length; k++) {
+          preloadCandidates[k].inRange = false;
+          preloadCandidates[k].canMount = false;
+        }
+      }
+
+      return { backwards, connection: conn, tier: currentTier };
+    }
+
+    function watchMessage(entry) {
+      const conn = connection();
+      if (conn === 'slow' || conn === 'very-slow') {
+        return 'Slow connection — still loading ' + entry.title + '…';
+      }
+      return 'Still loading ' + entry.title + '…';
+    }
+
+    function snapshot() {
+      return {
+        tier: currentTier,
+        connection: connection(),
+        saveData,
+        isBundled,
+        backwards,
+        speedVps: Math.round(speedVps * 100) / 100,
+        loadEmaMs: loadEmaMs === null ? null : Math.round(loadEmaMs),
+        readyEmaMs: readyEmaMs === null ? null : Math.round(readyEmaMs),
+        contextFailures,
+      };
+    }
+
+    function dispose() {
+      stopPacing();
+      clearFlingTimer();
+      clearTimeout(settleTimer);
+      settleTimer = 0;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      net?.removeEventListener?.('change', onNetChange);
+    }
+
+    return {
+      plan,
+      onMount,
+      onLoad,
+      onReady,
+      onFail,
+      onUnmount,
+      tier: () => currentTier,
+      connection,
+      watchMessage,
+      snapshot,
+      dispose,
+    };
+  }
+
+  window.createPortfolioPerformance = createPortfolioPerformance;
+})();
+</script>
 <script type="module">
-const chapters=[["slipstream","Fixed wing",4.6],["quad","Autonomous quad",5.2],["qbikes","QBikes",4],["wheel","Sim racing",3.5],["carry","Melete Foundation",3.4],["anima-room","Anima",3],["ergoflow","Ergoflow",3.2],["huggingbox","huggingbox",4],["tldr","tldr",2.4],["robotics","Cambridge University Robotics",3],["collection","Side projects",4.2],["milestones","Milestones & contact",0]];
+const chapters=[["slipstream","Fixed wing",4.6],["quad","Autonomous quad",5.2],["qbikes","QBikes",4],["wheel","Sim racing",3.5],["carry","Melete Foundation",3.4],["anima-room","Anima",3],["ergoflow","Ergoflow",3.2],["huggingbox","huggingbox",4],["tldr","tldr",2.4],["robotics","Cambridge University Robotics",3],["collection","Side projects",5.45],["milestones","Milestones & contact",0]];
 const $=q=>document.querySelector(q), dialog=$('dialog'), menu=$('#menu'), arc=$('#arc');
 const targetOrigin=window.origin==='null'?'*':window.origin;
 menu.onclick=()=>dialog.showModal();
 $('header button').onclick=()=>dialog.close();
 dialog.onclick=e=>{if(e.clientX<dialog.getBoundingClientRect().left) dialog.close()};
-// Sound is opt-in. A pawl striking the freehub gives way to two paddle detents.
+// The parent owns a single opt-in mix across chapter mounts.
 const sound=$('#sound');
-let audio=null,enabled=false,lastBeat=null;
-sound.disabled=!window.AudioContext;
-sound.onclick=async()=>{
-  audio??=new AudioContext();
-  if(!enabled)await audio.resume();
-  enabled=!enabled;
-  sound.textContent='Mechanical sounds · '+(enabled?'On':'Off');
+let audio,master,score,enabled=false,soundFrame,lastTime,previousY=0,velocity=0,raf=0,stopTimer=0;
+sound.disabled=!window.AudioContext || !window.createPortfolioSound;
+function displaySound(){
   sound.setAttribute('aria-pressed',String(enabled));
-};
-function strike(paddle){
-  const start=audio.currentTime;
-  for(const [hz,decay,level] of (paddle?[[360,.038,.14],[1120,.023,.07],[3100,.012,.04]]:[[2200,.018,.026],[4780,.007,.019],[700,.015,.022]])){
-    const oscillator=audio.createOscillator(),gain=audio.createGain();
-    oscillator.frequency.value=hz;
-    gain.gain.setValueAtTime(0,start);
-    gain.gain.linearRampToValueAtTime(level,start+.0006);
-    gain.gain.exponentialRampToValueAtTime(.00001,start+decay);
-    oscillator.connect(gain).connect(audio.destination);
-    oscillator.start(start);oscillator.stop(start+decay+.001);
-  }
+  sound.title=enabled?'Mute sound':'Turn on sound';
+  sound.setAttribute('aria-label',sound.title);
 }
-function ratchet(entry){
-  const t=entry.id==='qbikes'?entry.exit :entry.id==='wheel'?1+entry.enter:-1;
-  const beat=t>0 && t<1.95 ? t<1? Math.floor(t*12) : t<1.3?12:t<1.7?13:14 : null;
-  if(enabled && !dialog.open && !document.hidden && lastBeat!==null && beat!==null && beat>lastBeat && beat-lastBeat<=3)strike(beat>=12);
-  lastBeat=beat;
+function soundTick(now){
+  if(!enabled || document.hidden || !score)return;
+  const y=scrollY/Math.max(1,innerHeight);
+  const dt=Math.min(.1,Math.max(.001,(now-lastTime)/1000));
+  const dy=y-previousY;
+  velocity=Math.abs(dy)>1?0:velocity+(dy/dt-velocity)*(1-Math.exp(-dt/.09));
+  previousY=y;lastTime=now;
+  if(soundFrame)score.update({...soundFrame,scroll:y,velocity});
+  raf=requestAnimationFrame(soundTick);
+}
+function createScore(){
+  const engine=window.createPortfolioSound(audio,master);
+  if(modelIndex!==null)engine.event('model',modelIndex);
+  return engine;
+}
+function setPlayback(){
+  if(!audio)return;
+  const play=enabled && !document.hidden;
+  clearTimeout(stopTimer);cancelAnimationFrame(raf);
+  if(play){
+    audio.resume().catch(()=>{enabled=false;displaySound();setPlayback()});
+    previousY=scrollY/Math.max(1,innerHeight);lastTime=performance.now();velocity=0;
+    raf=requestAnimationFrame(soundTick);
+  }else{
+    stopTimer=setTimeout(()=>{
+      score?.dispose();score=null;
+      audio.suspend().catch(()=>{});
+    },90);
+  }
+  master.gain.cancelScheduledValues(audio.currentTime);
+  master.gain.setTargetAtTime(play?1:0,audio.currentTime,play ? .035 : .009);
+  for(const e of entries)if(e.id==='slipstream')post(e,{type:'portfolio:listen',enabled:play});
+}
+sound.onclick=()=>{
+  try{
+    if(!audio){
+      audio=new AudioContext();
+      master=audio.createGain();
+      master.gain.value=0;master.connect(audio.destination);
+    }
+    score??=createScore();
+    enabled=!enabled;displaySound();setPlayback();
+  }catch(error){console.warn('Sound unavailable',error);enabled=false;displaySound();sound.disabled=true}
+};
+document.addEventListener('visibilitychange',()=>{
+  if(enabled && !document.hidden && !score)score=createScore();
+  setPlayback();
+});
+addEventListener('pagehide',()=>{enabled=false;displaySound();setPlayback()});
+function cue(name,value){
+  if(enabled && !document.hidden && !dialog.open)score?.event(name,value);
 }
 const milestones=[["IMC Prosperity 4","Our team placed 62nd out of 22,000 in the qualifiers and 13th in the UK."],["Melete Foundation","I received a scholarship and joined the foundation as an intern."],["CUE Demo Day","We placed fifth with Ergoflow, six days after we started building it."],["Palantir Brew and Build","We won the hackathon by running the most profitable simulated coffee shop in Foundry."],["QES Steve Jobs Prize","I won for my pitch and demo of Amphora."]];
 function finish(section){
@@ -190,9 +1386,17 @@ if(lab){
   projects.section.style.pointerEvents='none';
   lab.title+=' and side projects';
 }
+const perf=window.createPortfolioPerformance?.({
+  entries,
+  isBundled:typeof pageHtml==='function',
+  onChange:queueUpdate,
+  onQuality:tier=>{for(const e of entries)if(e.frame)post(e,{type:'portfolio:quality',tier})}
+});
 const overview=$('#overview');
 function readProjects(){
+  enabled=false;displaySound();setPlayback();
   if(!overview.hidden)return;
+  perf?.dispose();
   if(dialog.open)dialog.close();
   for(const entry of entries)if(entry.frame)unmount(entry);
   $('main').remove();
@@ -226,6 +1430,8 @@ function sendCredit(entry){
   if(!entry.doc && window.origin==='null')post(entry,{type:'portfolio:credit',value:entry.credit??1});
 }
 function sync(entry){
+  post(entry,{type:'portfolio:quality',tier:perf?perf.tier():'full'});
+  if(entry.id==='slipstream')post(entry,{type:'portfolio:listen',enabled:enabled&&!document.hidden});
   sendCredit(entry);
   if(entry.work)post(entry,entry.work);
   if(entry.id==='huggingbox' && modelIndex!==null)post(entry,{type:'portfolio:model',index:modelIndex});
@@ -271,7 +1477,7 @@ function watch(entry){
   timer=setTimeout(()=>{
     if(entry.frame!==frame || entry.ready || document.hidden)return;
     retryEntry=entry;
-    recovery.querySelector('span').textContent='Still loading '+entry.title+'…';
+    recovery.querySelector('span').textContent=perf?perf.watchMessage(entry):'Still loading '+entry.title+'…';
     recovery.hidden=false;
   },20000);
 }
@@ -284,6 +1490,7 @@ function failedScene(entry){
   if(entry.failed || !entry.frame)return;
   entry.failed=true;
   entry.ready=false;
+  perf?.onFail(entry);
   if(watching===entry)watch(null);
   if(entry===entries[0] && !entry.everReady && entry.active)return readProjects();
   queueUpdate();
@@ -294,6 +1501,8 @@ function markReady(entry){
   const wasReady=entry.ready;
   entry.failed=false;
   entry.ready=entry.everReady=true;
+  hidePreview(entry);
+  perf?.onReady(entry);
   if(watching===entry)watch(null);
   if(entry.observer){entry.observer.disconnect();entry.observer=null}
   clearTimers(entry);
@@ -309,6 +1518,8 @@ function unmount(entry){
   if(entry.observer){entry.observer.disconnect();entry.observer=null}
   entry.frame?.remove();
   entry.frame=null;entry.doc=null;entry.ready=false;
+  hidePreview(entry);
+  perf?.onUnmount(entry);
   entry.visible=null;entry.credit=null;entry.fading=null;entry.transform='';entry.inert=null;
   if(entry.id!=='milestones'){
     const style=entry.stage.style;
@@ -319,6 +1530,49 @@ function unmount(entry){
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const sceneRoot='./portfolio-scenes/';
+// A small picture can arrive well before a WebGL program links. Preload
+// only nearby covers and let scene assets take priority over distant ones.
+const previewCache=new Map();
+const bundled=typeof pageHtml==='function';
+function hidePreview(entry){
+  entry.preview?.remove();
+  entry.preview=null;
+  entry.stage.classList.remove('waiting');
+}
+function preview(entry,id,show){
+  if(bundled || (entry.ready && show))return;
+  const key=id+(innerWidth<innerHeight?'-tall':'-wide');
+  let img=previewCache.get(key);
+  if(!img){
+    img=new Image();
+    img.className='preview';img.alt='';img.decoding='async';
+    img.fetchPriority=show?'high':'low';
+    img.src=sceneRoot+'previews/'+key+'.webp';
+    previewCache.set(key,img);
+    if(previewCache.size>5)previewCache.delete(previewCache.keys().next().value);
+  }
+  if(show && !entry.ready && img!==entry.preview){
+    hidePreview(entry);
+    entry.preview=img;
+    entry.stage.append(img);
+    if(id!=='milestones')entry.stage.classList.add('waiting');
+  }
+}
+function preparePictures(states){
+  if(bundled)return;
+  for(const s of states){
+    if(!s.active)continue;
+    const owner=s.entry===projects?lab:s.entry;
+    preview(owner,s.entry.id,true);
+    if(!navigator.connection?.saveData && (scrollY>0 || s.entry.id!==entries[0].id)){
+      const i=entries.indexOf(s.entry),step=backwards?-1:1;
+      for(const offset of [1,2]){
+        const next=entries[i+offset*step];
+        if(next)preview(next,next.id,false);
+      }
+    }
+  }
+}
 function mount(entry){
   const frame=document.createElement('iframe');
   frame.title=entry.title;
@@ -336,9 +1590,11 @@ function mount(entry){
     if(entry.frame===frame)failedScene(entry);
   }
   entry.failed=false;
+  perf?.onMount(entry);
 
   frame.onload=()=>{
     if(entry.frame!==frame)return;
+    perf?.onLoad(entry);
     const doc=window.origin==='null' && location.protocol!=='file:' ? null : frame.contentDocument;
     entry.doc=doc;
     if(doc){
@@ -369,11 +1625,15 @@ function mount(entry){
       onReady.observe(doc.documentElement,{attributes:true,attributeFilter:['class']});
     }
     sync(entry);
-    for(const delay of [200,800,2000]){
+    for(const delay of [200,800,2000,5000]){
       entry.timers.push(setTimeout(()=>{if(entry.frame===frame && !entry.ready)sync(entry)},delay));
     }
   };
   entry.stage.append(frame);
+  // The opening has a first-frame animation of its own.
+  if(entry.id==='slipstream')frame.addEventListener('load',()=>{
+    if(entry.frame===frame)hidePreview(entry);
+  },{once:true});
 }
 const smooth=(a,b,x)=>{
   const t=Math.min(1,Math.max(0,(x-a)/(b-a)));
@@ -498,7 +1758,7 @@ function update(){
     const ahead=phone.matches ? 2.1 : i===1 && entry.id==='quad' ? rects[0].height/h+.01 :
       i>0 ? Math.min(4.6,rects[i-1].height/h-retained-.05) : 2;
     const behind=i+1<entries.length
-      ? Math.min(entry.match ? 4.6 : 3.6,rects[i+1].height/h-reverseLead(entry)-.05) : .85;
+      ? Math.max(.85,Math.min(entry.match ? 4.6 : 3.6,rects[i+1].height/h-reverseLead(entry)-.05)) : .85;
     const inRange=backwards ? (rect.top<=h*reverseLead(entries[i-2]) && rect.bottom>=-h*behind)
                             : (rect.top<=h*ahead && rect.bottom>=-h*(entry.id==='carry'?1.55:.85));
     let visible=false;
@@ -513,7 +1773,7 @@ function update(){
         if(next && next.id!=='milestones'){
           const nextIncoming=1-rects[i+1].top/h;
           const coverEnd=(entry.id==='qbikes'&&!isReduced ? .76 : .5)+LEAD;
-          covered=(Boolean(next.frame && next.ready) && nextIncoming>=coverEnd) || rect.bottom<=-h;
+          covered=((!entry.frame || next.ready) && nextIncoming>=coverEnd) || rect.bottom<=-h;
         }else{
           covered=rect.bottom<=(isReduced ? -LEAD : .5-LEAD)*h;
         }
@@ -524,6 +1784,10 @@ function update(){
     let exit=entry.hasExit&&!isReduced ? Math.max(0,Math.min(1,2-2*rect.bottom/h)) : 0;
     if(!isReduced && entry.id==='wheel')enter=Math.max(0,Math.min(1,(1-rect.top/h-.13)/.87));
     if(!isReduced && entry.id==='qbikes')exit=Math.max(0,Math.min(1,(1-rect.bottom/h)/.76));
+    // Native hash navigation rounds to whole CSS pixels. A fractional
+    // remainder must not leave controls disabled in the arrival state.
+    if(rect.top<=1)enter=1;
+    if(rect.bottom>=h-1)exit=0;
     states[i]={entry,rect,active,progress,inRange,visible,enter,exit};
   }
   for(const s of states){
@@ -533,6 +1797,7 @@ function update(){
       entry.link.toggleAttribute('aria-current',active);
     }
     if(active){
+      soundFrame={id:entry.id,progress,enter:s.enter,exit:s.exit};
       const closing=entry.id==='milestones';
       if(closing!==lastClosing){lastClosing=closing;menu.classList.toggle('closing',closing)}
       const offset=100*(1-progress);
@@ -540,6 +1805,7 @@ function update(){
       if(entry.id!==lastActiveId){lastActiveId=entry.id;menu.setAttribute('aria-label',entry.title+' · Project index')}
     }
   }
+  preparePictures(states);
   if(lab){
     const a=states[labIndex],b=states[labIndex+1];
     a.active ||= b.active;
@@ -556,6 +1822,7 @@ function update(){
     b.inRange=false;
     if(activeEntry===projects)activeEntry=lab;
   }
+  if(perf)backwards=perf.plan({states,rects,h,activeEntry,labIndex,isReduced,scrollY}).backwards;
   for(const {entry,inRange} of states){
     if(!inRange){entry.retried=false;if(entry.frame)unmount(entry);}
   }
@@ -570,9 +1837,9 @@ function update(){
 
       const moving=enter!==entry.enter || exit!==entry.exit;
       entry.enter=enter;entry.exit=exit;
-      if(active)ratchet(entry);
+
       if(!entry.frame){
-        if(pass===2 && !canPreload)continue;
+        if(pass===2 && (!canPreload || s.canMount===false))continue;
         entry.progress=progress;
         entry.visible=visible;
         mount(entry);
@@ -591,6 +1858,12 @@ function update(){
 // Keep a direct manipulation (e.g. rolling the tldr lens) and native scrolling in step.
 addEventListener('message',({origin,source,data})=>{
   if(origin!==window.origin || !source)return;
+  if(data?.type==='portfolio:cue'){
+    const owner={bank:'slipstream',shift:'wheel',reader:'tldr',unlock:'qbikes',model:'huggingbox'}[data.name];
+    if(owner===lastActiveId && Number.isFinite(data.value) &&
+       entries.find(e=>e.id===owner)?.frame?.contentWindow===source)cue(data.name,data.value);
+    return;
+  }
   if(data?.type==='portfolio:failed'){
     const entry=entries.find(e=>e.frame?.contentWindow===source);
     if(entry)failedScene(entry);
@@ -605,6 +1878,7 @@ addEventListener('message',({origin,source,data})=>{
   if(data?.type==='portfolio:model'){
     if(!source || source!==entries.find(e=>e.id==='ergoflow')?.frame?.contentWindow ||
        !Number.isInteger(data.index) || data.index<0 || data.index>2 || data.index===modelIndex)return;
+    score?.event('model',data.index);
     modelIndex=data.index;
     const pc=entries.find(e=>e.id==='huggingbox');
     if(pc)post(pc,{type:'portfolio:model',index:modelIndex});
@@ -626,6 +1900,7 @@ addEventListener('message',({origin,source,data})=>{
   if(data?.type!=='portfolio:seek' || !Number.isFinite(data.progress))return;
   const entry=entries.find(e=>e.frame && !e.frame.inert && e.frame.contentWindow===source);
   if(!entry || dialog.open)return;
+  if(entry===lab && lastActiveId==='collection' && Number.isInteger(data.piece))cue('pick',data.piece);
   const {top,height}=(entry===lab ? projects : entry).section.getBoundingClientRect();
   const fraction=Math.min(1,Math.max(0,data.progress));
   scrollTo({top:scrollY+top+fraction*Math.max(0,height-innerHeight),behavior:'instant'});
