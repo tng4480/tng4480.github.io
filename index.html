@@ -1460,6 +1460,9 @@ function readProjects(){
   perf?.dispose();
   if(dialog.open)dialog.close();
   for(const entry of entries)if(entry.frame)unmount(entry);
+  // Keep the same opt-in at the end if a phone leaves the 3D tour.
+  const fly=$('#fly');
+  if(fly)overview.querySelector('a[href="#overview"]').before(fly);
   $('main').remove();
   overview.hidden=false;
   $('#retry').hidden=false;
