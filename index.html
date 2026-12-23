@@ -675,6 +675,7 @@ window.createPortfolioSound = function createPortfolioSound(ctx, outputNode) {
 
     let loadEmaMs = null;
     let readyEmaMs = null;
+    let coldHighMs = null;
     let warmReadyEmaMs = null;
     let coldSamples = 0;
     let contextFailures = 0;
@@ -902,14 +903,17 @@ window.createPortfolioSound = function createPortfolioSound(ctx, outputNode) {
 
           const instVps = Math.min(20, Math.abs(dy) / dtSec);
           if (dtSec > 0.35) {
-            speedVps = instVps * 0.5;
+            // Respond immediately to a fresh fast gesture instead of halving speed.
+            speedVps = instVps >= 1.2 ? Math.min(instVps, 12) : instVps * 0.6;
             flingCount = 0;
             isFlinging = false;
           } else {
-            speedVps = speedVps * 0.65 + instVps * 0.35;
-            if (instVps > 7.5 && dtSec < 0.12) flingCount++;
+            // Asymmetric EMA: fast attack on acceleration, smoother decay while coasting.
+            const alpha = instVps > speedVps ? 0.55 : 0.25;
+            speedVps = speedVps * (1 - alpha) + instVps * alpha;
+            if (instVps >= 14 && dtSec < 0.12) flingCount++;
             else flingCount = 0;
-            isFlinging = flingCount >= 4 && speedVps > 7.5;
+            isFlinging = flingCount >= 4 && speedVps >= 14;
           }
           if (isFlinging) {
             clearFlingTimer();
@@ -917,9 +921,9 @@ window.createPortfolioSound = function createPortfolioSound(ctx, outputNode) {
               flingTimer = 0;
               isFlinging = false;
               flingCount = 0;
-              speedVps *= 0.3;
+              speedVps *= 0.4;
               onChange();
-            }, 140);
+            }, 90);
           }
           bumpPacing(750);
         }
@@ -937,10 +941,17 @@ window.createPortfolioSound = function createPortfolioSound(ctx, outputNode) {
 
     function estimatedReadySec(entry) {
       const m = meta.get(entry);
-      const ms = m?.everLoaded
-        ? (m.warmReadyMs ?? warmReadyEmaMs ?? (isBundled ? 650 : 500))
-        : (m?.lastReadyMs ?? readyEmaMs ?? (isBundled ? 900 : 1050));
-      return clamp(ms / 1000, 0.35, 2.8);
+      if (m?.everLoaded) {
+        const ms = m.warmReadyMs ?? warmReadyEmaMs ?? (isBundled ? 650 : 500);
+        return clamp(ms / 1000, 0.35, 3.0);
+      }
+      // Track upper-envelope cold start so light chapters do not underestimate heavy ones.
+      const baseMs = readyEmaMs ?? (isBundled ? 900 : 1200);
+      const envMs = coldHighMs !== null ? Math.max(baseMs, coldHighMs * 0.9) : baseMs;
+      const ms = m?.lastReadyMs !== null && m?.lastReadyMs !== undefined
+        ? Math.max(m.lastReadyMs, envMs)
+        : envMs;
+      return clamp(ms / 1000, 0.45, 4.5);
     }
 
     // --- Lifecycle callbacks from parent ---
@@ -973,6 +984,7 @@ window.createPortfolioSound = function createPortfolioSound(ctx, outputNode) {
         if (!m.everLoaded) {
           m.coldReadyMs = readyMs;
           readyEmaMs = ema(readyEmaMs, readyMs, 0.35);
+          coldHighMs = coldHighMs === null ? readyMs : Math.max(readyMs, coldHighMs * 0.88);
           if (!isBundled) coldSamples++;
         } else {
           m.warmReadyMs = readyMs;
@@ -1024,7 +1036,9 @@ window.createPortfolioSound = function createPortfolioSound(ctx, outputNode) {
         const entry = s.entry;
         const rect = s.rect;
 
-        if (s.active || s.visible) {
+        // Active frames always stay mounted; only let `visible` bypass preload restraint
+        // for already-mounted frames or unmounted frames genuinely overlapping the viewport.
+        if (s.active || (s.visible && (entry.frame || (rect.bottom > 0.01 * h && rect.top < 0.99 * h)))) {
           s.inRange = true;
           s.canMount = true;
           continue;
@@ -1035,19 +1049,40 @@ window.createPortfolioSound = function createPortfolioSound(ctx, outputNode) {
         const nextRect = nextIdx < rects.length ? rects[nextIdx] : null;
         const prev2 = i >= 2 ? entries[i - 2] : null;
 
-        const retained = prev2?.id === 'carry' ? 1.55 : 0.85;
-        const behindRetain = entry.id === 'carry' ? 1.55 : 0.85;
-        const maxAhead = coarse && (saveData || speedVps < 1.3)
+        // Release covered offscreen predecessors earlier when scrolling fast so GPU slot #2
+        // opens immediately for the next beat without ever exceeding 2 mounted frames.
+        const forwardRetain = (e) => {
+          const base = e?.id === 'carry' ? 1.55 : 0.85;
+          if (backwards || forwardTravel < 0.35) return base;
+          if (speedVps >= 3.5) return 0.15;
+          if (speedVps >= 2.2) return e?.id === 'carry' ? 0.55 : 0.25;
+          if (speedVps >= 1.8) return e?.id === 'carry' ? 1.05 : 0.45;
+          return base;
+        };
+        const reverseRetain = (e) => {
+          const base = reverseLead(e);
+          if (!backwards || backwardTravel < 0.35) return base;
+          // revTop is measured from viewport top (0..1h is still onscreen); never drop below 0.85.
+          if (speedVps >= 2.0) return Math.min(base, 0.85);
+          return base;
+        };
+
+        const retained = forwardRetain(prev2);
+        const behindRetain = forwardRetain(entry);
+        const maxAhead = coarse && (saveData || speedVps < 1.2)
           ? 2.1
           : i === 1 && entry.id === 'quad' && isBundled
             ? rects[0].height / h + 0.01
             : prevRect
-              ? Math.min(4.6, prevRect.height / h - retained - 0.05)
+              ? Math.max(minAhead(entry.id), prevRect.height / h - retained - 0.05)
               : 2;
+        const revTop = reverseRetain(prev2);
+        const nextIsLast = nextIdx === entries.length - 1;
         const maxBehind = nextRect
-          ? Math.max(.85, Math.min(entry.match ? 4.6 : 3.6, nextRect.height / h - reverseLead(entry) - 0.05))
+          ? nextIsLast
+            ? Math.max(2.0, nextRect.height / h)
+            : Math.max(1.15, nextRect.height / h - reverseRetain(entry) - 0.05)
           : 0.85;
-        const revTop = reverseLead(prev2);
 
         const geoInRange = backwards
           ? rect.top <= h * revTop && rect.bottom >= -h * maxBehind
@@ -1103,13 +1138,16 @@ window.createPortfolioSound = function createPortfolioSound(ctx, outputNode) {
               preloadAhead = floor;
             } else {
               const recentlyMoving = now - lastScrollAt < 1800;
-              const committed = forwardTravel >= (visited ? 0.20 : 0.32);
+              const committed = forwardTravel >= (visited ? 0.18 : 0.25);
               if (recentlyMoving && committed) {
-                // A cold quad is the slowest scene. Give slow connections
-                // more runway once scrolling starts, within the GPU budget.
-                const leadSec = Math.max(estimatedReadySec(entry) + .35,
-                  entry.id==='quad' && !visited ? 2.6 : conn==='normal' ? .9 : 1.6);
-                const runway = cutOffset(entry.id) + Math.max(speedVps,.85) * leadSec;
+                // Look ahead based on actual velocity and observed cold-start time,
+                // bounded by the 2-frame GPU context envelope (maxAhead).
+                const leadSec = Math.max(
+                  estimatedReadySec(entry) + 0.35,
+                  entry.id === 'quad' && !visited ? 2.6 : conn === 'normal' ? 0.95 : 1.75
+                );
+                const effSpeed = Math.max(speedVps, 0.9);
+                const runway = cutOffset(entry.id) + effSpeed * leadSec;
                 preloadAhead = Math.min(maxAhead, Math.max(floor, runway));
               }
             }
@@ -1187,7 +1225,7 @@ window.createPortfolioSound = function createPortfolioSound(ctx, outputNode) {
       const allowOffscreen =
         !document.hidden &&
         (!activeEntry || (activeEntry.ready && !activeEntry.failed)) &&
-        (!isFlinging || speedVps < 12) &&
+        !isFlinging &&
         busyLoads === 0 &&
         slots > 0;
 
@@ -1558,6 +1596,25 @@ function preview(entry,id,show){
     if(id!=='milestones')entry.stage.classList.add('waiting');
   }
 }
+// Warm the HTTP cache without starting another renderer. Wait for actual
+// travel and keep the current picture and the active frame ahead of the hint.
+const warmed=new Set();
+function warmCode(entry){
+  if(!entry || entry.frame || entry.id==='collection' || entry.id==='milestones' ||
+     document.hidden || !perf || navigator.connection?.saveData)return;
+  const {speedVps}=perf.snapshot();
+  if(speedVps<1.5 || speedVps>=14)return;
+  const files=[entry.id+'/src/main.js'];
+  if(entry.id==='quad')files.push('vendor/three.core.min.js','vendor/three.module.min.js');
+  for(const file of files){
+    if(warmed.has(file))continue;
+    warmed.add(file);
+    const hint=document.createElement('link');
+    hint.rel='prefetch';hint.as='script';hint.crossOrigin='anonymous';
+    hint.fetchPriority='low';hint.href=sceneRoot+file;
+    document.head.append(hint);
+  }
+}
 function preparePictures(states){
   if(bundled)return;
   for(const s of states){
@@ -1566,6 +1623,7 @@ function preparePictures(states){
     preview(owner,s.entry.id,true);
     if(!navigator.connection?.saveData && (scrollY>0 || s.entry.id!==entries[0].id)){
       const i=entries.indexOf(s.entry),step=backwards?-1:1;
+      warmCode(entries[i+step]);
       for(const offset of [1,2]){
         const next=entries[i+offset*step];
         if(next)preview(next,next.id,false);
