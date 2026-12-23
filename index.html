@@ -318,6 +318,7 @@ function unmount(entry){
   }
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const sceneRoot='./portfolio-scenes/';
 function mount(entry){
   const frame=document.createElement('iframe');
   frame.title=entry.title;
@@ -326,8 +327,8 @@ function mount(entry){
   }
   /*MOUNT_SRC*/
   frame.src=entry.id==='milestones'
-    ? './slipstream/return.html'+(reduced.matches?'?manual':'')
-    : './'+entry.id+'/index.html';
+    ? sceneRoot+'slipstream/return.html'+(reduced.matches?'?manual':'')
+    : sceneRoot+entry.id+'/index.html';
   /*END_MOUNT_SRC*/
   entry.frame=frame;entry.doc=null;entry.ready=false;entry.credit=null;entry.fading=null;entry.transform='';entry.inert=null;
   // If scripts or assets never arrive, keep the project accessible.

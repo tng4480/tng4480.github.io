@@ -1,0 +1,33 @@
+#milestones{height:auto;isolation:isolate;background:#273840;color:#fffdf6;--gutter:clamp(28px,6vw,122px)}
+#milestones .stage{z-index:-1;pointer-events:none;margin-bottom:-100dvh}
+#milestones iframe{filter:sepia(.23) saturate(1.18)}
+#milestones .stage:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#08141dee,#0b1a24bb 37%,#0b1a240a 74%),linear-gradient(0deg,#0d182180,transparent 50%)}
+.record,.signoff{margin-left:var(--gutter);width:min(47vw,740px)}
+.record{padding:12svh 0 6svh}
+.record h2,.signoff h2{font-weight:450;line-height:.98;letter-spacing:-.058em;margin:0;font-size:clamp(44px,6.2vw,116px)}
+.record dl{margin:8vh 0 0}
+.record dl div{padding:clamp(20px,3.2vh,42px) 0;border-top:1px solid #f6fcff66;display:grid;grid-template-columns:40% 1fr;gap:4%}
+.record dt{font-size:clamp(20px,1.7vw,34px);letter-spacing:-.03em;font-weight:550}
+.record dd{margin:0;line-height:1.42;font-size:clamp(17px,1.32vw,25px);text-wrap:pretty}
+.signoff{min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.signoff h2{max-width:6em;font-size:clamp(78px,10vw,190px)}
+.signoff div{display:flex;gap:1.4em;margin-top:32px;font-size:clamp(22px,2vw,38px)}
+.signoff a{text-decoration-thickness:1px;text-underline-offset:.26em;padding-block:10px}
+.signoff a:hover{text-decoration-thickness:3px}
+.signoff>a{margin-top:5vh;text-decoration:none;font-size:16px}
+@media(max-width:900px),(orientation:portrait){
+  #milestones{--gutter:6vw}
+  #milestones .stage:after{background:linear-gradient(0deg,#08141df5,#08141d99 32%,transparent 62%)}
+  .record,.signoff{width:auto;margin:0;padding-inline:var(--gutter)}
+  .record{background:linear-gradient(#0c1a23eb 0%,#0c1a23cf 84%,transparent);padding-bottom:18vh}
+  .record dl{margin-top:6vh}
+  .record dl div{grid-template-columns:1fr;gap:8px}
+  .record h2{font-size:12vw}
+  .signoff{justify-content:flex-end;padding-bottom:7svh}
+  .signoff h2{max-width:none;font-size:14vw}
+  .signoff div{margin-top:12px}
+  .signoff>a{margin-top:2vh}
+}
+@media(max-width:900px),(orientation:portrait){
+  .record dd,.record dt{padding-right:26px}
+}
