@@ -1,0 +1,45 @@
+@scope (#projects){
+:scope { --ink: #f4efe4; --size: clamp(17px, 1.32vw, 24px); --edge: clamp(20px, 3.1vw, 56px); color-scheme: dark; background: #262622; }
+* { box-sizing: border-box; margin: 0; }
+:scope { background: #262622; color: var(--ink); font: 400 var(--size)/1.32 "Instrument Sans", "Helvetica Neue", Arial, sans-serif; letter-spacing: -.008em; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+.track { height: 520vh; } /* 4.2 screens of travel */
+.stage { position: fixed; inset: 0; height: 100lvh; touch-action: pan-y; user-select: none; -webkit-user-select: none; opacity: 0; transition: opacity .5s ease; }
+.ready .stage { opacity: 1; }
+.stage canvas { display: block; width: 100%; height: 100%; }
+.stage.over { cursor: pointer; } .stage.turnable { cursor: ew-resize; }
+
+.hero { position: fixed; left: var(--edge); top: calc(var(--edge) * .85 + env(safe-area-inset-top)); max-width: 21em; pointer-events: none; }
+h1 { font: 500 clamp(44px, 5.3vw, 104px)/.98 "Instrument Sans", "Helvetica Neue", Arial, sans-serif; letter-spacing: -.045em; margin: 0 0 .26em -.04em; white-space: nowrap; }
+.hero p { font-size: 1.2em; line-height: 1.24; text-wrap: balance; max-width: 17em; }
+.small, .hero .small { font-size: max(14px, .78em); line-height: 1.38; margin-top: .75em; max-width: 27em; text-wrap: pretty; }
+
+.captions section { position: fixed; left: var(--edge); bottom: calc(var(--edge) + env(safe-area-inset-bottom)); width: min(21.5em, calc(100vw - 2 * var(--edge))); }
+.captions p { text-wrap: pretty; }
+.captions section { opacity: 0; visibility: hidden; }
+h2 { font: 500 1.75em/1.05 "Instrument Sans", "Helvetica Neue", Arial, sans-serif; letter-spacing: -.03em; margin-bottom: .38em; }
+.links { display: flex; gap: 1.3em; margin-top: .7em; }
+a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .24em; padding: .3em 0; margin: -.3em 0; }
+a:hover { text-decoration-thickness: 2px; }
+
+nav { position: fixed; right: var(--edge); bottom: calc(var(--edge) - .35em + env(safe-area-inset-bottom)); display: flex; gap: 1.5em; }
+button { appearance: none; background: none; border: 0; color: inherit; font: inherit; letter-spacing: inherit; padding: .5em 0 .35em; cursor: pointer; box-shadow: inset 0 -1px transparent; white-space: nowrap; }
+button:hover { box-shadow: inset 0 -1px color-mix(in srgb, var(--ink) 55%, transparent); }
+button[aria-pressed="true"] { box-shadow: inset 0 -2px var(--ink); }
+.turn { position: fixed; right: var(--edge); bottom: calc(var(--edge) + 2.6em + env(safe-area-inset-bottom)); font-size: max(14px, .78em); opacity: 0; transition: opacity .3s; pointer-events: none; }
+.turn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.turn.on { opacity: 1; }
+a:focus-visible, button:focus-visible, .turn:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 5px; }
+
+@media (max-aspect-ratio: 4/5) {
+  :scope { --size: clamp(16px, 4.2vw, 26px); --edge: clamp(18px, 5.2vw, 48px); }
+  h1 { font-size: clamp(42px, 12.6vw, 100px); }
+  .hero { right: var(--edge); max-width: none; } .hero p { max-width: 19em; font-size: 1.12em; }
+  .captions section { bottom: calc(var(--edge) + 3.3em + env(safe-area-inset-bottom)); width: auto; right: var(--edge); }
+  .captions p { max-width: 25em; }
+  nav { left: var(--edge); gap: 0; justify-content: space-between; } nav button { font-size: max(14px, .9em); padding: .8em 0 .5em; }
+  .turn { bottom: calc(var(--edge) + 3.3 * var(--size) + env(safe-area-inset-bottom)); }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 5/4) { :scope { --size: 14px; } h1 { font-size: 34px; } .hero p { font-size: 1.1em; } .small, .hero .small { font-size: 13px; margin-top: .5em; } }
+
+}
+#projects{background:transparent;text-shadow:0 1px 6px #0009} .stage.projects{cursor:default}.stage.projects.turnable{cursor:ew-resize}.stage.projects.over{cursor:pointer}

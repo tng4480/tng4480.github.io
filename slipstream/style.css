@@ -1,0 +1,54 @@
+@font-face { font-family: "Schibsted Grotesk"; src: url(fonts/schibsted-grotesk-latin-wght-normal.woff2) format("woff2"); font-weight: 400 900; font-display: block; }
+:root { --ink: #0d1c27; --paper: #f6f3ec; --edge: clamp(22px, 4.4vw, 76px); }
+* { box-sizing: border-box; margin: 0; }
+html { background: #d5c9b9; -webkit-text-size-adjust: 100%; }
+body { font: 400 17px/1.4 "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif; color: var(--paper); touch-action: pan-y pinch-zoom; overflow-x: hidden; }
+/* First frame rendered by the same camera as the live flight. */
+.first-light,.finder { position:fixed; pointer-events:none; }
+.first-light { inset:0; background:center / cover no-repeat url("assets/opening.jpg"); }
+.finder { z-index:1; color:white; left:55%; top:50%; width:clamp(240px,35vmin,510px); transform:translate(-50%,-50%); filter:drop-shadow(0 1px 2px #15261988); }
+.finder svg { display:block; width:100%; overflow:visible; }
+@media (orientation:portrait) {
+  .first-light { background-image:url("assets/phone.jpg"); }
+  .finder { left:50%; width:55vw; }
+}
+@keyframes acquire { from { filter:blur(5px); transform:scale(1.035) } to { filter:blur(0); transform:scale(1) } }
+@keyframes level { from { transform:rotate(-23deg) } to { transform:rotate(0) } }
+@keyframes frame-plane { from { transform:scale(1.58) } to { transform:scale(1) } }
+@media (prefers-reduced-motion:no-preference) {
+  .first-light { animation:acquire .52s cubic-bezier(.22,.64,.3,1) both; }
+  .bank { animation:level .58s cubic-bezier(.22,.64,.3,1) both; }
+  .sights { animation:frame-plane .48s cubic-bezier(.22,.64,.3,1) both; }
+  .ready .finder { opacity:0; transition:opacity .24s .08s; }
+  .ready .sights { color:#ff712d; transition:color .1s; }
+}
+@media (prefers-reduced-motion:reduce) { .finder { display:none } }
+.ready .first-light,.still .first-light,.still .finder,.past-opening .finder { display:none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100lvh; display: block; opacity: 0; }
+.ready canvas { opacity: 1; }
+main { position: relative; height: 700lvh; pointer-events: none; }
+a { pointer-events: auto; }
+/* Type is pinned in the haze; main.js fades each line in and out with the scroll, both ways. */
+section { position: fixed; inset: 0; height: 100svh; padding: calc(var(--edge) * .82) var(--edge); opacity: 0; visibility: hidden; color: var(--ink); }
+.open { opacity: 1; visibility: visible; }
+h1, h2, .release p { font-weight: 480; letter-spacing: -.05em; line-height: .95; font-size: clamp(54px, 7.4vw, 136px); margin-left: -.055em; }
+.wing p, .board p { font-size: clamp(27px, 2.75vw, 48px); line-height: 1.1; letter-spacing: -.028em; font-weight: 450; text-wrap: balance; }
+.lead, .hint, nav { font-size: clamp(18px, 1.55vw, 27px); line-height: 1.25; letter-spacing: -.014em; font-weight: 450; }
+.lead, .end nav { margin-top: .75em; }
+.hint { position: absolute; right: var(--edge); top: calc(var(--edge) * .82 + clamp(54px, 7.4vw, 136px) * .95 + .75em); }
+.wing, .board { color: var(--paper); display: flex; align-items: flex-end; }
+.wing p { max-width: 10.5em; } .board p { max-width: 12.2em; }
+.end nav { display: flex; gap: 1.3em; }
+.end a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); padding-block: .5em; margin-block: -.5em; }
+.end a:hover { text-decoration-color: currentColor; } .end a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.note { position: absolute; left: var(--edge); right: var(--edge); text-wrap: balance; bottom: calc(var(--edge) * .82); font-size: 14px; color: var(--paper); text-shadow: 0 0 14px rgb(13 28 39 / .55); }
+@media (max-width: 760px) {
+  h1, h2, .release p { font-size: 15.6vw; }
+  .hint { right: auto; left: var(--edge); top: auto; bottom: calc(var(--edge) + 10px); color: var(--paper); text-shadow: 0 0 14px rgb(13 28 39 / .75); }
+  .wing p, .board p { font-size: 7.6vw; }
+}
+/* no WebGL, or no script: plain page */
+.still main { height: auto; } .still section { position: static; height: auto; opacity: 1 !important; visibility: visible !important; color: var(--ink) !important; padding-block: 48px; } .still .hint, .still .note, .still canvas { display: none; }
+.embedded { overflow: hidden; }
+.embedded .end { display: none; } /* the parent carries on from the quad */
+.release .follow { font-size: clamp(20px, 2vw, 32px); margin: .6em 0 0; letter-spacing: -.02em; }

@@ -1,0 +1,1 @@
+export { mountCollection } from '../../collection/src/main.js';

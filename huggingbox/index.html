@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>huggingbox</title>
+<meta name="description" content="I built a desktop app that finds AI models your computer can run.">
+<meta name="theme-color" content="#b9b8b4">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23b3200f'/%3E%3C/svg%3E">
+<link rel="preload" href="../instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="../vendor/three.module.min.js">
+  <link rel="modulepreload" href="../vendor/three.core.min.js">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="stage"><canvas id="view" role="img" aria-label="The inside of a desktop computer in window light. Nickel heat pipes curve up into a stack of dark fins, beside four memory slots. Red plates, one for each gigabyte of a model, settle on the memory chips. The view then moves into the pixels of a monitor and back out to the app."></canvas></div>
+<main>
+  <header class="line" data-in="-1" data-out=".62">
+    <h1>huggingbox</h1>
+    <p>I built a desktop app that finds AI models your computer can&nbsp;run.</p>
+  </header>
+  <section class="line" id="memory" data-in="1.12" data-out="2.58">
+    <h2>A model has to fit in&nbsp;memory.</h2>
+    <form id="fit">
+      <label class="ram" for="ram"><span>Memory</span><output id="ramOut" for="ram">8 GB</output></label>
+      <input id="ram" type="range" min="1" max="4" step="1" value="1">
+      <fieldset id="models"><legend class="hide">Model</legend></fieldset>
+      <p id="say" aria-live="polite"></p>
+    </form>
+    <p class="note">Illustrative. Each chip and each red plate is 1&nbsp;GB. Sizes are approximate, for 4-bit&nbsp;models.</p>
+  </section>
+  <section class="line" id="end" data-in="3.5" data-out="99">
+    <div><p class="big">You can download one, run it and fine-tune it in the same&nbsp;app.</p>
+    <p>It writes the Python for each model. You can edit the code, then run it on your own&nbsp;computer.</p></div>
+    <p class="foot"><a href="https://github.com/tng4480/huggingbox">See the code on GitHub</a><span class="note">Illustrative screen</span></p>
+  </section>
+</main>
+<div id="page" aria-hidden="true"><p>The passenger</p></div>
+<div class="track" aria-hidden="true"></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

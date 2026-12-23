@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>tldr</title>
+<meta name="description" content="tldr by Tejas Gharat: a browser extension that picks out the key phrases on a page.">
+<meta name="theme-color" content="#e6e9ec">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e6e9ec'/%3E%3Crect y='11' width='32' height='10' fill='%23f5de2a'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="stage"><canvas id="view" aria-hidden="true"></canvas></div>
+<div class="cue" aria-hidden="true">The passenger</div>
+<div class="safe" aria-hidden="true"></div>
+<main>
+  <header class="intro" data-in="-1" data-out=".2">
+    <h1>tldr</h1>
+    <p>I built a browser extension that picks out the key phrases on a page.</p>
+  </header>
+
+  <article class="story" aria-label="The story on the page">
+    <h2>The passenger</h2>
+    <p class="note">A fictional flight</p>
+    <p>I carried my <mark>small plane</mark> out over the <mark>wet grass</mark>, and I looked up at the <mark>grey sky</mark> for longer than I needed to.</p>
+    <p><mark>Full throttle</mark>. It pulled away from me and climbed. At once we were doing this together: I moved, and it followed.</p>
+    <p>Then a <mark>sudden gust</mark> came through. The <mark>left wing</mark> dropped, and before I had decided what to do about it, it was already getting away from my <mark>slow thumbs</mark>.</p>
+    <p>But I had hidden a <mark>tiny computer</mark> in there, between the <mark>receiver</mark> and the <mark>servos</mark>. It had listened to everything I ever asked for, and passed it along without complaining.</p>
+    <p>Now it spoke up. A <mark>quick correction</mark>, a <mark>small shiver</mark>, <mark>steady wings</mark>. It was over so fast that I was still leaning, as if that would help.</p>
+    <p>So I let go. <mark>No</mark> <mark>hands</mark>. It flew on by itself, and I stood there and watched, a <mark>happy passenger</mark> who had never left the <mark>ground</mark>.</p>
+  </article>
+
+  <p class="line" data-at="hint" data-in="-1" data-out=".16"><span class="mouse">Scroll, or drag the lens.</span><span class="touch">Scroll to roll the lens.</span></p>
+  <p class="line" data-at="how" data-in=".26" data-out=".74">Key phrases stay dark. Everything else fades. It all runs on your own&nbsp;computer.</p>
+  <section class="line" data-at="end" data-in=".80" data-out="2">
+    <p>Read all <span data-count="all">157</span> words, or just the <span data-count="key">29</span> tldr picked&nbsp;out.</p>
+    <p class="second">You can also read one word at a time without moving your eyes.</p>
+    <p class="acts"><button id="try" type="button">Try it</button> <a href="https://github.com/tng4480/tldr">tldr on GitHub</a></p>
+  </section>
+  <section class="line" data-at="read" data-in="0" data-out="2" aria-label="One word at a time">
+    <p class="acts"><button id="play" type="button">Pause</button> <button id="back" type="button">Back to the page</button></p>
+    <label for="rate"><span id="rate-out">300 words a minute</span><input id="rate" type="range" min="150" max="600" step="25" value="300"></label>
+  </section>
+  <label class="roll" for="roll">Roll the lens<input id="roll" type="range" min="0" max="100" value="0"></label>
+</main>
+<div class="track" aria-hidden="true"></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

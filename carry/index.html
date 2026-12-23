@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Melete · Tejas Gharat</title>
+<meta name="description" content="Tejas Gharat. I build hardware and software.">
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23110f0e'/%3E%3Crect y='13' width='32' height='6' fill='%23f0e7d6'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/barlow-condensed-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="../vendor/three.module.min.js">
+  <link rel="modulepreload" href="../vendor/three.core.min.js">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="stage">
+  <canvas id="view" role="img" aria-label="Macro view of a mechanical meter. Five black number drums and one red one are turning from 09999 to 10000, and have stopped halfway between digits."></canvas>
+  <div class="inferred" aria-hidden="true"></div>
+  <div class="arrive" aria-hidden="true"><span>9</span><span>9</span></div>
+</div>
+
+<main>
+  <header class="line" data-in="-1" data-out="3.05" data-at="open">
+    <h1>Melete Foundation</h1>
+    <p>I built cameras to read energy meters remotely.</p>
+  </header>
+  <section class="line" data-in="3.05" data-out="4.65" data-at="ask">
+    <h2>Is that a nine or a zero?</h2>
+    <label class="drag" for="light">Drag to move the glare</label>
+    <input id="light" type="range" min="-100" max="100" value="0" aria-label="Move the glare">
+  </section>
+  <section class="line" data-in="4.65" data-out="6.2" data-at="camera">
+    <p>Glare fooled the text recognition, too. So I looked at the photos on either side.</p>
+  </section>
+  <section class="line" data-in="6.2" data-out="7.75" data-at="rows">
+    <p>The meter went from 9,998 to 10,000. At a steady rate, what fits in between?</p>
+  </section>
+  <section class="line" data-in="7.75" data-out="9.35" data-at="rows">
+    <p>9,999. I used the Viterbi algorithm to find the most likely sequence of readings.</p>
+  </section>
+  <p class="line note" data-in="6.2" data-out="9.35" data-at="note">Illustrative readings</p>
+  <footer class="line" data-in="9.35" data-out="99" data-at="end">
+    <p>At Melete, we found about £3 million in potential savings from oversized boilers.</p>
+  </footer>
+</main>
+<div class="track" aria-hidden="true"></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

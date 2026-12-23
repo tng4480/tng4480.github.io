@@ -1,0 +1,45 @@
+@font-face { font-family: "Instrument Sans"; src: url("../instrument-sans.woff2") format("woff2"); font-weight: 400 700; font-stretch: 75% 100%; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url("fonts/barlow-condensed-500.woff2") format("woff2"); font-weight: 500; font-display: block; }
+:root { --ink: #f3eee3; --size: clamp(21px, 1.95vw, 34px); --edge: clamp(20px, 3.1vw, 56px); color-scheme: dark; background: #07090d; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #07090d; color: var(--ink); font: 450 var(--size)/1.2 "Instrument Sans", "Helvetica Neue", Arial, sans-serif; letter-spacing: -.012em; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+.track { height: 430vh; height: 430svh; }
+.stage { position: fixed; inset: 0; height: 100lvh; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; opacity: 0; transition: opacity .5s ease; overflow: hidden; }
+.stage.held { cursor: grabbing; }
+.ready .stage { opacity: 1; }
+.stage canvas { display: block; width: 100%; height: 100%; }
+
+/* The speed, once it has filled the display. The next chapter opens on this exact frame. */
+.take { position: fixed; inset: 0; z-index: 3; background: #101010; color: #fffaf0; opacity: 0; visibility: hidden; pointer-events: none; overflow: hidden; }
+.take b { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 500 min(56vh, 76vw)/1 "Barlow Condensed", sans-serif; letter-spacing: 0; white-space: nowrap; }
+
+.line { position: fixed; z-index: 2; left: var(--edge); bottom: calc(var(--edge) + env(safe-area-inset-bottom)); max-width: 19em; pointer-events: none; text-wrap: balance; }
+.line.top { bottom: auto; top: calc(var(--edge) + env(safe-area-inset-top)); max-width: 17em; }
+.js .line:not([data-in="-1"]), .ruler, .tag { opacity: 0; visibility: hidden; }
+h1 { font-size: .68em; font-weight: 600; margin-bottom: .5em; letter-spacing: 0; }
+.line.hint { font-size: max(15px, .62em); letter-spacing: 0; }
+.line.ms { bottom: calc(var(--edge) + 2.6em + env(safe-area-inset-bottom)); }
+
+/* one millisecond, end to end, with a mark every tenth */
+.ruler { position: fixed; z-index: 2; left: var(--edge); bottom: calc(var(--edge) + env(safe-area-inset-bottom)); width: min(19em, 100vw - 2 * var(--edge)); height: 1.75em; pointer-events: none; font-size: max(15px, .62em); letter-spacing: 0; font-variant-numeric: tabular-nums;
+  background: repeating-linear-gradient(90deg, #f3eee399 0 1px, transparent 1px 10%) 0 0 / calc(100% - 1px) 6px no-repeat, linear-gradient(#f3eee399, #f3eee399) 100% 0 / 1px 6px no-repeat; }
+.ruler i { position: absolute; left: 0; top: 0; width: 100%; height: 2px; background: var(--ink); transform: scaleX(0); transform-origin: 0 0; }
+.ruler span { position: absolute; bottom: 0; line-height: 1; } .ruler span:last-child { right: 0; }
+.tag { position: absolute; left: 0; top: 0; width: 0; height: 0; font-size: max(14px, .60em); letter-spacing: 0; white-space: nowrap; line-height: 1; pointer-events: none; text-shadow: 0 0 10px #000, 0 0 3px #000; }
+.tag { display: flex; justify-content: center; align-items: flex-end; padding-bottom: 0; } .tag::first-line { line-height: 1; }
+
+#steer { position: fixed; left: 50%; bottom: 40%; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+main:has(#steer:focus-visible) .hint { outline: 2px solid var(--ink); outline-offset: 6px; }
+.framed, .framed body { overflow: hidden; height: 100%; } .framed .track { display: none; }
+
+@media (max-aspect-ratio: 4/5) {
+  :root { --size: clamp(21px, 5.9vw, 30px); }
+  .line, .line.top { max-width: calc(100vw - 2 * var(--edge)); }
+}
+@media (max-height: 520px) { :root { --size: 18px; --edge: 14px; } }
+
+/* No WebGL or no script: a photograph of the page, and the words. */
+.still .stage, html:not(.js) .stage { opacity: 1; position: relative; height: 66vh; background: url("media/plate.jpg") 60% 50% / cover; }
+.still .take, html:not(.js) .take { display: none; }
+.still .stage > *, .still .track, .still .ruler, .still .hint, .still #steer, html:not(.js) :is(.stage > *, .track, .ruler, .hint, #steer) { display: none; }
+.still .line, .still .line.top, html:not(.js) .line, html:not(.js) .line.top { position: static; opacity: 1 !important; visibility: visible !important; padding: .7em var(--edge); max-width: 26em; }

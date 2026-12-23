@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Anima</title>
+<meta name="description" content="Anima: a clinical scribe that turns a conversation into a draft note for a doctor to review.">
+<meta name="theme-color" content="#b9b3a4">
+<link rel="icon" href="data:,">
+<link rel="preload" href="../instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="../vendor/three.module.min.js">
+  <link rel="modulepreload" href="../vendor/three.core.min.js">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js'); if (self !== top) document.documentElement.classList.add('framed');</script>
+</head>
+<body>
+<main>
+  <div class="stage">
+    <canvas role="img" aria-label="A sunlit, empty consulting room. A steel microphone stands on an oak table between two chairs."></canvas>
+    <header class="open">
+      <h1>Anima</h1>
+      <p>I rebuilt a clinical scribe that turns a conversation into a draft note for a doctor to&nbsp;review.</p>
+    </header>
+
+    <section class="talk" aria-label="Illustrative conversation">
+      <p class="say doctor" data-in=".125"><b>Doctor</b><span>So, what’s been going on with the knee?</span></p>
+      <p class="say patient" data-in=".175"><b>Patient</b><span>It’s <i data-k="knee">my right knee</i>. It started about <i data-k="weeks">three weeks ago</i>, um, just after I <i data-k="house">moved house</i>. It’s <i data-k="stairs">worse on the stairs</i>.</span></p>
+      <p class="say doctor" data-in=".25"><b>Doctor</b><span>Any <i data-k="swelling">swelling</i>? Has it <i data-k="giving">given way</i> at all?</span></p>
+      <p class="say patient" data-in=".295"><b>Patient</b><span><i data-k="no">No</i>, nothing like that. I’ve <i data-k="cycling">stopped cycling</i>, though.</span></p>
+      <p class="say doctor" data-in=".35"><b>Doctor</b><span>Okay. Let’s look at it <i data-k="review">again in two weeks</i>.</span></p>
+    </section>
+
+    <article class="note" aria-label="Illustrative draft note">
+      <p class="top"><span>Draft note</span><span>For review</span></p>
+      <h2><button data-k="knee">Right knee</button> <span>pain</span></h2>
+      <h3>History</h3>
+      <p><span>Started</span> <button data-k="weeks">three weeks ago</button><span>, after</span> <button data-k="house">moving house</button><span>.</span></p>
+      <p><button data-k="stairs">Worse on the stairs</button><span>.</span></p>
+      <p><button data-k="no">No</button> <button data-k="swelling">swelling</button><span>, no</span> <button data-k="giving">giving way</button><span>.</span></p>
+      <p><span>Has</span> <button data-k="cycling">stopped cycling</button><span>.</span></p>
+      <h3>Plan</h3>
+      <p><span>Review</span> <button data-k="review">again in two weeks</button><span>.</span></p>
+      <div class="codes late">
+        <h3>Suggested code</h3>
+        <p class="code"><span>Knee pain</span><span>SNOMED CT 30989003</span></p>
+        <p class="verdict"><button data-v="yes">Accept</button><button data-v="no">Dismiss</button><output></output><button data-v="" hidden>Undo</button></p>
+      </div>
+    </article>
+
+    <div class="aside">
+      <p class="credit">I worked on the transcription, the writing and the clinical codes it&nbsp;suggests.</p>
+      <div class="source" aria-live="polite"></div>
+      <p class="hint">Choose a phrase to see the words behind&nbsp;it.</p>
+    </div>
+    <div class="flight" aria-hidden="true"></div>
+    <p class="label">Illustrative example</p>
+  </div>
+</main>
+<noscript><style>.stage{position:static!important;height:auto!important}main{height:auto!important}canvas,.hint{display:none!important}</style></noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

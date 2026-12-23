@@ -1,0 +1,47 @@
+@font-face { font-family: "Barlow Condensed"; src: url("fonts/barlow-condensed-500.woff2") format("woff2"); font-weight: 500; font-display: block; }
+@font-face { font-family: "Instrument Sans"; src: url("../instrument-sans.woff2") format("woff2"); font-weight: 400 700; font-stretch: 75% 100%; font-display: swap; }
+
+:root { --ink: #efe6d5; --size: clamp(21px, 1.95vw, 34px); --edge: clamp(20px, 3.1vw, 56px); color-scheme: dark; background: #050505; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #050505; color: var(--ink); font: 400 var(--size)/1.18 "Instrument Sans", "Helvetica Neue", Arial, sans-serif; letter-spacing: -.012em; -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; overflow-x: hidden; }
+h1, h2 { font: inherit; letter-spacing: inherit; }
+.track { height: 440vh; }
+
+.stage { position: fixed; inset: 0; height: 100lvh; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; opacity: 0; transition: opacity .9s ease; }
+.ready .stage { opacity: 1; }
+.stage canvas { display: block; width: 100%; height: 100%; }
+
+.inferred { position: absolute; left: 0; right: 0; overflow: hidden; pointer-events: none; font-family: "Barlow Condensed"; font-weight: 500; line-height: 1; letter-spacing: 0; color: #fffaf0; }
+.inferred span { position: absolute; left: 0; top: 0; width: 0; display: flex; justify-content: center; will-change: transform, opacity; }
+
+/* the figures handed over by the chapter before: exactly its type, until they are seated on the drums */
+.arrive { position: absolute; left: 50%; top: 50%; visibility: hidden; pointer-events: none; font: 500 min(56vh, 76vw)/1 "Barlow Condensed"; letter-spacing: 0; color: #fffaf0; }
+.arrive span { position: absolute; left: 0; top: 0; will-change: transform; }
+
+.line { position: fixed; z-index: 2; left: var(--edge); bottom: calc(var(--edge) + env(safe-area-inset-bottom)); max-width: 21em; pointer-events: none; text-wrap: balance; }
+.js .line { opacity: 0; visibility: hidden; will-change: opacity, transform; }
+[data-at="open"] h1 { font-size: .68em; font-weight: 600; margin-bottom: .5em; }
+.js .line:not(.note)::before { content: ""; position: absolute; z-index: -1; inset: -3em -4em -3em -3em; background: radial-gradient(ellipse at 30% 60%, #000b 12%, transparent 72%); }
+[data-at="end"] { max-width: 16em; }
+[data-at="ask"] .drag { display: block; opacity: .66; }
+[data-at="rows"] { max-width: 27em; }
+[data-at="camera"] { max-width: 20em; }
+.note { left: auto; right: var(--edge); font-size: max(13px, .52em); letter-spacing: 0; }
+.drag:has(+ #light:focus-visible) { outline: 2px solid var(--ink); outline-offset: 5px; }
+#light { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+@media (max-aspect-ratio: 4/5), (max-width: 700px) {
+  :root { --size: clamp(21px, 5.9vw, 30px); }
+  .line[data-at], .line { max-width: calc(100vw - 2 * var(--edge)); }
+  .note { left: var(--edge); right: auto; bottom: auto; top: calc(59.6lvh + 14px); }
+}
+
+/* No WebGL or no script: the photograph and the words still work. */
+.still .stage { opacity: 1; position: relative; height: 70vh; background: url("media/plate.jpg") 60% 50% / cover; }
+.still .stage > *, .still .track, .still #light, .still .drag { display: none; }
+.still .line { position: static; opacity: 1; visibility: visible; padding: 1.2em var(--edge); max-width: 26em; }
+
+@media (min-aspect-ratio: 4/5) {
+  [data-at="rows"] { font-size: min(1em, 4.3vh); max-width: min(26em, 72vw); }
+}
+@media (max-height: 520px) { :root { --size: 17px; --edge: 12px; } .note { font-size: 11px; } }

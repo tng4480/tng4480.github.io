@@ -1,0 +1,54 @@
+@font-face { font-family: "Instrument Sans"; src: url("../instrument-sans.woff2") format("woff2"); font-weight: 400 700; font-stretch: 75% 100%; font-display: block; }
+:root { --ink: #17191a; --edge: clamp(20px, 4vw, 72px); --note: 456px; background: #b9b3a4; -webkit-text-size-adjust: 100%; }
+* { box-sizing: border-box; margin: 0; }
+body { font: 400 18px/1.3 "Instrument Sans", "Helvetica Neue", Arial, sans-serif; letter-spacing: -.012em; color: var(--ink); -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; overflow-x: hidden; }
+b, i, h1, h2, h3 { font: inherit; letter-spacing: inherit; }
+main { height: 400vh; height: 400lvh; position: relative; }
+.stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .7s; }
+.ready canvas { opacity: 1; }
+.framed, .framed body { overflow: hidden; height: 100%; } .framed main, .framed .stage { height: 100%; }
+
+.open { position: absolute; left: 23.5vw; top: calc(var(--edge) * .8); }
+h1 { font-weight: 500; font-size: clamp(64px, 8.6vw, 164px); line-height: .92; letter-spacing: -.055em; margin-left: -.045em; }
+.open p { margin-top: .85em; font-size: clamp(20px, 1.75vw, 32px); line-height: 1.22; letter-spacing: -.018em; max-width: 21em; text-wrap: pretty; }
+
+.say { position: absolute; width: 27vw; font-size: clamp(17px, 1.62vw, 31px); line-height: 1.24; letter-spacing: -.018em; } .say.doctor { text-wrap: balance; }
+.say b { display: block; font-size: .62em; letter-spacing: 0; opacity: .72; margin-bottom: .3em; }
+.say i, .flight span { white-space: nowrap; }
+.say.doctor { left: 23.5vw; } .say.patient { left: 68.6vw; width: 26vw; font-size: clamp(17px, 1.55vw, 30px); color: #f2eee4; }
+.say:nth-child(1) { top: 10vh; } .say:nth-child(2) { top: 14vh; } .say:nth-child(3) { top: 23vh; } .say:nth-child(4) { top: 32vh; } .say:nth-child(5) { top: 37vh; }
+
+.note { position: absolute; left: 0; top: 0; width: var(--note); height: calc(var(--note) * 1.5); transform-origin: 0 0; font-size: calc(var(--note) * .05); line-height: 1.34; padding: 1.5em 1.7em; }
+.note .top, .note h3, .note .code span:last-child { font-size: .7em; letter-spacing: 0; color: #5d6366; }
+.note .top { display: flex; justify-content: space-between; }
+.note h2 { font-size: 1.72em; font-weight: 500; letter-spacing: -.035em; line-height: 1.1; margin: 1.05em 0 .1em; }
+.note h3 { margin: 1.75em 0 .4em; }
+.note p + p { margin-top: .28em; }
+.codes { position: absolute; left: 1.7em; right: 1.7em; bottom: 1.5em; border-top: 1px solid #17191a2e; padding-top: .9em; } .note .codes h3 { margin-top: 0; }
+.verdict { display: flex; align-items: center; gap: .5em; margin-top: .7em; min-height: 2em; } .verdict button { font: inherit; font-size: .8em; color: inherit; letter-spacing: 0; background: none; border: 1px solid #17191a59; border-radius: .35em; padding: .3em .85em; cursor: pointer; } .verdict button:hover { border-color: var(--ink); } .verdict [data-v="yes"] { background: var(--ink); color: #f6f6f3; border-color: var(--ink); } .verdict output:empty { display: none; } .verdict output { margin-right: .4em; } .verdict [hidden] { display: none; } .code[data-state="no"] { opacity: .5; }
+.note .code { display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums; }
+.note [data-k] { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; padding: .1em 0; margin: -.1em 0; cursor: pointer; white-space: nowrap; text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 1px; text-underline-offset: .2em; border-radius: 2px; }
+.live .note [data-k] { text-decoration-color: #17191a4d; transition: text-decoration-color .3s; }
+.note [data-k].on { background: #f3cd90; box-shadow: 0 0 0 .12em #f3cd90; } .note button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+.aside { position: absolute; left: 53vw; right: var(--edge); top: 10vh; }
+.credit { font-size: clamp(20px, 2.05vw, 38px); line-height: 1.18; letter-spacing: -.024em; max-width: 18em; text-wrap: pretty; }
+.source { margin-top: 7.5vh; min-height: 7em; font-size: clamp(17px, 1.45vw, 26px); line-height: 1.32; max-width: 25em; }
+.source p + p { margin-top: .5em; } .source b { font-size: .74em; display: block; letter-spacing: 0; opacity: .75; } .source i { white-space: nowrap; }
+.source i { background: #f3cd90; box-shadow: 0 0 0 .1em #f3cd90; border-radius: 2px; } .source .dim { opacity: .74; }
+.hint { font-size: 15px; letter-spacing: 0; margin-top: 1.2em; }
+.label { position: absolute; left: 38.5vw; bottom: calc(var(--edge) * .6); font-size: 14px; letter-spacing: 0; }
+.flight { position: absolute; inset: 0; pointer-events: none; } .flight em { position: absolute; left: 0; top: 0; background: #f3cd90; border-radius: 3px; } .flight span { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; line-height: 1.24; }
+
+.js .say, .js .note, .js .aside, .js .label { visibility: hidden; }
+.still .stage { position: static; height: auto; background: #d9d4c8; padding: var(--edge); } .still main { height: auto; } .still .stage > * { position: static; visibility: visible !important; opacity: 1 !important; width: auto; max-width: 34em; height: auto; margin-bottom: 40px; }
+.still .say { position: static; visibility: visible; width: auto; margin-bottom: 20px; } .still canvas, .still .hint, .still .flight, .still .source { display: none; } .still .note { background: #f7f6f2; }
+
+@media (max-aspect-ratio: 1/1) {
+  .open { left: 20px; right: 20px; top: 34px; } h1 { font-size: 23vw; } .open p { font-size: 5.3vw; margin-top: .7em; }
+  .say, .say.patient { width: 70vw; font-size: min(4.7vw, 2.5vh); line-height: 1.22; } .say.patient { left: calc(30vw - 14px); color: inherit; } .say.doctor { left: 20px; }
+  .say:nth-child(1) { top: 3vh; } .say:nth-child(2) { top: 11.9vh; } .say:nth-child(3) { top: 26vh; } .say:nth-child(4) { top: 34.9vh; } .say:nth-child(5) { top: 43.8vh; }
+  .aside { left: 20px; right: 20px; top: 22px; } .credit { font-size: min(5vw, 2.5vh); } .source { font-size: min(4.2vw, 2.1vh); margin-top: 1.5vh; min-height: 5.4em; } .hint { font-size: 13.5px; margin-top: .6em; }
+  .label { left: 20px; bottom: 10px; font-size: 12.5px; }
+}

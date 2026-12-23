@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Return flight</title>
+<style>body{margin:0;background:#475763}canvas{display:block;width:100vw;height:100vh}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<link rel="modulepreload" href="vendor/three.module.js">
+<link rel="modulepreload" href="vendor/three.core.js">
+</head><body>
+<canvas aria-hidden="true"></canvas>
+<script type="module">
+import './src/main.js';
+let p=0;
+function pose(){
+  const s=window.slipstream;
+  if(!s?.jump)return;
+  const narrow=innerWidth<innerHeight;
+  s.over={sx:narrow ? .02 : .53,sy:narrow ? .14 : -.04,el:.20+.12*p,az:1.22-.81*p,
+    ld:Math.log((narrow?4.7:4.1)+p*1.65),auth:0,reg:0,lean:.12};
+  s.jump(.73);
+  if(location.search==="?manual")s.frame(0,.73);
+}
+addEventListener('message',e=>{
+  if(e.origin!==location.origin||e.source!==parent||e.data?.type!=='portfolio:progress')return;
+  p=matchMedia('(prefers-reduced-motion: reduce)').matches?1:e.data.progress;
+  pose();
+});
+addEventListener('resize',pose);
+new MutationObserver(pose).observe(document.documentElement,{attributeFilter:['class']});
+pose();
+</script>
+</html>

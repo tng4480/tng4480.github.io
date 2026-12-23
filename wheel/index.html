@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sim racing</title>
+<meta name="description" content="I built a steering wheel that sends my inputs to the PC 1,000 times a second.">
+<meta name="theme-color" content="#07090d">
+<link rel="icon" href="data:,">
+<link rel="preload" href="../instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="../vendor/three.module.min.js">
+  <link rel="modulepreload" href="../vendor/three.core.min.js">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="stage">
+  <canvas id="view" role="img" aria-label="A GT3-style steering wheel on a sim rig in a dark garage. A floodlit race circuit at blue hour fills the monitor behind it."></canvas>
+  <span class="tag" aria-hidden="true" data-at="switch" data-in="0.515" data-out="0.60">Switch</span>
+  <span class="tag" aria-hidden="true" data-at="chip" data-in="0.575" data-out="0.69">Controller</span>
+</div>
+<div class="take" aria-hidden="true"><b>99</b></div>
+<main>
+  <header class="line top" data-in="-1" data-out="0.15">
+    <h1>Sim racing</h1>
+    <p>I built a steering wheel that sends my inputs to the PC 1,000 times a second.</p>
+  </header>
+  <label class="line hint" for="steer" data-in="-1" data-out="0.09">Drag to steer</label>
+  <p class="line" data-in="0.27" data-out="0.47">I used a 3DRAP design and a bought-in direct-drive base. The electronics and firmware are&nbsp;mine.</p>
+  <p class="line ms" data-in="0.475" data-out="0.59">One millisecond, slowed down. The paddle closes a&nbsp;switch.</p>
+  <p class="line ms" data-in="0.585" data-out="0.655">The controller reads&nbsp;it.</p>
+  <p class="line ms" data-in="0.65" data-out="0.77">The next report carries it to the&nbsp;PC.</p>
+  <div class="ruler" aria-hidden="true"><i></i><span>0</span><span>1 ms</span></div>
+  <p class="line top" data-in="0.87" data-out="2">Every button, rotary and paddle, sent every&nbsp;millisecond.</p>
+  <label class="line hint" for="steer" data-in="0.89" data-out="2">Drag to steer</label>
+  <input id="steer" type="range" min="-100" max="100" value="0" aria-label="Steer" aria-valuetext="straight">
+</main>
+<div class="track" aria-hidden="true"></div>
+<noscript><style>.stage { opacity: 1 !important; }</style></noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

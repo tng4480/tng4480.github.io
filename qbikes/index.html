@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QBikes</title>
+<meta name="description" content="I co-founded QBikes so people could share a bike without passing around a key.">
+<meta name="theme-color" content="#b7a58c">
+<link rel="icon" href="data:,">
+<link rel="preload" href="../instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="../vendor/three.module.min.js">
+  <link rel="modulepreload" href="../vendor/three.core.min.js">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="stage"><canvas id="view" role="img" aria-label="A bottle-green city bicycle beaded with dew, standing on wet flagstones in front of a limestone arcade at dawn. Seen through the spokes, a loose braided cable runs through the back wheel, and both of its ends hook onto the metal loop on a tall black lock."></canvas></div>
+<main>
+  <header class="line" data-in="-1" data-out=".115" data-at="open">
+    <h1>QBikes</h1>
+    <p>I co-founded QBikes so people could share a bike without passing around a&nbsp;key.</p>
+  </header>
+  <section class="line" data-in=".125" data-out=".245" data-at="low"><p>The owner parks the bike and hooks both ends of the cable onto the metal loop.</p></section>
+  <section class="line" data-in=".25" data-out=".422" data-at="low"><p>The challenge was listening for a phone all night on very little power.</p></section>
+  <section class="line" data-in=".43" data-out=".54" data-at="low" data-noted><p>The next morning, the owner shares access from their phone.</p></section>
+  <section class="line" data-in=".545" data-out=".75" data-at="low" data-under data-noted><p>The borrower unlocks it by phone and takes the cable off.</p></section>
+  <section class="line" data-in=".806" data-out="2" data-at="low"><p>I built the app, the electronics and the firmware.</p></section>
+  <button class="line" id="release" type="button" data-in=".545" data-out=".735">Unlock</button>
+  <p class="line note" data-in=".43" data-out=".75">Screens and release are illustrative</p>
+</main>
+<div class="track" aria-hidden="true"></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

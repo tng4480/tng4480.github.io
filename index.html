@@ -2,265 +2,638 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Tejas Gharat</title>
-<meta name="description" content="Tejas Gharat: hardware and software, each shown as a working model.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;800&family=Geist+Mono:wght@400;500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin>
+<link rel="icon" href="data:,">
+<title>Tejas Gharat — Hardware and software</title>
+<style>
+@font-face{font-family:Instrument;src:url(instrument-sans.woff2);font-weight:400 700}
+*{box-sizing:border-box}
+body,dialog{margin:0;color:#f8f6ef;background:#101110;font:16px Instrument,Arial,sans-serif}
+section{height:calc(100svh * var(--screens));position:relative}
+.stage{position:sticky;top:0;height:100dvh;overflow:hidden;display:grid;place-items:center}
+/* The overlap is outside each section's layout box so hash targets, scroll range
+   and seek controls all keep the same native coordinate system. */
+.runway{position:absolute;inset:-100dvh 0;pointer-events:none}
+section:first-child .runway{top:0}
+section:last-child .runway{bottom:0}
+.stage span{font-size:clamp(28px,4vw,62px);letter-spacing:-.045em}
+iframe{border:0;width:100%;height:100%;position:absolute;inset:0;background:#101110}
+button{cursor:pointer;font:inherit;color:inherit;border:0}
+#qbikes .mirror{z-index:1;overflow:visible}
+#qbikes .mirror iframe{clip-path:inset(var(--crop) 0 round var(--rim))}
+#qbikes .mirror::before{content:"";position:absolute;left:47%;width:6%;top:0;height:calc(var(--crop) + 1px);opacity:var(--glass);
+ background:linear-gradient(90deg,#101115,#41444a 10%,#17191d 25%,#08090c 84%,#292a30);transform:skewX(-4deg)}
+#qbikes .mirror::after{content:"";position:absolute;inset:var(--crop) 0;border-radius:var(--rim);pointer-events:none;
+ opacity:var(--glass);
+ box-shadow:inset 0 0 0 2px #86888e,inset 0 0 0 var(--edge) #0d0e11,inset 0 0 0 calc(var(--edge)*1.18) #54565b,inset 0 0 0 calc(var(--edge)*1.42) #191b20,inset 0 0 100px #11141caa,0 9px 18px #05080e55;
+ background:linear-gradient(135deg,#d0e7ff22 20%,#e8f6ff35 24%,transparent 40%,#8dccff19)}
+#menu{z-index:2;position:fixed;right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);height:46px;width:46px;border-radius:50%;background:#121412cc;display:grid;place-items:center;padding:0}
+#menu.closing{top:auto;bottom:max(12px,env(safe-area-inset-bottom));transform:none}
+svg{position:absolute;inset:2px;width:42px;height:42px;fill:none;stroke:currentColor;stroke-width:1.5}
+#arc{transform:rotate(-90deg);transform-origin:center;stroke-dasharray:100;stroke-dashoffset:100}
+dialog{width:min(100%,520px);height:100dvh;max-width:none;max-height:none;margin-left:auto;border:0;padding:clamp(22px,4vw,46px);overscroll-behavior:contain}
+dialog::backdrop{background:#0b0d0f88}
+header,footer,nav a{display:flex;align-items:center;justify-content:space-between}
+header{margin-bottom:7vh}
+header button{background:none;padding:12px 0 12px 12px}
+#sound{display:block;padding:12px 0; margin-top:12px;background:none;text-align:left}
+#sound:hover{text-decoration:underline}
+#sound:disabled{display:none}
+#milestones.approach{background:transparent;pointer-events:none}
+.return-view{isolation:isolate;background:#273840}
+#milestones.approach .return-view{transform:translateY(var(--shift));clip-path:inset(var(--window));pointer-events:none}
+#milestones.approach .record,#milestones.approach .signoff{opacity:var(--text)}
+#milestones.approach .stage:after{opacity:var(--tint,1)}
+nav a{font-size:clamp(22px,3vh,30px);letter-spacing:-.035em;padding:.43em 0;border-bottom:1px solid #ffffff30;text-decoration:none}
+a{color:inherit}nav a:is(:hover,[aria-current]){color:#ff936f}
+nav a::after{content:attr(data-number);font-size:14px;letter-spacing:0}
+footer{margin-top:8vh;gap:22px;justify-content:start}
+dialog{--pad:clamp(22px,4vw,46px);padding:max(var(--pad),env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right)) max(var(--pad),env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-left))}
+@media(pointer:coarse){
+  header{margin-bottom:2svh}footer{margin-top:2svh}
+  nav a{font-size:clamp(20px,2.6svh,24px);min-height:44px}
+  #sound{margin-top:0}
+}
+#read,#retry{display:block;background:none;text-decoration:underline;text-underline-offset:.25em;padding:12px 0}
+#recovery:not([hidden]){position:fixed;z-index:3;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;background:#14191df5;color:#fff;padding:10px 16px;border-radius:12px;display:flex;align-items:center;gap:14px;font-size:15px}
+#recovery button{white-space:nowrap;color:#ff936f;background:none;padding:10px 0;text-decoration:underline}
+#overview{max-width:680px;margin:auto;padding: max(36px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) 64px max(24px,env(safe-area-inset-left));line-height:1.5;font-size:18px}
+#overview h1,#overview h2{font-weight:500;letter-spacing:-.045em;line-height:1.05;margin:0 0 .6em}
+#overview h1{font-size:clamp(42px,13vw,80px)}
+#overview article{border-top:1px solid #ffffff42;padding:28px 0 12px;scroll-margin-top:24px}
+#overview a{color:#ff936f;text-underline-offset:.2em}
+#overview:not([hidden])~#menu,#retry[hidden]{display:none}
+</style>
+<link rel="preload" href="instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="closing.css">
 </head>
 <body>
-<canvas id="gl" aria-hidden="true"></canvas>
-<canvas id="xf" aria-hidden="true"></canvas>
-<div class="vig"></div>
-<svg id="leaders" aria-hidden="true"></svg>
-<svg id="overlay" aria-hidden="true"></svg>
-<div id="labels"></div>
-<div id="fam"></div>
-
-<!-- the laptop feed: a card at rest, the whole screen in between -->
-<div id="card" aria-hidden="true">
-  <div class="card-cap mono"><span id="capL"><b>Laptop</b> · quad camera feed</span><span id="capR">standby</span></div>
+<div id="overview">
+<h1>Tejas Gharat</h1>
+<p><a href="https://github.com/tng4480">GitHub</a> · <a href="https://www.linkedin.com/in/tejas-gharat-359629237/">LinkedIn</a></p>
+<button hidden id="retry">Open 3D version</button>
+<article data-project="slipstream"><h2>Fixed wing</h2><p>I built a plane that can fly itself. I designed the wing and wrote the flight code for an ESP32 that sits between the receiver and the servos.</p></article>
+<article data-project="quad"><h2>Autonomous quad</h2><p>I designed a quadcopter that weighs under 250 grams with a camera and battery. My laptop tracks a target in the video and tells the quad how to follow it.</p></article>
+<article data-project="qbikes"><h2>QBikes</h2><p>I co-founded QBikes so people could share a bike without passing around a key. I built the phone app, the electronics and the firmware.</p></article>
+<article data-project="wheel"><h2>Sim racing</h2><p>I built the electronics and firmware for a sim racing wheel. It sends every button, rotary and paddle input to the PC 1,000 times a second.</p></article>
+<article data-project="carry"><h2>Melete Foundation</h2><p>I built cameras to read energy meters remotely. When glare obscured a digit, I used the readings on either side to work out the most likely value.</p></article>
+<article data-project="anima-room"><h2>Anima</h2><p>I rebuilt a clinical scribe that turns a conversation into a draft note for a doctor to review. I worked on transcription, writing and clinical code suggestions.</p></article>
+<article data-project="ergoflow"><h2>Ergoflow</h2><p>I co-founded Ergoflow to choose an AI model for each request, weighing the cost of a mistake against speed and price.</p></article>
+<article data-project="huggingbox"><h2>huggingbox</h2><p>I built a desktop app to find, download, run and fine-tune AI models that fit in your computer’s memory. <a href="https://github.com/tng4480/huggingbox">Code on GitHub</a></p></article>
+<article data-project="tldr"><h2>tldr</h2><p>My reading tool picks out key phrases on your computer. You can also read one word at a time without moving your eyes. <a href="https://github.com/tng4480/tldr">Code on GitHub</a></p></article>
+<article data-project="robotics"><h2>Cambridge University Robotics</h2><p>I’m president of a society of over 70 robot builders. I organise workshops and hackathons and bring in sponsors.</p></article>
+<article data-project="collection"><h2>Side projects</h2><p>I trained a simulated robot arm to pick up a cube. I also built a <a href="https://github.com/tng4480/krillion-bot">word game bot</a>, a <a href="https://github.com/tng4480/obsidian-knowledge">search tool for my notes</a> and <a href="https://tng4480.github.io/design-demo/">UI Atlas</a>.</p></article>
+<article data-project="milestones"><h2>Milestones &amp; contact</h2><p><strong>IMC Prosperity 4</strong> · Our team placed 62nd out of 22,000 in the qualifiers and 13th in the UK.</p><p><strong>Melete Foundation</strong> · I received a scholarship and joined the foundation as an intern.</p><p><strong>CUE Demo Day</strong> · We placed fifth with Ergoflow, six days after we started building it.</p><p><strong>Palantir Brew and Build</strong> · We won the hackathon by running the most profitable simulated coffee shop in Foundry.</p><p><strong>QES Steve Jobs Prize</strong> · I won for my pitch and demo of Amphora.</p></article>
+<a href="#overview">↑ Back to the start</a>
 </div>
-<div id="hud" aria-hidden="true">
-  <svg id="hudsvg"></svg>
-  <div class="hud-tl mono"><span class="rec"></span><span id="hudSrc">Quad camera → laptop</span></div>
-  <div class="hud-tr mono" id="hudSpec">640×480 · 30 fps</div>
-  <div class="hud-bl mono" id="hudMode">Control policy · follow</div>
-  <div class="hud-br mono" id="hudTime">00:00:00</div>
-  <div class="ocr mono" id="ocr">
-    <div class="ocr-row raw"><span class="k">Raw OCR</span><span class="v" id="ocrRaw"></span></div>
-    <div class="ocr-row raw2"><span class="k"></span><span class="v" id="ocrRaw2"></span></div>
-    <div class="ocr-row raw3"><span class="k"></span><span class="v" id="ocrRaw3"></span></div>
-    <div class="ocr-row clean"><span class="k">Cleaned</span><span class="v" id="ocrClean"></span></div>
-  </div>
-</div>
-
-<header>
-  <button id="home" aria-label="Tejas Gharat, home">
-    <svg width="44" height="28" viewBox="0 0 44 28" aria-hidden="true"><path fill="currentColor" d="M6 2H26L23 8H17L9 26H2L10 8H3ZM27 2H44L41 8H31L25 20H31L32 17H29L31 12H41L35 26H15Z"/></svg>
-  </button>
-  <nav class="switch" aria-label="Checkpoints">
-    <button id="goHW">Hardware</button>
-    <button id="goSW">Software</button>
-  </nav>
-  <div class="tools">
-    <button id="tour" aria-label="Play tour"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M3 1 15 8 3 15Z"/><path d="M3 2H7V14H3ZM10 2H14V14H10Z"/></svg><span>Play</span></button>
-    <button hidden id="speed" aria-label="Tour speed 1×" title="Change speed">1×</button>
-    <button id="indexBtn" aria-haspopup="dialog">Index <span aria-hidden="true">☰</span></button>
-  </div>
-</header>
-<dialog id="index" aria-labelledby="indexTitle">
-  <aside id="cover" aria-hidden="true">
-    <div class="mono">Tejas Gharat &nbsp; / &nbsp; <span id="coverNo"></span></div>
-    <svg viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65"><path id="drawing"/></svg>
-    <div><div class="mono" id="coverSubtitle"></div><strong id="coverTitle"></strong></div>
-  </aside>
-  <div id="directory">
-    <div><h2 id="indexTitle">Index</h2><button id="closeIndex" aria-label="Close index">×</button></div>
-    <nav id="chapters" aria-label="All chapters"></nav>
-  </div>
+<main></main>
+<div id="recovery" hidden role="status"><span></span><button>Retry scene</button></div>
+<button id="menu" aria-label="Project index" aria-haspopup="dialog"><svg viewBox="0 0 44 44" aria-hidden="true"><circle id="arc" cx="22" cy="22" r="20" pathLength="100"/><path d="M14 18h16m-16 5h16m-16 5h11"/></svg></button>
+<dialog aria-label="Project index">
+<header>Tejas Gharat<button>Close</button></header>
+<button id="read">Read without 3D</button>
+<nav></nav>
+<button id="sound" aria-pressed="false">Mechanical sounds · Off</button>
+<footer><a href="https://github.com/tng4480">GitHub</a><a href="https://www.linkedin.com/in/tejas-gharat-359629237/">LinkedIn</a></footer>
 </dialog>
-<nav class="where mono" aria-label="Tour">
-  <span id="where" role="status" aria-live="polite"></span>
-  <button id="prev" aria-label="Previous scene">↑</button>
-  <button id="next" aria-label="Next scene">↓</button>
-</nav>
+<script type="module">
+const chapters=[["slipstream","Fixed wing",4.6],["quad","Autonomous quad",5.2],["qbikes","QBikes",4],["wheel","Sim racing",3.5],["carry","Melete Foundation",3.4],["anima-room","Anima",3],["ergoflow","Ergoflow",3.2],["huggingbox","huggingbox",4],["tldr","tldr",2.4],["robotics","Cambridge University Robotics",3],["collection","Side projects",4.2],["milestones","Milestones & contact",0]];
+const $=q=>document.querySelector(q), dialog=$('dialog'), menu=$('#menu'), arc=$('#arc');
+const targetOrigin=window.origin==='null'?'*':window.origin;
+menu.onclick=()=>dialog.showModal();
+$('header button').onclick=()=>dialog.close();
+dialog.onclick=e=>{if(e.clientX<dialog.getBoundingClientRect().left) dialog.close()};
+// Sound is opt-in. A pawl striking the freehub gives way to two paddle detents.
+const sound=$('#sound');
+let audio=null,enabled=false,lastBeat=null;
+sound.disabled=!window.AudioContext;
+sound.onclick=async()=>{
+  audio??=new AudioContext();
+  if(!enabled)await audio.resume();
+  enabled=!enabled;
+  sound.textContent='Mechanical sounds · '+(enabled?'On':'Off');
+  sound.setAttribute('aria-pressed',String(enabled));
+};
+function strike(paddle){
+  const start=audio.currentTime;
+  for(const [hz,decay,level] of (paddle?[[360,.038,.14],[1120,.023,.07],[3100,.012,.04]]:[[2200,.018,.026],[4780,.007,.019],[700,.015,.022]])){
+    const oscillator=audio.createOscillator(),gain=audio.createGain();
+    oscillator.frequency.value=hz;
+    gain.gain.setValueAtTime(0,start);
+    gain.gain.linearRampToValueAtTime(level,start+.0006);
+    gain.gain.exponentialRampToValueAtTime(.00001,start+decay);
+    oscillator.connect(gain).connect(audio.destination);
+    oscillator.start(start);oscillator.stop(start+decay+.001);
+  }
+}
+function ratchet(entry){
+  const t=entry.id==='qbikes'?entry.exit :entry.id==='wheel'?1+entry.enter:-1;
+  const beat=t>0 && t<1.95 ? t<1? Math.floor(t*12) : t<1.3?12:t<1.7?13:14 : null;
+  if(enabled && !dialog.open && !document.hidden && lastBeat!==null && beat!==null && beat>lastBeat && beat-lastBeat<=3)strike(beat>=12);
+  lastBeat=beat;
+}
+const milestones=[["IMC Prosperity 4","Our team placed 62nd out of 22,000 in the qualifiers and 13th in the UK."],["Melete Foundation","I received a scholarship and joined the foundation as an intern."],["CUE Demo Day","We placed fifth with Ergoflow, six days after we started building it."],["Palantir Brew and Build","We won the hackathon by running the most profitable simulated coffee shop in Foundry."],["QES Steve Jobs Prize","I won for my pitch and demo of Amphora."]];
+function finish(section){
+  section.insertAdjacentHTML('beforeend',`
+    <div class="record"><h2>Milestones</h2><dl></dl></div>
+    <div class="signoff"><h2>Tejas Gharat</h2><div></div><a href="#slipstream">↑ Back to the start</a></div>`);
+  for(const [name,result] of milestones){
+    const row=document.createElement('div');
+    for(const [tag,value] of [['dt',name],['dd',result]]){
+      const el=document.createElement(tag);el.textContent=value;row.append(el);
+    }
+    section.querySelector('dl').append(row);
+  }
+  for(const a of document.querySelectorAll('dialog footer a')){
+    const link=a.cloneNode(true);link.target='_blank';link.rel='noopener';
+    section.querySelector('.signoff div').append(link);
+  }
+}
+const entries=chapters.map(([id,title,length],i)=>{
+  const link=document.createElement('a');
+  link.href='#'+id;link.textContent=title;link.dataset.number=String(i+1).padStart(2,'0');
+  link.onclick=()=>dialog.close();
+  $('nav').append(link);
+  const section=document.createElement('section'),stage=document.createElement('div'),label=document.createElement('span');
+  section.id=id;section.style.setProperty('--screens',length+1);
+  stage.className='stage';label.textContent=title;
+  const runway=document.createElement('div');
+  if(id!=='milestones'){
+    runway.className='runway';
+    stage.append(label);
+    runway.append(stage);
+    section.append(runway);
+  }else section.append(stage);
+  $('main').append(section);
+  if(id==='milestones'){
+    const view=document.createElement('div');
+    view.className='return-view';
+    section.append(view);view.append(stage);finish(view);
+  }
+  return {
+    id,title,section,stage,link,next:chapters[i+1]?.[0],
+    match:id==='quad'||id==='qbikes',
+    enter:1,exit:0,hasEnter:i>0&&!['quad','qbikes','milestones'].includes(id),
+    hasExit:!!chapters[i+1]&&!['slipstream','quad'].includes(id),
+    frame:null,doc:null,ready:false,observer:null,timers:[],
+    progress:0,visible:null,active:null,credit:null,fading:null,
+    opacity:null,mask:null,pe:null,transform:'',inert:null
+  };
+});
+// Two anchors and two timelines share one sticky canvas.
+const labIndex=entries.findIndex(e=>e.id==='robotics' && e.next==='collection');
+const lab=entries[labIndex], projects=lab && entries[labIndex+1];
+if(lab){
+  lab.stage.parentElement.style.bottom='calc(-100dvh - '+((chapters[labIndex+1][2]+1)*100)+'svh)';
+  projects.section.replaceChildren();
+  projects.section.style.pointerEvents='none';
+  lab.title+=' and side projects';
+}
+const overview=$('#overview');
+function readProjects(){
+  if(!overview.hidden)return;
+  if(dialog.open)dialog.close();
+  for(const entry of entries)if(entry.frame)unmount(entry);
+  $('main').remove();
+  overview.hidden=false;
+  $('#retry').hidden=false;
+  $('#retry').onclick=()=>location.reload();
+  const target=lastActiveId===entries[0].id?overview:overview.querySelector('[data-project="'+lastActiveId+'"]');
+  (target||overview).scrollIntoView();
+}
+$('#read').onclick=readProjects;
+function post(entry,msg){
+  entry.frame?.contentWindow?.postMessage(msg,targetOrigin);
+}
+let routingChoice=null;
+function send(entry){
+  const msg={type:'portfolio:progress',progress:entry.progress};
+  if(entry.id==='ergoflow'){
+    if(entry.progress<.3)routingChoice=null;
+    if(routingChoice)msg.choice=routingChoice;
+  }
+  post(entry,msg);
+}
+function sendVisibility(entry){
+  post(entry,{type:'portfolio:visibility',visible:Boolean(entry.visible)});
+}
+let modelIndex=null;
+function sendCut(entry){
+  if(entry.hasEnter||entry.hasExit)post(entry,{type:'portfolio:transition',enter:entry.enter,exit:entry.exit});
+}
+function sendCredit(entry){
+  if(!entry.doc && window.origin==='null')post(entry,{type:'portfolio:credit',value:entry.credit??1});
+}
+function sync(entry){
+  sendCredit(entry);
+  if(entry.work)post(entry,entry.work);
+  if(entry.id==='huggingbox' && modelIndex!==null)post(entry,{type:'portfolio:model',index:modelIndex});
+  sendCut(entry);
+  send(entry);
+  sendVisibility(entry);
+}
+function clearTimers(entry){
+  for(const id of entry.timers)clearTimeout(id);
+  entry.timers.length=0;
+}
+let readyUpdateQueued=false;
+function queueUpdate(){
+  if(readyUpdateQueued)return;
+  readyUpdateQueued=true;
+  queueMicrotask(()=>{readyUpdateQueued=false;update()});
+}
+// Safari can throttle hidden iframes. Only count time spent actually
+// viewing a chapter. A slow preload is not a WebGL failure.
+const recovery=$('#recovery');
+let watching=null, retryEntry=null, timer=0;
+function watch(entry){
+  if(document.hidden || entry?.ready || !entry?.frame)entry=null;
+  if(entry===watching)return;
+  clearTimeout(timer);
+  watching=entry;
+  recovery.hidden=true;
+  retryEntry=null;
+  if(!entry)return;
+  if(entry.failed){
+    if(!entry.retried){
+      entry.retried=true;
+      unmount(entry);
+      queueUpdate();
+      return;
+    }
+    retryEntry=entry;
+    recovery.querySelector('span').textContent=entry.title+' couldn’t load.';
+    recovery.hidden=false;
+    return;
+  }
+  const frame=entry.frame;
+  timer=setTimeout(()=>{
+    if(entry.frame!==frame || entry.ready || document.hidden)return;
+    retryEntry=entry;
+    recovery.querySelector('span').textContent='Still loading '+entry.title+'…';
+    recovery.hidden=false;
+  },20000);
+}
+recovery.querySelector('button').onclick=()=>{
+  if(!retryEntry)return;
+  unmount(retryEntry);
+  update();
+};
+function failedScene(entry){
+  if(entry.failed || !entry.frame)return;
+  entry.failed=true;
+  entry.ready=false;
+  if(watching===entry)watch(null);
+  if(entry===entries[0] && !entry.everReady && entry.active)return readProjects();
+  queueUpdate();
+}
+document.addEventListener('visibilitychange',update);
+function markReady(entry){
+  if(!entry.frame)return;
+  const wasReady=entry.ready;
+  entry.failed=false;
+  entry.ready=entry.everReady=true;
+  if(watching===entry)watch(null);
+  if(entry.observer){entry.observer.disconnect();entry.observer=null}
+  clearTimers(entry);
+  sync(entry);
+  if(!wasReady)queueUpdate();
+}
+function unmount(entry){
+  if(watching===entry)watch(null);
+  if(entry.id==='milestones')entry.section.classList.remove('approach');
+  if(entry===lab || entry.id==='collection')aperture=null;
+  if(entry.id==='qbikes')mirror(entry.stage,0);
+  clearTimers(entry);
+  if(entry.observer){entry.observer.disconnect();entry.observer=null}
+  entry.frame?.remove();
+  entry.frame=null;entry.doc=null;entry.ready=false;
+  entry.visible=null;entry.credit=null;entry.fading=null;entry.transform='';entry.inert=null;
+  if(entry.id!=='milestones'){
+    const style=entry.stage.style;
+    if(entry.opacity!==0){style.opacity=0;entry.opacity=0}
+    if(entry.mask!==''){style.maskImage='';entry.mask=''}
+    if(entry.pe!=='none'){style.pointerEvents='none';entry.pe='none'}
+  }
+}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function mount(entry){
+  const frame=document.createElement('iframe');
+  frame.title=entry.title;
+  if(entry.id==='milestones'){
+    frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');
+  }
+  /*MOUNT_SRC*/
+  frame.src=entry.id==='milestones'
+    ? './slipstream/return.html'+(reduced.matches?'?manual':'')
+    : './'+entry.id+'/index.html';
+  /*END_MOUNT_SRC*/
+  entry.frame=frame;entry.doc=null;entry.ready=false;entry.credit=null;entry.fading=null;entry.transform='';entry.inert=null;
+  // If scripts or assets never arrive, keep the project accessible.
+  function failed(){
+    if(entry.frame===frame)failedScene(entry);
+  }
+  entry.failed=false;
 
-<section class="copy hello" id="copyHello">
-  <h1>Tejas Gharat</h1>
-  <p class="lede">I build hardware and software.<br>Here’s how it works.</p>
-  <button id="start">Play tour <span>▶</span></button>
-  <button id="explore" class="mono">Explore manually ↓</button>
-</section>
+  frame.onload=()=>{
+    if(entry.frame!==frame)return;
+    const doc=window.origin==='null' && location.protocol!=='file:' ? null : frame.contentDocument;
+    entry.doc=doc;
+    if(doc){
+      // Fade titles independently only while actively cross-fading so steady frames avoid filter layers.
+      const captions=doc.createElement('style');
+      captions.textContent='html.credit-fade main header,html.credit-fade main .line:not(header),html.credit-fade main .end,html.credit-fade main .aside,html.credit-fade main .label,html.credit-fade main .captions,html.credit-fade main nav,html.credit-fade main .turn{filter:opacity(var(--credit,1))}';
+      doc.head.append(captions);
+      const fading=entry.credit!==null && entry.credit<.9999;
+      entry.fading=fading;
+      doc.documentElement.classList.toggle('credit-fade',fading);
+      if(fading)doc.documentElement.style.setProperty('--credit',entry.credit);
+      doc.documentElement.style.overflow='hidden';
+      doc.body.style.overflowY='hidden';
+      doc.querySelectorAll('a[href^="http"]:not([target])').forEach(a=>a.target='_top');
+      if(doc.documentElement.matches('.still,.flat'))return failed();
+      doc.addEventListener('webglcontextlost',failed,true);
+      if(doc.documentElement.matches('.ready,.live')){
+        markReady(entry);
+        return;
+      }
+      // A chapter can finish building its scene well after the iframe load event.
+      const onReady=new MutationObserver(()=>{
+        if(doc.documentElement.matches('.still,.flat'))return failed();
+        if(!doc.documentElement.matches('.ready,.live'))return;
+        if(entry.frame===frame)markReady(entry);
+      });
+      entry.observer=onReady;
+      onReady.observe(doc.documentElement,{attributes:true,attributeFilter:['class']});
+    }
+    sync(entry);
+    for(const delay of [200,800,2000]){
+      entry.timers.push(setTimeout(()=>{if(entry.frame===frame && !entry.ready)sync(entry)},delay));
+    }
+  };
+  entry.stage.append(frame);
+}
+const smooth=(a,b,x)=>{
+  const t=Math.min(1,Math.max(0,(x-a)/(b-a)));
+  return t*t*(3-2*t);
+};
+// The last shot looks through a real aperture in the workshop. One live
+// Cambridge frame fills it, then the credits become ordinary scrolling HTML.
+const closing=entries.find(e=>e.id==='milestones');
+let aperture=null;
+function frameWindow(){
+  if(!closing || closing.fullWindow || !closing.section.classList.contains('approach'))return;
+  const [l,t,r,b]=aperture??[0,0,0,0];
+  const inset=`${t*100}dvh ${(1-r)*100}% calc(100% - ${b*100}dvh) ${l*100}%`;
+  closing.section.style.setProperty('--window',inset);
+}
+// Keep the bicycle live inside the virtual mirror until it clears the screen.
+function mirror(stage,t){
+  const on=t>0 && t<.76;
+  if(!on){
+    if(stage.classList.contains('mirror')){
+      stage.classList.remove('mirror');
+      stage.style.transform='';
+    }
+    return;
+  }
+  stage.classList.add('mirror');
+  const aspect=innerWidth/innerHeight, m=smooth(.13,.50,t), lift=smooth(.55,.76,t);
+  const scale=1-m*(1-Math.min(.82,.36*Math.max(1,1.55/aspect)));
+  const crop=m*Math.max(0,.5-aspect/(aspect<.8?5.6:6.8));
+  const style=stage.style;
+  style.setProperty('--crop',crop*100+'%');
+  style.setProperty('--rim',m*3/scale+'vh');
+  style.setProperty('--glass',smooth(.13,.32,t));
+  style.setProperty('--edge',m*1.09/scale+'vh');
+  style.transform='translateY('+(-m*34-lift*38)+'dvh) scale('+scale+')';
+}
+function compose(entry,rect,h,active,isReduced){
+  const incoming=1-rect.top/h;
+  const leaving=1-rect.bottom/h;
+  if(entry.id==='milestones'){
+    const approach=rect.top>0 && rect.top<=h && !isReduced;
+    entry.section.classList.toggle('approach',approach);
+    if(incoming<=0 || isReduced)aperture=null;
+    if(approach){
+      const style=entry.section.style;
+      style.setProperty('--shift',-rect.top+'px');
+      style.setProperty('--text',smooth(.66,1,incoming));
+      style.setProperty('--tint',smooth(.5,.96,incoming));
+      closing.fullWindow=incoming>=.5;
+      if(closing.fullWindow)style.setProperty('--window','0px');
+      else frameWindow();
+    }
+    return;
+  }
+  const style=entry.stage.style;
+  if(entry.id==='qbikes')mirror(entry.stage,isReduced?0:leaving);
+  const stageOpacity=+(incoming >= (entry.id==='wheel' && !isReduced ? .13 : .5));
+  if(stageOpacity!==entry.opacity){entry.opacity=stageOpacity;style.opacity=stageOpacity}
+  const credit=isReduced?1:smooth(.62,.97,incoming)*(1-smooth(.0,.25,leaving));
+  const fading=credit<.9999;
+  const root=entry.doc?.documentElement;
+  if(root && fading!==entry.fading){
+    entry.fading=fading;
+    root.classList.toggle('credit-fade',fading);
+  }
+  if(credit!==entry.credit){
+    entry.credit=credit;sendCredit(entry);
+    if(root && fading)root.style.setProperty('--credit',credit);
+  }
+  const pe=active?'auto':'none';
+  if(pe!==entry.pe){entry.pe=pe;style.pointerEvents=pe}
+}
+// Relative to the layout box, not its visual position during the window move.
+function bounds(entry){
+  const box=entry.section.getBoundingClientRect();
+  if(entry.id!=='milestones')return box;
+  const top=entry.section.offsetTop-scrollY;
+  return {top,bottom:top+box.height,height:box.height};
+}
+reduced.addEventListener('change',update);
+const LEAD=.15;
+let lastActiveId=null,lastClosing=null,lastArcOffset=null;
+// Keep the longer preparation window in the direction of travel. Ignore
+// tiny trackpad reversals that would otherwise cause repeated GPU teardown.
+let highWater=scrollY,backwards=false;
+// On reverse scroll, release the covered scene sooner when a heavy
+// outdoor chapter is next. Reserve the same distance at both ends.
+const reverseLead=entry=>entry?.match ? .85 : 1.85;
+const phone=matchMedia('(pointer:coarse)');
+function update(){
+  if(!overview.hidden)return;
+  if(backwards ? scrollY<highWater : scrollY>highWater)highWater=scrollY;
+  else if(Math.abs(scrollY-highWater)>innerHeight*.045){
+    backwards=!backwards;
+    highWater=scrollY;
+  }
+  const h=innerHeight, isReduced=reduced.matches;
+  // Batch all layout reads before any DOM/style writes to avoid layout thrashing.
+  const rects=entries.map(bounds);
+  const states=new Array(entries.length);
+  let activeEntry=null;
+  for(let i=0;i<entries.length;i++){
+    const entry=entries[i], rect=rects[i];
+    const active=rect.top<=h*.5 && rect.bottom>h*.5;
+    if(active)activeEntry=entry;
+    const length=Math.max(1,rect.height-h);
+    // Run the approach and departure all the way to the cut. No frozen
+    // extra screen between shots, and normal anchors further inside stay put.
+    const x=-rect.top/h, end=length/h;
+    let position=x;
+    if(entry.match && x<.75) position=Math.max(0,x+.5)*.6;
+    if((entry.next==='quad'||entry.next==='qbikes') && x>end-.75)
+      position=end-Math.max(0,end+.5-x)*.6;
+    const progress=Math.min(1,Math.max(0,position/end));
+    // Start the next scene during the current shot. Do not bring a third
+    // GPU context into memory while a previous shot is still leaving.
+    // Keep the meter's lens samples through a short reversal at Anima.
+    // Delay the following preload by the same distance to stay at two frames.
+    const retained=entries[i-2]?.id==='carry'?1.55:.85;
+    // The opening has no predecessor to evict. Use reading time on the
+    // first frame for the quad's shaders, once the plane is ready.
+    const ahead=phone.matches ? 2.1 : i===1 && entry.id==='quad' ? rects[0].height/h+.01 :
+      i>0 ? Math.min(4.6,rects[i-1].height/h-retained-.05) : 2;
+    const behind=i+1<entries.length
+      ? Math.min(entry.match ? 4.6 : 3.6,rects[i+1].height/h-reverseLead(entry)-.05) : .85;
+    const inRange=backwards ? (rect.top<=h*reverseLead(entries[i-2]) && rect.bottom>=-h*behind)
+                            : (rect.top<=h*ahead && rect.bottom>=-h*(entry.id==='carry'?1.55:.85));
+    let visible=false;
+    if(inRange){
+      if(entry.id==='milestones'){
+        visible=rect.top<h*(1+LEAD) && rect.bottom>-h*LEAD;
+      }else{
+        const incoming=1-rect.top/h;
+        const shown=incoming>=(entry.id==='wheel'&&!isReduced ? .13 : .5)-LEAD;
+        const next=entries[i+1];
+        let covered=false;
+        if(next && next.id!=='milestones'){
+          const nextIncoming=1-rects[i+1].top/h;
+          const coverEnd=(entry.id==='qbikes'&&!isReduced ? .76 : .5)+LEAD;
+          covered=(Boolean(next.frame && next.ready) && nextIncoming>=coverEnd) || rect.bottom<=-h;
+        }else{
+          covered=rect.bottom<=(isReduced ? -LEAD : .5-LEAD)*h;
+        }
+        visible=shown && !covered;
+      }
+    }
+    let enter=entry.hasEnter&&!isReduced ? Math.max(0,Math.min(1,1-2*rect.top/h)) : 1;
+    let exit=entry.hasExit&&!isReduced ? Math.max(0,Math.min(1,2-2*rect.bottom/h)) : 0;
+    if(!isReduced && entry.id==='wheel')enter=Math.max(0,Math.min(1,(1-rect.top/h-.13)/.87));
+    if(!isReduced && entry.id==='qbikes')exit=Math.max(0,Math.min(1,(1-rect.bottom/h)/.76));
+    states[i]={entry,rect,active,progress,inRange,visible,enter,exit};
+  }
+  for(const s of states){
+    const {entry,active,progress,inRange}=s;
+    if(active!==entry.active){
+      entry.active=active;
+      entry.link.toggleAttribute('aria-current',active);
+    }
+    if(active){
+      const closing=entry.id==='milestones';
+      if(closing!==lastClosing){lastClosing=closing;menu.classList.toggle('closing',closing)}
+      const offset=100*(1-progress);
+      if(offset!==lastArcOffset){lastArcOffset=offset;arc.style.strokeDashoffset=offset}
+      if(entry.id!==lastActiveId){lastActiveId=entry.id;menu.setAttribute('aria-label',entry.title+' · Project index')}
+    }
+  }
+  if(lab){
+    const a=states[labIndex],b=states[labIndex+1];
+    a.active ||= b.active;
+    a.visible ||= b.visible;
+    a.inRange ||= b.inRange;
+    a.rect={top:a.rect.top,bottom:b.rect.bottom};
+    if(isReduced)a.exit=+b.active;
+    const work={type:'portfolio:workshop',arrival:isReduced?+b.active:b.enter,progress:b.progress,departure:b.exit};
+    const last=lab.work;
+    if(!last || work.arrival!==last.arrival || work.progress!==last.progress || work.departure!==last.departure){
+      lab.work=work;
+      post(lab,work);
+    }
+    b.inRange=false;
+    if(activeEntry===projects)activeEntry=lab;
+  }
+  for(const {entry,inRange} of states){
+    if(!inRange){entry.retried=false;if(entry.frame)unmount(entry);}
+  }
+  // Mount/update active chapter first, then visible overlap, then offscreen preload once active is ready.
+  const canPreload=!activeEntry || activeEntry.ready;
+  for(let pass=0;pass<3;pass++){
+    for(const s of states){
+      const {entry,rect,active,progress,inRange,visible,enter,exit}=s;
+      if(!inRange)continue;
+      const bucket=active ? 0 : visible ? 1 : 2;
+      if(bucket!==pass)continue;
 
-<section class="copy" id="copyWheel">
-  <div class="kicker mono"><b>Hardware</b><span>01 · Sim racing</span></div>
-  <h2>Sim wheel</h2>
-  <p class="summary">I bought the direct-drive base and built my own wheel around the 3DRAP GT3.</p>
-  <p class="detail">My electronics and firmware send the wheel’s inputs to the PC 1,000 times a second.</p>
-  <p class="cutNote mono">Backing · circuit board · faceplate · controls<br>Illustrative assembly</p>
-  <button id="splitWheel" class="action">See the layers <span>↗</span></button>
-  <button id="rev" class="action"><span>Test the rev lights</span><i id="tach" aria-hidden="true"></i></button>
-</section>
-
-<section class="copy" id="copyQB">
-  <div class="kicker mono"><b>Hardware</b><span>02 · Bike sharing</span></div>
-  <h2>QBikes</h2>
-  <p class="summary">I co-founded QBikes so people could lend a bike without handing over a physical key.</p>
-  <p class="detail">I built the app and the lock’s electronics and firmware. The lock had to use very little power while waiting for a phone to connect over Bluetooth.</p>
-  <p class="cutNote mono">Low-power Bluetooth · control board<br>Illustrative cutaway</p>
-  <button id="unlockBike" class="action">Send the key <span>→</span></button>
-</section>
-
-<section class="copy" id="copyWing">
-  <div class="kicker mono"><b>Hardware</b><span>03 · Autonomous flight</span></div>
-  <h2>Fixed wing</h2>
-  <p class="summary">I designed the airframe and aerofoil, then wrote the flight software for an ESP32.</p>
-  <p class="detail">My code intercepts the CRSF signal between the receiver and servos. I started with classical control and added state estimation.</p>
-  <div class="foilrow"><svg id="foil" width="232" height="44" viewBox="0 0 232 44"></svg><span class="mono">Wing section<br>illustrative</span></div>
-  <label id="incidence" class="mono">Pitch <input id="pitch" type="range" min="-6" max="10" value="0" step="1"><output id="degrees">0°</output></label>
-  <button id="openWing" class="action">Look inside <span>→</span></button>
-</section>
-
-<section class="copy" id="copyA">
-  <div class="kicker mono"><b>Hardware</b><span>04 · Tracking quad</span></div>
-  <h2>Under 250 g</h2>
-  <p class="summary">The hard part was squeezing a camera, five-inch props and a battery into a build under 250 g. That weight limit shaped my frame design.</p>
-  <p class="detail">My laptop picks a target from the camera feed and tells the quad how to follow it.</p>
-  <button id="launch" class="action">Lift off <span>↑</span></button>
-</section>
-
-<div class="readout" id="readA">
-  <div class="num"><span id="gNum">249.3</span><small>g</small></div>
-  <div class="bar"><i id="gBar"></i><b></b></div>
-  <div class="scale mono"><span>0</span><span class="lim">limit 250 g</span></div>
-  <div class="note mono">On the scale, battery on · reading illustrative</div>
-</div>
-
-<div class="caption" id="cap1"><span class="mono">Quad</span>The quad's camera streams to my laptop. The control policy there picks out the cyclist, and the quad follows.</div>
-<div class="caption" id="cap2"><span class="mono">Melete</span>As the digits turn, the camera can mistake a number for a letter. Compare the raw readings with the cleaned result.<button id="returnMeter">See the meter →</button></div>
-<div class="slop" id="slop"><span class="mono">Software</span>From pixels to readings</div>
-
-<section class="copy" id="copyB">
-  <div class="kicker mono"><b>Software</b><span>05 · Energy monitoring</span></div>
-  <h2>Melete</h2>
-  <p class="summary">We spotted oversized boilers and identified about <b>£3M</b> in potential savings.</p>
-  <p class="detail">I built remote meter readers with ESP32 cameras. Glare and moving digits confused the text recognition, so I used a Viterbi algorithm to recover the readings.</p>
-  <button class="action" id="seeFeed">Inspect the camera feed <span>↗</span></button>
-</section>
-
-<section class="copy" id="copyAn">
-  <div class="kicker mono"><b>Software</b><span>06 · Clinical scribe</span></div>
-  <h2>Anima</h2>
-  <div class="facts modelSteps" role="group" aria-label="Explore Anima">
-    <button class="fact" data-stop="animaIn"><span class="k mono">Voice</span><span class="v">I rebuilt Anima’s clinical scribe. It turns a doctor’s conversation with a patient into a draft note.</span></button>
-    <button class="fact" data-stop="anima"><span class="k mono">Note</span><span class="v">I tuned how the scribe writes so doctors can scan the note and review it quickly.</span></button>
-    <button class="fact" data-stop="agent"><span class="k mono">Codes</span><span class="v">I redesigned how we suggest clinical codes. Here, an agent checks them against the note.</span></button>
-  </div>
-</section>
-<div id="animaDemo" hidden>
-  <div id="animaQuote">
-    <div class="mono"><i></i> Patient · Synthetic excerpt</div>
-    <q><span>My throat’s been sore</span> <span>for three days,</span> <span>and I’ve got a bit of a cough.</span></q>
-  </div>
-  <article id="animaSheet">
-    <div class="mono">Anima &nbsp; / &nbsp; Synthetic example</div>
-    <h3>Patient history</h3>
-    <div class="noteRow"><b>Symptom</b><span><mark>Sore throat</mark></span></div>
-    <div class="noteRow"><b>Duration</b><span>Three days</span></div>
-    <div class="noteRow"><b>Also reported</b><span>Mild <mark>cough</mark></span></div>
-    <div id="animaCheck">
-      <div class="mono">Agent &nbsp; / &nbsp; Suggested codes</div>
-      <div><b>R07.0</b> Pain in throat</div>
-      <div><b>R05</b> Cough</div>
-    </div>
-  </article>
-</div>
-
-<canvas id="handoff" width="660" height="420" aria-hidden="true" hidden></canvas>
-<section class="copy" id="copyEf">
-  <div class="kicker mono"><b>Software</b><span>07 · Model routing</span></div>
-  <h2>Ergoflow</h2>
-  <div class="facts">
-    <div class="fact now"><div class="k mono">Company</div><div class="v">I co-founded Ergoflow. It scores models for each prompt, balancing quality and risk against cost and speed.</div></div>
-    <div class="fact"><div class="k mono">Six days</div><div class="v">Built at FORA's invitational hacker house. Six days after starting, we placed <b>5th at CUE demo day</b>.</div></div>
-  </div>
-  <div id="routeCaption" aria-live="polite">
-    <div class="mono">Example prompt <span id="promptNo"></span></div>
-    <q id="promptText"></q>
-    <b id="selectedModel"></b>
-  </div>
-  <div id="burstCount" class="mono" aria-live="off"></div>
-  <button class="action" id="routeDemo">Route three requests <span>↻</span></button>
-  <button class="action" id="burst">Run a batch of 24</button>
-</section>
-
-<section class="copy" id="copyTl">
-  <div class="kicker mono"><b>Software</b><span>08 · Reading extension</span></div>
-  <h2>tldr</h2>
-  <p class="summary">I built a reading extension that finds the key phrases on a page and highlights them.</p>
-  <p class="detail">In speed reading mode, each word appears in the same spot. The important phrases stay bold.</p>
-  <button id="readDemo" class="action">Try speed reading <span>→</span></button>
-</section>
-
-<section class="copy" id="copyHb">
-  <div class="kicker mono"><b>Software</b><span>09 · Local AI</span></div>
-  <h2>huggingbox</h2>
-  <div class="facts modelSteps" role="group" aria-label="Laptop demo">
-    <button class="fact"><span class="k mono">Browse</span><span class="v">I built a desktop app to find Hugging Face models that fit your machine.</span></button>
-    <button class="fact"><span class="k mono">Run</span><span class="v">It downloads the model, writes starter code and runs it locally with live logs.</span></button>
-    <button class="fact"><span class="k mono">Fine-tune</span><span class="v">Train on your own examples and watch the loss curves. The chart here is illustrative.</span></button>
-  </div>
-  <a class="ghlink mono" href="https://github.com/tng4480/huggingbox" target="_blank" rel="noopener">GitHub ↗ <span>tng4480/huggingbox</span></a>
-</section>
-
-<!-- the showcase: small projects (front tier) and prizes (top tier), each a working model under a cloche; the visitor opens one instead of scrolling through them -->
-<section class="copy" id="copyShow">
-  <div class="kicker mono"><b>Showcase</b><span>11 · Projects and prizes</span></div>
-  <h2>On the shelf</h2>
-  <p class="summary">A few experiments and prizes, each in its own display case.</p>
-  <p class="detail">Pick a case to see the model in motion. The projects are in front, with prizes on the shelf above.</p>
-  <button class="action" id="openFirst">Open the robot arm <span>↗</span></button>
-</section>
-<div id="shelf" role="group" aria-label="Small projects and prizes"></div>
-<section class="copy item" id="copyItem" role="dialog" aria-modal="false" aria-labelledby="itT">
-  <div class="kicker mono"><b id="itKb">Small projects</b><span id="itK"></span></div>
-  <h2 id="itT"></h2>
-  <div class="facts" id="itF"></div>
-  <div class="itrow">
-    <a id="itGh" class="ghlink mono" target="_blank" rel="noopener">GitHub ↗ <span></span></a>
-    <span id="itNo" class="mono nolink">No public code yet</span>
-    <button id="itReplay" class="mono" aria-label="Replay exhibit">↻ Replay</button>
-    <button id="itClose" class="closebtn mono" aria-keyshortcuts="Escape">Back to the shelf <i aria-hidden="true">×</i></button>
-  </div>
-</section>
-
-<!-- CU Robotics: a Minibots track and the society's noticeboard. Public facts only; see brief/small-projects.md -->
-<section class="copy" id="copyRob">
-  <div class="kicker mono"><b>Society</b><span>10 · President, 2026–27</span></div>
-  <h2>CU Robotics</h2>
-  <p class="summary">At Cambridge University Robotics, 70+ members build minibots, combat robots, a drone and a humanoid.</p>
-  <p class="detail">As president, I organise events and hackathons and work with sponsors. New members can build their first robot with Minibots.</p>
-  <button class="action" id="driveDemo">Run the minibot <span>↻</span></button>
-</section>
-
-<section class="copy" id="copyContact">
-  <div class="kicker mono"><b>Contact</b><span>12 · Tejas Gharat</span></div>
-  <h2>Say hello</h2>
-  <p class="lede">Curious about a build? Find the code on GitHub or get in touch on LinkedIn.</p>
-  <div class="contacts">
-    <a class="cbtn" href="https://github.com/tng4480" target="_blank" rel="noopener">GitHub <span class="mono">@tng4480</span> <i aria-hidden="true">↗</i></a>
-    <a class="cbtn" href="https://www.linkedin.com/in/tejas-gharat-359629237/" target="_blank" rel="noopener">LinkedIn <span class="mono">Tejas Gharat</span> <i aria-hidden="true">↗</i></a>
-  </div>
-</section>
-
-<div class="ba" id="baB"><b>Before</b></div>
-<div class="ba after" id="baA"><b>After</b></div>
-<div class="rsvp" id="rsvp" aria-hidden="true">
-  <div class="rsvp-w" id="rsvpW"></div>
-  <div class="rsvp-k mono"><span>Speed reading · key phrases in bold</span></div>
-</div>
-
-<div class="chart" id="chart">
-  <svg id="chartsvg" width="300" height="96" viewBox="0 0 300 96"></svg>
-  <div class="chart-key mono"><span><i class="dot"></i>raw OCR</span><span><i class="ln"></i>cleaned</span><span class="ill">illustrative</span></div>
-</div>
-
-
-
-
-<div id="rail" aria-hidden="true"></div>
-
-<script type="importmap">
-{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-}}
+      const moving=enter!==entry.enter || exit!==entry.exit;
+      entry.enter=enter;entry.exit=exit;
+      if(active)ratchet(entry);
+      if(!entry.frame){
+        if(pass===2 && !canPreload)continue;
+        entry.progress=progress;
+        entry.visible=visible;
+        mount(entry);
+      }else{
+        if(progress!==entry.progress){entry.progress=progress;send(entry)}
+        if(moving)sendCut(entry);
+        if(visible!==entry.visible){entry.visible=visible;sendVisibility(entry)}
+      }
+      compose(entry,rect,h,active,isReduced);
+      const inert=!active || entry.id==='milestones';
+      if(inert!==entry.inert){entry.inert=inert;entry.frame.inert=inert}
+    }
+  }
+  watch(activeEntry);
+}
+// Keep a direct manipulation (e.g. rolling the tldr lens) and native scrolling in step.
+addEventListener('message',({origin,source,data})=>{
+  if(origin!==window.origin || !source)return;
+  if(data?.type==='portfolio:failed'){
+    const entry=entries.find(e=>e.frame?.contentWindow===source);
+    if(entry)failedScene(entry);
+    return;
+  }
+  if(data?.type==='portfolio:choice'){
+    if(source && source===entries.find(e=>e.id==='ergoflow')?.frame?.contentWindow &&
+       [0,1,2].includes(data.stake) && (data.care===null || (Number.isFinite(data.care) && data.care>=.1 && data.care<=.95)))
+      routingChoice={stake:data.stake,care:data.care};
+    return;
+  }
+  if(data?.type==='portfolio:model'){
+    if(!source || source!==entries.find(e=>e.id==='ergoflow')?.frame?.contentWindow ||
+       !Number.isInteger(data.index) || data.index<0 || data.index>2 || data.index===modelIndex)return;
+    modelIndex=data.index;
+    const pc=entries.find(e=>e.id==='huggingbox');
+    if(pc)post(pc,{type:'portfolio:model',index:modelIndex});
+    return;
+  }
+  if(data?.type==='portfolio:window'){
+    const workshop=lab || entries.find(e=>e.id==='collection');
+    if(!source || source!==workshop?.frame?.contentWindow || workshop.exit===0 ||
+       !Array.isArray(data.rect) || data.rect.length!==4 || !data.rect.every(Number.isFinite))return;
+    aperture=data.rect.map(v=>Math.max(0,Math.min(1,v)));
+    frameWindow();
+    return;
+  }
+  if(data?.type==='portfolio:ready'){
+    const sender=entries.find(e=>e.frame && e.frame.contentWindow===source);
+    if(sender)markReady(sender);
+    return;
+  }
+  if(data?.type!=='portfolio:seek' || !Number.isFinite(data.progress))return;
+  const entry=entries.find(e=>e.frame && !e.frame.inert && e.frame.contentWindow===source);
+  if(!entry || dialog.open)return;
+  const {top,height}=(entry===lab ? projects : entry).section.getBoundingClientRect();
+  const fraction=Math.min(1,Math.max(0,data.progress));
+  scrollTo({top:scrollY+top+fraction*Math.max(0,height-innerHeight),behavior:'instant'});
+});
+addEventListener('scroll',update,{passive:true});
+addEventListener('resize',update);
+overview.hidden=true;
+if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();
+update();
 </script>
-<script type="module" src="js/app.js"></script>
 </body>
 </html>

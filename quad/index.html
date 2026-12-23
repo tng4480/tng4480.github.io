@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Autonomous quad</title>
+<meta name="description" content="I designed a frame that could carry five-inch props, a camera and a battery, all under 250 grams.">
+<meta name="theme-color" content="#15130f">
+<link rel="icon" href="data:,">
+<link rel="preload" href="../instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="../vendor/three.module.min.js">
+  <link rel="modulepreload" href="../vendor/three.core.min.js">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="stage">
+  <canvas id="view" role="img" aria-label="A carbon-fibre quadcopter landing on a dial scale beside the River Cam at dawn. The needle sits just short of 250 grams."></canvas>
+  <button id="rider" type="button" tabindex="-1" aria-label="Move the cyclist. Drag, or use the arrow keys. The quad follows."></button>
+</div>
+<main>
+  <header class="line open" data-in="-1" data-out=".16">
+    <h1>Autonomous quad</h1>
+    <p>I designed a frame that could carry five-inch props, a camera and a battery, all under 250&nbsp;grams.</p>
+  </header>
+  <p class="line" data-in=".185" data-out=".32">The scale reads zero before it&nbsp;leaves.</p>
+  <p class="line" data-in=".452" data-out=".565">The camera streams to my&nbsp;laptop.</p>
+  <section class="line loop" data-in=".60" data-out=".72">
+    <p>The laptop picks a target and tells the quad how to follow&nbsp;it.</p>
+  </section>
+  <p class="line hint" data-in=".785" data-out=".872">Drag the cyclist and the quad&nbsp;follows</p>
+</main>
+<div class="track" aria-hidden="true"></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

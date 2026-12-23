@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ergoflow</title>
+<meta name="description" content="Ergoflow, co-founded by Tejas Gharat, chooses an AI model for each request.">
+<meta name="theme-color" content="#0b0a0b">
+<link rel="icon" href="data:,">
+<link rel="preload" href="../instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="../vendor/three.module.min.js">
+  <link rel="modulepreload" href="../vendor/three.core.min.js">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js'); if (self !== top) document.documentElement.classList.add('framed');</script>
+</head>
+<body>
+<main>
+  <div class="stage">
+    <canvas role="img" aria-label="A well-used laptop on a desk late at night, lit by a lamp, with coffee cups and two other computers behind it."></canvas>
+    <header class="open">
+      <h1>Ergoflow</h1>
+      <p>I co-founded Ergoflow to choose an AI model for each&nbsp;request.</p>
+    </header>
+
+    <section class="panel" aria-label="Illustrative example: choosing a model">
+      <div class="ui">
+        <div class="mast"><strong>Ergoflow</strong><small>Illustrative demo</small></div>
+        <fieldset class="task">
+          <legend>Fix the typos in this<br><em>birthday card.</em></legend>
+          <div class="options">
+            <label><input type="radio" name="what" value="0" checked><span>Birthday card</span></label>
+            <label><input type="radio" name="what" value="1"><span>Customer email</span></label>
+            <label><input type="radio" name="what" value="2"><span>Contract</span></label>
+          </div>
+        </fieldset>
+        <button class="proof" type="button" aria-label="Replay the correction">Replay edit ↻</button>
+        <div class="result" aria-live="polite"><p class="pick">Small model</p><p class="why">A typo in a birthday card is easy to fix. The quickest model costs the least.</p></div>
+        <div class="care"><input type="range" min="10" max="95" value="50" aria-label="Balance cost and speed against quality and risk"><p><span>Cost and speed</span><span>Quality and risk</span></p></div>
+      </div>
+    </section>
+
+    <p class="end">We built it at FORA’s hacker house. Six days after starting, we placed fifth at CUE&nbsp;Demo&nbsp;Day.</p>
+  </div>
+</main>
+<noscript><style>canvas,.paths,.care{display:none!important}.stage{position:static!important;height:auto!important}main{height:auto!important}.stage>*{position:static!important}</style></noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
